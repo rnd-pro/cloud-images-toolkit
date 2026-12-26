@@ -213,6 +213,76 @@ cit-ui {
     [footer] {
       color: var(--color-quiet);
     }
+
+    [error] {
+      color: var(--color-warning);
+    }
+
+    button[line] {
+      gap: var(--gap-mid);
+      height: 100%;
+      padding: 0;
+      background: none;
+      color: inherit;
+
+      &:hover {
+        background: none;
+        color: var(--color-2);
+      }
+
+      &:active {
+        transform: none;
+      }
+
+      > span[right-icon] {
+        margin: 0;
+        transform: rotate(180deg);
+      }
+    }
+
+    [opened] button[line] > span[right-icon] {
+      transform: none;
+    }
+
+    [list] {
+      position-anchor: --status;
+      inset: auto;
+      width: 400px;
+      max-width: 100vw;
+      margin: 0 0 var(--gap-mid);
+      border: none;
+      padding: var(--gap-mid);
+      background-color: var(--color-1);
+      color: var(--color-2);
+      font-size: var(--text-min);
+      line-height: 16px;
+      border-radius: var(--radius-mid);
+      box-shadow: var(--shadow-popup), 0 0 0 1px rgba(255, 255, 255, .1);
+    }
+
+    [actions] {
+      display: flex;
+      align-items: center;
+      gap: var(--gap-min);
+      margin-bottom: 6px;
+      color: var(--color-quiet);
+
+      > div {
+        margin-right: auto;
+      }
+
+      button {
+        height: var(--ui-size-min);
+        background-color: var(--bg-panel);
+      }
+    }
+
+    [rows] {
+      max-height: min(360px, 50vh);
+      overflow: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, .25) transparent;
+    }
   }
 }
 `;

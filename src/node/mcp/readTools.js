@@ -4,6 +4,7 @@ import { findImages } from '../../iso/findImages.js';
 import { getImgCode } from '../../iso/getImgCode.js';
 import { getSrcFolder } from '../../iso/getSrcFolder.js';
 import { getDataUrl, getWidgetCode } from '../../iso/getWidgetCode.js';
+import { STORY_FILE } from '../../iso/storyFiles.js';
 import { getFilesAndFolders } from '../../ui/getFilesAndFolders.js';
 import { configs, getCollection } from '../CFG.js';
 import { checkCollection } from '../checkCollection.js';
@@ -11,6 +12,7 @@ import { FolderSync } from '../FolderSync.js';
 import { ImsSync } from '../ImsSync.js';
 import { findDashboard } from '../openDashboard.js';
 import { getErrorMessage } from '../request.js';
+import { StorySync } from '../StorySync.js';
 import { createCollectionSchema, createPathsProperty, getFolderPath, getImagesByPath } from './collectionInput.js';
 import { getPreview } from './getPreview.js';
 
@@ -242,7 +244,7 @@ export const READ_TOOLS = {
   },
 
   cit_widgets: {
-    description: 'List the saved interactive widgets (IMS) of a collection, or get one of them with its settings, images and HTML code.',
+    description: 'List the saved interactive widgets (IMS) of a collection, or get one of them with its settings, images, HTML code and the stories that use it.',
     annotations: READ_ONLY,
     inputSchema: createCollectionSchema({
       hash: {
@@ -273,6 +275,9 @@ export const READ_TOOLS = {
         type: data.imsType,
         images: (data.cdnIdList || []).map((cdnId) => imgPaths.get(cdnId) ?? null),
         code: getWidgetCode('ims-viewer', hash, getDataUrl(data), cfg.imsUrlTemplate),
+        stories: Object.entries(StorySync.getFolders(collection)).filter(([, { files }]) => {
+          return files?.[STORY_FILE].scenes.some((/** @type {StoryScene} */ { widget }) => widget === hash);
+        }).map(([id]) => id),
         settings: data,
       };
     },

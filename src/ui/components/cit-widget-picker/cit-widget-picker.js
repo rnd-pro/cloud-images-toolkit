@@ -4,10 +4,13 @@ import { getWidgetItems } from '../../widgetItems.js';
 import { Picker } from '../cit-picker/Picker.js';
 import { getPickerTemplate } from '../cit-picker/tpl.js';
 
-/** Saved widgets, for adding scenes to a story */
+/** Saved widgets, for adding scenes to a story or for a scene that has lost its widget */
 export class WidgetPicker extends Picker {
 
   itemName = 'scene';
+
+  /** @type {((hash: string) => void) | null} */
+  #onChoose = null;
 
   init$ = {
     ...this.commonState,
@@ -21,7 +24,19 @@ export class WidgetPicker extends Picker {
 
   /** @param {string[]} hashes */
   onAdd(hashes) {
-    this.$['^onScenesAdd'](hashes);
+    if (this.#onChoose) {
+      this.#onChoose(hashes[0]);
+    } else {
+      this.$['^onScenesAdd'](hashes);
+    }
+  }
+
+  /** @param {number} count */
+  getAddState(count) {
+    return this.#onChoose ? {
+      canAdd: count === 1,
+      addText: 'Use widget',
+    } : super.getAddState(count);
   }
 
   getItems() {
@@ -36,11 +51,31 @@ export class WidgetPicker extends Picker {
     }).filter(({ isBroken }) => !isBroken);
   }
 
-  /** @param {string} name - of the story */
-  open(name) {
+  /**
+   * @param {string} title
+   * @param {string} name
+   * @param {((hash: string) => void) | null} onChoose
+   */
+  #open(title, name, onChoose) {
+    this.#onChoose = onChoose;
+    this.$.title = title;
     this.$.widgetQuery = '';
     this.$.widgetTypes = [];
     this.show(name);
+  }
+
+  /** @param {string} name - of the story */
+  open(name) {
+    this.#open('Add scenes to', name, null);
+  }
+
+  /**
+   * One widget instead of the lost one
+   * @param {string} name - of the scene
+   * @param {(hash: string) => void} onChoose
+   */
+  choose(name, onChoose) {
+    this.#open('Choose a widget for', name, onChoose);
   }
 
   renderCallback() {
@@ -51,6 +86,6 @@ export class WidgetPicker extends Picker {
   }
 }
 
-WidgetPicker.template = getPickerTemplate('Add scenes to', 'widgets');
+WidgetPicker.template = getPickerTemplate('widgets');
 
 WidgetPicker.reg('cit-widget-picker');

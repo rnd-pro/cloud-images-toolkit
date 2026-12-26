@@ -423,10 +423,6 @@ cit-ui {
       }
     }
 
-    &[hidden] {
-      display: none;
-    }
-
     &[round] {
       display: inline-flex;
       align-items: center;
@@ -458,6 +454,10 @@ cit-ui {
       &:not(:disabled)[warning] {
         color: var(--color-warning);
       }
+    }
+
+    &[hidden] {
+      display: none;
     }
 
     &[accent] {

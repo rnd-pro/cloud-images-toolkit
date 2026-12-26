@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { COMMON_FILES, STORIES_FOLDER, STORY_FILE } from '../iso/storyFiles.js';
 import { configs, getCollection } from './CFG.js';
+import { getContentHash } from './files.js';
 import { getDescriptorPath, readDescriptor, writeDescriptor } from './ImsSync.js';
 
 /**
@@ -45,11 +46,25 @@ export class StorySync {
 
   /**
    * @param {string} id
+   * @param {number} [collectionIndex=0]
+   * @returns {string} changes with the content of the story, empty for a new one
+   */
+  static getRevision(id, collectionIndex = 0) {
+    let storyPath = getDescriptorPath(getCollection(collectionIndex).cfg, STORIES_FOLDER, id, STORY_FILE);
+    return fs.existsSync(storyPath) ? getContentHash(fs.readFileSync(storyPath)).slice(0, 16) : '';
+  }
+
+  /**
+   * @param {string} id
    * @param {Record<string, any>} files
    * @param {number} [collectionIndex=0]
+   * @param {string} [revision] - of the story that these files replace, without it any story is replaced
    */
-  static save(id, files, collectionIndex = 0) {
+  static save(id, files, collectionIndex = 0, revision) {
     let { cfg } = getCollection(collectionIndex);
+    if (revision !== undefined && revision !== StorySync.getRevision(id, collectionIndex)) {
+      throw new Error(`The story "${id}" was changed in the meantime. Nothing is saved, read it again.`);
+    }
     let { [STORY_FILE]: story, ...others } = files;
     let paths = Object.fromEntries(Object.keys(files).map((name) => [name, getDescriptorPath(cfg, STORIES_FOLDER, id, name)]));
     let oldNames = fs.existsSync(paths[STORY_FILE]) ? getFileNames(paths[STORY_FILE]) : [];

@@ -1,17 +1,7 @@
 import Symbiote, { html } from '@symbiotejs/symbiote';
 import { icon } from '../../icon.js';
-import {
-  getActualScale,
-  getFitScale,
-  getFullSize,
-  getNextScale,
-  getVisiblePart,
-  getWholeScale,
-  getZoom,
-  isSameSize,
-  placeView,
-  zoomView,
-} from '../../imageView.js';
+import { getActualScale, getFullSize, getVisiblePart, getZoom, isSameSize } from '../../imageView.js';
+import { StageView } from '../../StageView.js';
 import { PREVIEW_SIZE } from '../cit-preview/cit-preview.js';
 import '../cit-version-compare/cit-version-compare.js';
 import { styles } from './css.js';
@@ -27,10 +17,6 @@ const MAX_LOADING = 4;
 /** Neighbours that are loaded in advance */
 const NEXT_STEPS = [1, 2, -1];
 const NEXT_STEPS_PLAYING = [1, 2, 3, 4, 5, 6];
-
-/** A mouse wheel gives much larger values than a pinch */
-const MAX_WHEEL_ZOOM = 25;
-const WHEEL_LINE = 16;
 
 /** The opened image: zoom and movement */
 export class ImageViewer extends Symbiote {
@@ -56,96 +42,34 @@ export class ImageViewer extends Symbiote {
   /** @type {number} */
   #detailsTimeout;
 
-  /** @type {import('../../imageView.js').Size} */
-  #size = null;
-
-  /** @type {import('../../imageView.js').ImageView} */
-  #view = null;
-
-  /** The scale follows the size of the window until it is changed by hand */
-  #getAutoScale = getWholeScale;
-
-  /** @type {ResizeObserver} */
-  #resizeObserver;
+  /** @type {StageView} */
+  #stage;
 
   init$ = {
     isBroken: false,
   };
 
-  get #stage() {
-    return {
-      width: this.clientWidth,
-      height: this.clientHeight,
-    };
-  }
-
-  get #center() {
-    return {
-      x: this.clientWidth / 2,
-      y: this.clientHeight / 2,
-    };
-  }
-
-  /** @param {{ clientX: number, clientY: number }} e */
-  #getPoint({ clientX, clientY }) {
-    let { left, top } = this.getBoundingClientRect();
-    return {
-      x: clientX - left,
-      y: clientY - top,
-    };
-  }
-
-  /** @param {import('../../imageView.js').ImageView} view */
-  #setView(view) {
-    this.#view = placeView(view, this.#size, this.#stage);
-    let { scale, x, y } = this.#view;
-    [x, y, this.#size.width * scale, this.#size.height * scale].forEach((value, index) => {
+  #showView = () => {
+    let { view, size, stage } = this.#stage;
+    [view.x, view.y, size.width * view.scale, size.height * view.scale].forEach((value, index) => {
       this.style.setProperty(PLACE[index], `${value}px`);
     });
-    let visiblePart = getVisiblePart(this.#view, this.#size, this.#stage);
-    this.toggleAttribute('movable', Boolean(visiblePart));
-    this.$['^visiblePart'] = visiblePart;
-    this.$['^zoom'] = `${Math.round(getZoom(this.#view) * 100)}%`;
+    this.$['^visiblePart'] = getVisiblePart(view, size, stage);
+    this.$['^zoom'] = `${Math.round(getZoom(view) * 100)}%`;
     this.#planDetails();
-  }
-
-  #updateView = () => {
-    if (!this.#size || !this.clientWidth) {
-      return;
-    }
-    this.#setView(this.#getAutoScale ? {
-      scale: this.#getAutoScale(this.#size, this.#stage),
-      x: 0,
-      y: 0,
-    } : this.#view);
   };
-
-  /**
-   * @param {number} scale
-   * @param {{ x: number, y: number }} [point]
-   */
-  #zoomTo(scale, point = this.#center) {
-    if (this.#size) {
-      let isWhole = scale <= getWholeScale(this.#size, this.#stage);
-      this.#getAutoScale = isWhole ? getWholeScale : null;
-      this.#setView(zoomView(this.#view, scale, point, this.#size, this.#stage));
-    }
-  }
 
   /** @param {number} direction - 1 for a larger scale, -1 for a smaller one */
   zoomBy(direction) {
-    if (this.#view) {
-      this.#zoomTo(getNextScale(this.#view, direction));
-    }
+    this.#stage.zoomBy(direction);
   }
 
   zoomToFit() {
-    this.#getAutoScale = getFitScale;
-    this.#updateView();
+    this.#stage.zoomToFit();
   }
 
   zoomToActualSize() {
-    this.#zoomTo(getActualScale());
+    this.#stage.zoomToActualSize();
   }
 
   /**
@@ -153,12 +77,7 @@ export class ImageViewer extends Symbiote {
    * @param {number} y
    */
   moveTo(x, y) {
-    let { scale } = this.#view;
-    this.#setView({
-      scale,
-      x: this.#center.x - x * this.#size.width * scale,
-      y: this.#center.y - y * this.#size.height * scale,
-    });
+    this.#stage.moveTo(x, y);
   }
 
   /** @param {HTMLImageElement[]} pictures */
@@ -227,11 +146,10 @@ export class ImageViewer extends Symbiote {
     this.$.isBroken = false;
     let size = getFullSize(image, picture);
     // The view stays while a zoomed object turns
-    if (!this.#size || !isSameSize(size, this.#size)) {
-      this.#size = size;
-      this.#getAutoScale = getWholeScale;
+    if (!this.#stage.size || !isSameSize(size, this.#stage.size)) {
+      this.#stage.open(size);
     }
-    this.#updateView();
+    this.#stage.update();
     this.$['^shownId'] = imgPath;
     if (this.$['^isPlaying']) {
       this.#loadNeighbours(NEXT_STEPS_PLAYING);
@@ -249,7 +167,8 @@ export class ImageViewer extends Symbiote {
   }
 
   #loadDetails() {
-    let width = this.#size.width * Math.min(this.#view.scale, getActualScale());
+    let { size, view } = this.#stage;
+    let width = size.width * Math.min(view.scale, getActualScale());
     if (width * window.devicePixelRatio <= this.#picture.naturalWidth + 1) {
       return;
     }
@@ -282,82 +201,17 @@ export class ImageViewer extends Symbiote {
   #clear() {
     this.#imgPath = '';
     this.#picture = null;
-    this.#size = null;
-    this.#view = null;
+    this.#stage.close();
     this.ref.picture.replaceChildren();
     PLACE.forEach((name) => this.style.removeProperty(name));
-    this.removeAttribute('movable');
     this.$['^zoom'] = '';
     this.$['^visiblePart'] = null;
   }
 
-  #initWheel() {
-    this.addEventListener('wheel', (e) => {
-      // Otherwise the browser zooms the page or goes back in its history
-      e.preventDefault();
-      if (!this.#size) {
-        return;
-      }
-      let unit = e.deltaMode ? WHEEL_LINE : 1;
-      if (e.ctrlKey || e.metaKey) {
-        let delta = Math.max(-MAX_WHEEL_ZOOM, Math.min(MAX_WHEEL_ZOOM, e.deltaY * unit));
-        this.#zoomTo(this.#view.scale * Math.exp(-delta / 100), this.#getPoint(e));
-      } else {
-        this.#move(-e.deltaX * unit, -e.deltaY * unit);
-      }
-    }, {
-      passive: false,
-    });
-
-    // A pinch in Safari
-    let startScale = 1;
-    this.addEventListener('gesturestart', (e) => {
-      e.preventDefault();
-      startScale = this.#view?.scale ?? getActualScale();
-    });
-    this.addEventListener('gesturechange', (/** @type {any} */ e) => {
-      e.preventDefault();
-      this.#zoomTo(startScale * e.scale, this.#getPoint(e));
-    });
-  }
-
-  /**
-   * @param {number} x
-   * @param {number} y
-   */
-  #move(x, y) {
-    if (this.hasAttribute('movable')) {
-      this.#setView({
-        scale: this.#view.scale,
-        x: this.#view.x + x,
-        y: this.#view.y + y,
-      });
-    }
-  }
-
-  #initDrag() {
-    let last = {
-      x: 0,
-      y: 0,
-    };
-    this.onpointerdown = (e) => {
-      if (this.hasAttribute('movable')) {
-        this.setPointerCapture(e.pointerId);
-        last = this.#getPoint(e);
-      }
-    };
-    this.onpointermove = (e) => {
-      if (this.hasPointerCapture(e.pointerId)) {
-        let point = this.#getPoint(e);
-        this.#move(point.x - last.x, point.y - last.y);
-        last = point;
-      }
-    };
-  }
-
   renderCallback() {
-    this.#initWheel();
-    this.#initDrag();
+    this.#stage = new StageView(this, {
+      onChange: this.#showView,
+    });
 
     this.sub('^openedId', (imgPath) => {
       window.clearTimeout(this.#detailsTimeout);
@@ -387,13 +241,10 @@ export class ImageViewer extends Symbiote {
         this.#planDetails();
       }
     });
-
-    this.#resizeObserver = new ResizeObserver(this.#updateView);
-    this.#resizeObserver.observe(this);
   }
 
   destroyCallback() {
-    this.#resizeObserver.disconnect();
+    this.#stage.destroy();
     window.clearTimeout(this.#detailsTimeout);
   }
 }

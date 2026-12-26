@@ -3,7 +3,8 @@ import { ImsViewer } from 'immersive-media-spots/wgt/viewer/index.js';
 import { getScene, getSpotPlace } from '../../../iso/editStory.js';
 import { getDataUrl } from '../../../iso/getWidgetCode.js';
 import { getSpotAxis, toAxisValue } from '../../../iso/spotAxis.js';
-import { addPosition, getSpotId, getSpotPath, joinRanges } from '../../../iso/spotTimeline.js';
+import { createSpotPlace } from '../../../iso/spotPlace.js';
+import { addPosition, getSpotId, getSpotPath } from '../../../iso/spotTimeline.js';
 import { getWidgetUrlTemplate } from '../../getWidgetPage.js';
 import { getDuration, getEditedWidget, pauseWidget, seekWidget } from '../../sceneWidget.js';
 import { createStoryViewer } from '../../storyViewer.js';
@@ -25,6 +26,9 @@ export class StoryEditor extends Symbiote {
 
   /** Hash of the shown widget */
   #shownHash = '';
+
+  /** @type {'' | 'edit' | 'run'} */
+  #mode = '';
 
   /** The scene that the visitor of the test run has opened */
   #visitedId = '';
@@ -61,6 +65,7 @@ export class StoryEditor extends Symbiote {
   init$ = {
     hasPreview: false,
     canAddScenes: false,
+    canChooseWidget: false,
     title: '',
     text: '',
 
@@ -70,7 +75,7 @@ export class StoryEditor extends Symbiote {
     },
 
     onPlaceClick: (/** @type {PointerEvent} */ e) => {
-      let place = this.#getNewPlace(e);
+      let place = this.#getPlaceChanges(e);
       if (place) {
         this.$['^onSpotAdd']({
           label: 'Hotspot',
@@ -122,6 +127,7 @@ export class StoryEditor extends Symbiote {
   #showError(error) {
     this.$.hasPreview = false;
     this.$.canAddScenes = false;
+    this.$.canChooseWidget = false;
     this.$.title = 'The scene is not loaded';
     this.$.text = error.message;
   }
@@ -247,18 +253,21 @@ export class StoryEditor extends Symbiote {
   }
 
   #update = () => {
-    if (!this.$['^isStoryShown']) {
+    if (!this.#mode) {
       this.#removeViewer();
+      // The panel shows the hotspots of the scene that is selected in the map
+      this.#updateAxis();
       return;
     }
     let hasScene = Boolean(this.#scene);
     this.$.hasPreview = Boolean(this.#widgetData);
     this.$.canAddScenes = !hasScene;
-    this.$.title = hasScene ? 'The widget of this scene is deleted' : 'No scenes yet';
+    this.$.canChooseWidget = hasScene && this.#mode === 'edit';
+    this.$.title = hasScene ? `The widget of this scene is ${this.$['^widgets'][this.#scene.widget] ? 'damaged' : 'deleted'}` : 'No scenes yet';
     this.$.text = hasScene ? '' : 'Scenes are saved widgets. Hotspots on their pictures open the next ones';
     if (!this.$.hasPreview) {
       this.#removeViewer();
-    } else if (this.$['^isTestRun']) {
+    } else if (this.#mode === 'run') {
       this.#updateRun();
     } else {
       this.#updateScene();
@@ -268,35 +277,26 @@ export class StoryEditor extends Symbiote {
   /**
    * @param {Pick<MouseEvent, 'clientX' | 'clientY'>} point
    * @param {StorySpot} [spot]
-   * @returns {Partial<StorySpot> | null} changes of the hotspot, null when there is nothing under the point that it could stay on
+   * @returns {Partial<StorySpot> | null} changes of the hotspot or fields of a new one, null when there is nothing under the point that it could stay on
    */
   #getPlaceChanges(point, spot) {
     let place = getSpotPlace(point, this.#picture);
     if (this.#axis) {
-      return addPosition(spot || {
-        id: '',
-      }, this.#value, place, this.#axis);
+      return !spot || spot.isUnplaced
+        ? createSpotPlace(this.#axis, this.#value, place)
+        : addPosition(spot, this.#value, place, this.#axis);
     }
     if (!this.#widget?.getAnchor) {
-      return place;
+      return {
+        ...place,
+        anchor: undefined,
+      };
     }
     let anchor = this.#widget.getAnchor(place);
     return anchor && {
       anchor,
       x: undefined,
       y: undefined,
-    };
-  }
-
-  /** @param {Pick<MouseEvent, 'clientX' | 'clientY'>} point */
-  #getNewPlace(point) {
-    let changes = this.#getPlaceChanges(point);
-    return changes && {
-      ...changes,
-      // Images of a gallery show different things
-      ...this.#axis?.stateKey === 'image' && {
-        ranges: joinRanges([[this.#value, this.#value]], this.#axis),
-      },
     };
   }
 
@@ -354,7 +354,10 @@ export class StoryEditor extends Symbiote {
     this.#draft = null;
     this.#changes = null;
     if (changes && this.#selectedSpot) {
-      this.$['^onSpotChange'](changes);
+      this.$['^onSpotChange']({
+        ...changes,
+        isUnplaced: undefined,
+      });
     }
   }
 
@@ -395,7 +398,7 @@ export class StoryEditor extends Symbiote {
 
     this.addEventListener('dragover', createHandler((e, { name }) => {
       e.dataTransfer.dropEffect = 'copy';
-      let place = this.#getNewPlace(e);
+      let place = this.#getPlaceChanges(e);
       this.#draft = place && {
         id: '',
         label: name,
@@ -404,7 +407,7 @@ export class StoryEditor extends Symbiote {
       this.#updateLayers();
     }));
     this.addEventListener('drop', createHandler((e, { id, name }) => {
-      let place = this.#getNewPlace(e);
+      let place = this.#getPlaceChanges(e);
       this.#draft = null;
       if (place) {
         this.$['^onSpotAdd']({
@@ -436,11 +439,17 @@ export class StoryEditor extends Symbiote {
     this.#initMoving();
     this.#initDrop();
     this.#initGraphClosing();
-    ['^isStoryShown', '^isTestRun'].forEach((name) => {
+    ['^isSceneShown', '^isTestRun'].forEach((name) => {
       this.sub(name, () => {
-        this.#removeViewer();
-        this.#visitedId = '';
-        this.#update();
+        /** @type {typeof this.#mode} */
+        let mode = !this.$['^isSceneShown'] ? '' : this.$['^isTestRun'] ? 'run' : 'edit';
+        // Both can change at once
+        if (mode !== this.#mode) {
+          this.#mode = mode;
+          this.#removeViewer();
+          this.#visitedId = '';
+          this.#update();
+        }
       }, false);
     });
     ['^story', '^sceneId', '^widgets'].forEach((name) => {
@@ -466,6 +475,7 @@ StoryEditor.template = html`
   <div title>{{title}}</div>
   <div sub>{{text}}</div>
   <button ${{'@hidden': '!canAddScenes', onclick: '^onScenePickerOpen'}}>Add scenes</button>
+  <button ${{'@hidden': '!canChooseWidget', onclick: '^onSceneWidgetChoose'}}>Choose widget</button>
 </div>
 <div stage ref="stage" ${{'@hidden': '!hasPreview', '@editing': '!^isTestRun'}}></div>
 <div place ${{'@hidden': '!^isAddingSpot', onpointermove: 'onPlaceMove', onclick: 'onPlaceClick'}}>

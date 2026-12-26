@@ -1,54 +1,12 @@
 import { describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { Client } from '@modelcontextprotocol/client';
-import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { createImage, PROJECT_ROOT, testProject, waitUntil } from './TestProject.js';
+import { API_KEY, withAgent } from './withAgent.js';
 
 const TMP_DIR = path.resolve(PROJECT_ROOT, 'TMP/test-mcp');
-const API_KEY = 'secret-api-key';
-
-/** @typedef {(name: string, input?: object) => Promise<{ data: any, content: any[], isError: boolean }>} CallTool */
-
-/**
- * @param {import('./TestProject.js').TestProject} project
- * @param {(call: CallTool, client: Client) => Promise<void>} run
- */
-async function withAgent(project, run) {
-  fs.writeFileSync(path.join(project.folder, 'API_KEY'), API_KEY);
-  let client = new Client({
-    name: 'test',
-    version: '1.0.0',
-  });
-  await client.connect(new StdioClientTransport({
-    command: process.execPath,
-    args: [
-      path.join(PROJECT_ROOT, 'bin/cit.js'),
-      'mcp',
-      project.folder,
-    ],
-    stderr: 'ignore',
-  }));
-  try {
-    await run(async (name, input = {}) => {
-      let { content, isError = false } = /** @type {{ content: any[], isError?: boolean }} */ (await client.callTool({
-        name,
-        arguments: /** @type {Record<string, unknown>} */ (input),
-      }));
-      assert.ok(!JSON.stringify(content).includes(API_KEY), 'the answer contains the API key');
-      let isJson = content[0].text.startsWith('{');
-      return {
-        data: isJson ? JSON.parse(content[0].text) : content[0].text,
-        content,
-        isError,
-      };
-    }, client);
-  } finally {
-    await client.close();
-  }
-}
 
 describe('MCP server', {
   concurrency: 4,
@@ -322,6 +280,10 @@ describe('MCP server', {
       });
       assert.match(forbidden.data.error, /turned off/);
       assert.equal(project.stored.size, 2);
+      assert.match((await call('cit_delete_story', {
+        collection: 0,
+        id: 'tour',
+      })).data.error, /turned off/);
 
       assert.equal((await call('cit_delete_images', {
         collection: 1,

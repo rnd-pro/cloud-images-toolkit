@@ -57,33 +57,29 @@ cit-scene-list {
       box-shadow: inset var(--shadow-selected);
     }
 
-    &[broken] .material-symbols-outlined {
-      color: var(--color-warning);
+    [side] {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+
+      small:empty {
+        display: none;
+      }
+
+      span {
+        margin-block: auto;
+        color: var(--color-warning);
+        font-size: 16px;
+
+        &[hidden] {
+          display: none;
+        }
+      }
     }
   }
 
-  [picture] {
-    display: grid;
+  cit-scene-picture {
     height: 42px;
-    background-color: var(--bg-well);
-    border-radius: var(--radius-min);
-    overflow: hidden;
-
-    > * {
-      grid-area: 1 / 1;
-    }
-
-    .material-symbols-outlined {
-      place-self: center;
-      font-size: var(--icon-size);
-      color: var(--color-quiet);
-    }
-
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
   }
 
   [text] {

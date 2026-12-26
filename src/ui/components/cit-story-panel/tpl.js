@@ -24,7 +24,8 @@ export const template = html`
   <cit-setting-list ${{'@hidden': 'isRunning', '$.settings': 'sceneSettings', '$.onChange': 'onSceneSetting'}}></cit-setting-list>
   <cit-facts ${{'$.facts': 'sceneFacts'}}></cit-facts>
   <div controls grow ${{'@hidden': 'isRunning'}}>
-    <button ${{'@disabled': '!canEditWidget', onclick: '^onSceneWidgetEdit'}}>${icon('edit')}Edit widget</button>
+    <button ${{'@hidden': '!canEditWidget', onclick: '^onSceneWidgetEdit'}}>${icon('edit')}Edit widget</button>
+    <button ${{'@hidden': 'canEditWidget', onclick: '^onSceneWidgetChoose'}}>${icon('animated_images')}Choose widget</button>
     <button title="Remove from the story, the widget stays" ${{onclick: '^onSceneRemove'}}>${icon('delete')}Remove</button>
   </div>
 </details>

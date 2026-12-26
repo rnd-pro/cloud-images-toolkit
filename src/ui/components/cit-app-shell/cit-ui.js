@@ -18,9 +18,9 @@ import { getVersionState } from './versionState.js';
 import { getWidgetState } from './widgetState.js';
 
 import { CFG, configs } from '../../../node/CFG.js';
+import { getCountText, getPlural } from '../../../iso/getCountText.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { WsClient } from '../../WsClient.js';
-import { getCountText, getPlural } from '../../deleteQuestions.js';
 import { getFolderTree } from '../../getFolderTree.js';
 import { getCloudImagesData } from '../../getCloudImagesData.js';
 import { getLocalUrl } from '../../getLocalUrl.js';
@@ -358,6 +358,17 @@ class CitUi extends Symbiote {
         this.$.isGridShown = !this.$.isItemOpen && !isProblemsOpen;
         this.$.areProblemsShown = isProblemsOpen && !openedId;
         this.$.isBrowsing = uiCtx === 'images' && this.$.isGridShown;
+      });
+    });
+
+    ['isStoryShown', 'isMapOpen', 'isTestRun', 'sceneId'].forEach((name) => {
+      this.sub(name, () => {
+        let { isStoryShown, isMapOpen, isTestRun, sceneId } = this.$;
+        let isMapShown = isStoryShown && isMapOpen && !isTestRun && Boolean(sceneId);
+        this.set$({
+          isMapShown,
+          isSceneShown: isStoryShown && !isMapShown,
+        });
       });
     });
 

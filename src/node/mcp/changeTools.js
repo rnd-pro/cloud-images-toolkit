@@ -5,20 +5,11 @@ import { getDataUrl, getWidgetCode } from '../../iso/getWidgetCode.js';
 import { getCollection } from '../CFG.js';
 import { isInsideFolder } from '../files.js';
 import { ImsSync } from '../ImsSync.js';
-import { findDashboard, runDashboardCommand } from '../openDashboard.js';
+import { checkDeletionAllowed, runChange } from './changes.js';
 import { createCollectionSchema, createPathsProperty, getImagesByPath } from './collectionInput.js';
 
 const MAX_SELECTION = 500;
 const MAX_ERRORS = 20;
-
-/**
- * @param {WsCmdType} cmd
- * @param {any} [data]
- * @returns {Promise<any>}
- */
-async function runChange(cmd, data) {
-  return runDashboardCommand(await findDashboard(), cmd, data);
-}
 
 /**
  * @template {{ errors: string[] }} T
@@ -46,14 +37,6 @@ function getLocalSelection(paths, collection) {
     }
     return imgPath;
   });
-}
-
-/** @param {number} [collection] */
-function checkDeletionAllowed(collection) {
-  let { name, allowAgentDelete } = getCollection(collection).cfg;
-  if (!allowAgentDelete) {
-    throw new Error(`Deletion by agents is turned off for the collection "${name}". Only the user can turn it on.`);
-  }
 }
 
 /** @type {Record<string, McpTool>} */
@@ -236,7 +219,7 @@ export const DELETE_TOOLS = {
   },
 
   cit_delete_widget: {
-    description: 'Delete a saved widget. Its images stay in the collection. Web pages that use this widget break, so check them first.',
+    description: 'Delete a saved widget. Its images stay in the collection. Web pages and stories that use this widget break, so check them first: cit_widgets has the list of its stories.',
     annotations: {
       readOnlyHint: false,
       destructiveHint: true,

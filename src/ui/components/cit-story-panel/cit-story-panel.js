@@ -1,10 +1,11 @@
 import Symbiote from '@symbiotejs/symbiote';
 import { configs } from '../../../node/CFG.js';
 import { countLinks, getScene, getSceneSources } from '../../../iso/editStory.js';
+import { getCountText } from '../../../iso/getCountText.js';
 import { areFilesSaved, createStoryFiles, getStoryCode } from '../../../iso/storyFiles.js';
+import { getStoryProblems } from '../../../iso/storyProblems.js';
 import { getPositions } from '../../../iso/spotTimeline.js';
 import { getImageCount } from '../../../iso/widgetImageList.js';
-import { getCountText } from '../../deleteQuestions.js';
 import { DIFFERENT, formatDate, getCommonValue } from '../../getFacts.js';
 import { initBlocks } from '../../initBlocks.js';
 import { getSpotChanges, getSpotNote, getSpotSettings } from '../../spotSettings.js';
@@ -129,6 +130,7 @@ export class StoryPanel extends Symbiote {
   /** @param {string} id */
   #getFacts(id) {
     let { story, date, error } = this.#stories[id];
+    let problemCount = story ? getStoryProblems(story, this.$['^widgets']).length : 0;
     return [
       ...story ? [
         createFact('Scenes', story.scenes.length),
@@ -136,6 +138,9 @@ export class StoryPanel extends Symbiote {
       ] : [
         createFact('Damaged story', error, error),
       ],
+      ...problemCount ? [
+        createFact('Problems', problemCount),
+      ] : [],
       createFact('Saved', formatDate(date), date),
       createFact('Folder', id, id),
     ];
@@ -213,8 +218,10 @@ export class StoryPanel extends Symbiote {
     let story = this.$['^story'];
     let spot = story && getScene(story, this.$['^sceneId'])?.spots.find(({ id }) => id === this.$['^spotId']);
     let axis = this.$['^sceneAxis'];
-    let positions = spot && axis ? getPositions(spot, axis) : [];
-    this.$.spotNote = spot ? getSpotNote(spot, axis, this.$['^canAnchorSpots']) : '';
+    // The map does not show the state of the widget
+    let isMap = this.$['^isMapShown'];
+    let positions = spot && axis && !isMap ? getPositions(spot, axis) : [];
+    this.$.spotNote = !spot || isMap && !spot.isUnplaced ? '' : getSpotNote(spot, axis, this.$['^canAnchorSpots']);
     this.$.canRemovePosition = positions.length > 1 && positions.some(({ value }) => value === this.$['^sceneValue']);
   };
 
@@ -291,7 +298,7 @@ export class StoryPanel extends Symbiote {
     ['selection', 'stories', 'widgets', 'isStoryOpen', 'story', 'sceneId', 'spotId', 'isTestRun', 'visitedIds', 'isStorySaved', 'storyId', 'sceneAxis'].forEach((name) => {
       this.sub(`^${name}`, this.#update, false);
     });
-    ['sceneValue', 'canAnchorSpots'].forEach((name) => {
+    ['sceneValue', 'canAnchorSpots', 'isMapShown'].forEach((name) => {
       this.sub(`^${name}`, this.#updatePosition, false);
     });
     this.#update();

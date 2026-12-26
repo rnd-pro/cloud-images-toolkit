@@ -1,14 +1,11 @@
 import { html } from '@symbiotejs/symbiote';
 import { icon } from '../../icon.js';
 
-/**
- * @param {string} title - the name of the target is after it
- * @param {string} source - of `cit-view-bar`
- */
-export let getPickerTemplate = (title, source) => html`
+/** @param {string} source - of `cit-view-bar` */
+export let getPickerTemplate = (source) => html`
 <dialog window ref="dialog" ${{onclose: 'onClose', onkeydown: 'onKey'}}>
   <header>
-    <div>${title} <b>{{name}}</b></div>
+    <div>{{title}} <b>{{name}}</b></div>
     <button round title="Close" ${{onclick: 'onCancel'}}>${icon('close')}</button>
   </header>
   <div>
@@ -22,7 +19,7 @@ export let getPickerTemplate = (title, source) => html`
   </div>
   <footer>
     <button ${{onclick: 'onCancel'}}>Cancel</button>
-    <button accent ${{'@disabled': '!hasSelection', onclick: 'onAddClick'}}>{{addText}}</button>
+    <button accent ${{'@disabled': '!canAdd', onclick: 'onAddClick'}}>{{addText}}</button>
   </footer>
 </dialog>
 `;

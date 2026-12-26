@@ -11,6 +11,7 @@ export class ImagePicker extends Picker {
 
   init$ = {
     ...this.commonState,
+    title: 'Add images to',
     folder: '',
     query: '',
     /** @type {string[]} */
@@ -79,6 +80,6 @@ export class ImagePicker extends Picker {
   }
 }
 
-ImagePicker.template = getPickerTemplate('Add images to', 'images');
+ImagePicker.template = getPickerTemplate('images');
 
 ImagePicker.reg('cit-image-picker');

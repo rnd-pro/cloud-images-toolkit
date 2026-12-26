@@ -91,7 +91,7 @@ export class SpotTimeline extends Symbiote {
 
   #update = () => {
     let axis = this.#axis;
-    let isHidden = !this.$['^isStoryShown'] || this.$['^isTestRun'] || !this.#scene || !axis || !Number.isFinite(axis.max) || axis.max < axis.step;
+    let isHidden = !this.$['^isSceneShown'] || this.$['^isTestRun'] || !this.#scene || !axis || !Number.isFinite(axis.max) || axis.max < axis.step;
     if (isHidden !== this.$.isHidden) {
       this.$.isHidden = isHidden;
       this.#updateFilm();
@@ -114,7 +114,7 @@ export class SpotTimeline extends Symbiote {
   };
 
   renderCallback() {
-    ['story', 'sceneId', 'spotId', 'sceneValue', 'positionValue', 'isStoryShown', 'isTestRun'].forEach((name) => {
+    ['story', 'sceneId', 'spotId', 'sceneValue', 'positionValue', 'isSceneShown', 'isTestRun'].forEach((name) => {
       this.sub(`^${name}`, this.#update, false);
     });
     this.sub('^spotId', (/** @type {string} */ spotId) => {

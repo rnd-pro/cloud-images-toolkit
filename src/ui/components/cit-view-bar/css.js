@@ -118,6 +118,33 @@ cit-view-bar {
     display: flex;
   }
 
+  [switch] {
+    display: flex;
+    padding: var(--gap-min);
+    background-color: var(--bg-well);
+    border-radius: var(--radius-min);
+
+    &[hidden] {
+      display: none;
+    }
+
+    button {
+      height: calc(var(--ui-size-min) - var(--gap-min) * 2);
+      padding: 0 10px;
+      font-size: var(--text-min);
+
+      &:not([current], :hover) {
+        background: none;
+        color: var(--color-quiet);
+      }
+
+      &[current] {
+        background-color: var(--bg-active);
+        color: var(--color-2);
+      }
+    }
+  }
+
   [test-run] {
     height: var(--ui-size-min);
     background-color: var(--bg-panel);
@@ -131,6 +158,10 @@ cit-view-bar {
   [grounds] {
     display: flex;
     gap: 6px;
+
+    &[hidden] {
+      display: none;
+    }
 
     button {
       width: var(--icon-size-min);

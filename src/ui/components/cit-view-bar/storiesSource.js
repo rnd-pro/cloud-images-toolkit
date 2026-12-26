@@ -35,7 +35,7 @@ export const STORIES_SOURCE = {
   getUpTitle: () => 'Back to the list',
   onPathClick: ($) => $['^isStoryOpen'] && $['^onStoryClose'](),
   onUp: ($) => $['^onStoryClose'](),
-  hasTestRun: true,
+  hasScenes: true,
 
   listTools: {
     queryName: 'storyQuery',

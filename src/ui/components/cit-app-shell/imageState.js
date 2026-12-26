@@ -5,6 +5,8 @@
 export function getImageState(ui) {
   let gridTop = 0;
 
+  let getZoomTarget = () => ui.$.isMapShown ? ui.ref.storyMap : ui.ref.viewer;
+
   return {
     openedId: '',
     /** The opened image after its loading */
@@ -56,19 +58,19 @@ export function getImageState(ui) {
     },
 
     onZoomIn: () => {
-      ui.ref.viewer.zoomBy(1);
+      getZoomTarget().zoomBy(1);
     },
 
     onZoomOut: () => {
-      ui.ref.viewer.zoomBy(-1);
+      getZoomTarget().zoomBy(-1);
     },
 
     onZoomToFit: () => {
-      ui.ref.viewer.zoomToFit();
+      getZoomTarget().zoomToFit();
     },
 
     onZoomToActualSize: () => {
-      ui.ref.viewer.zoomToActualSize();
+      getZoomTarget().zoomToActualSize();
     },
 
     onViewMove: (/** @type {number} */ x, /** @type {number} */ y) => {

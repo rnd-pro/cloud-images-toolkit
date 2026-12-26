@@ -1,6 +1,6 @@
 ---
 name: cit
-description: Work with the image collections of a web project that uses Cloud Images Toolkit (CIT) - find images and insert them into pages, write descriptions (alt texts) and tags, upload and download images, and create interactive galleries, 360 degree views, panoramas and before/after widgets with the cit_* tools of the "cit mcp" server. Use when a project has a cit-config.json file, or when the user asks about images on a CDN that CIT manages, and to set up or troubleshoot the server.
+description: Work with the image collections of a web project that uses Cloud Images Toolkit (CIT) - find images and insert them into pages, write descriptions (alt texts) and tags, upload and download images, and create interactive galleries, 360 degree views, panoramas, before/after widgets and stories that link them with the cit_* tools of the "cit mcp" server. Use when a project has a cit-config.json file, or when the user asks about images on a CDN that CIT manages, and to set up or troubleshoot the server.
 ---
 
 # Cloud Images Toolkit
@@ -52,9 +52,23 @@ The page needs the IMS script once, and then the returned code for each widget:
 
 Take the version from `version` in the returned settings. If the project already uses `immersive-media-spots` or `ims-viewer`, do not add it again. If the code contains the URL of a data file with the hash of the widget, this file from the widget folder has to be published with the site. A code with a long `data:` URL already contains everything.
 
+## Stories
+
+A story links saved widgets: hotspots on the picture of one scene open the others. `cit_stories` reads stories, `cit_save_story` creates and changes them.
+
+1. Choose the widgets with `cit_widgets`, or make them with `cit_save_widget` first.
+2. Look at the pictures of each scene with `cit_view_images` before you place a hotspot. The place is a share of the picture: the middle is `x: 0.5, y: 0.5`.
+3. Give the scenes short IDs, and link them in both directions if the visitor should be able to go back.
+4. Read `problems` in the answer: scenes that nobody can open, deleted widgets, hotspots without a place. Correct them, or tell the user about them.
+
+- A spinner turns, so one place is not enough: set the hotspot in 3 or more images that show its object, far from each other. CIT calculates the others.
+- If you can not see where the hotspot belongs, leave its place out and tell the user. It waits in the middle of the picture, and the user moves it in the dashboard. Do not guess.
+- Before a change, read the story again. Send all scenes and hotspots back, also the ones that you do not change. If the answer says that the story was changed in the meantime, read it and make your change in the new version.
+- The code of a story stays the same after changes. Publish its files from the `stories` folder and the files of its widgets with the site.
+
 ## Delete
 
-The tools for deletion exist only if the user turned them on. Show the user the list of images and wait for a clear answer before you delete. Search the project for the CDN IDs first, because pages with these images break.
+The tools for deletion exist only if the user turned them on. Show the user the list of images and wait for a clear answer before you delete. Search the project for the CDN IDs first, because pages with these images break. The same is true for widgets and stories.
 
 If deletion is off, do not turn it on in the config and do not delete images in another way. Tell the user about the `allowAgentDelete` option.
 

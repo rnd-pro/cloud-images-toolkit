@@ -1,7 +1,6 @@
 import Symbiote from '@symbiotejs/symbiote';
-import { getWidgetPictures } from '../../widgetImages.js';
-import { getWidgetType } from '../../widgetTypes.js';
-import '../cit-preview/cit-preview.js';
+import { getSceneItems } from '../../sceneItems.js';
+import '../cit-scene-picture/cit-scene-picture.js';
 import { styles } from './css.js';
 import { template } from './tpl.js';
 
@@ -75,26 +74,16 @@ export class SceneList extends Symbiote {
     if (!story) {
       return;
     }
-    let sceneId = this.$['^sceneId'];
     this.$.count = story.scenes.length;
-    this.$.rows = story.scenes.map(({ id, name, widget }, index) => {
-      /** @type {WidgetData | undefined} */
-      let data = this.$['^widgets'][widget]?.data;
-      let pictures = data ? getWidgetPictures(data, this.$['^pathsById']) : [];
-      let { name: type, icon } = getWidgetType(data?.imsType);
-      return {
-        id,
-        name,
-        type: data ? type : 'Deleted widget',
-        note: index ? '' : 'First',
-        pictures,
-        hasPicture: pictures.length > 0,
-        size: PICTURE_SIZE,
-        icon: data ? pictures.length ? '' : icon : 'error',
-        isBroken: !data,
-        isCurrent: id === sceneId,
-      };
-    });
+    this.$.rows = getSceneItems(story, {
+      widgets: this.$['^widgets'],
+      pathsById: this.$['^pathsById'],
+      problems: this.$['^storyProblems'],
+      sceneId: this.$['^sceneId'],
+    }).map((item) => ({
+      ...item,
+      size: PICTURE_SIZE,
+    }));
   };
 
   #updateVisibility = () => {
@@ -102,7 +91,7 @@ export class SceneList extends Symbiote {
   };
 
   renderCallback() {
-    ['^story', '^widgets', '^pathsById'].forEach((name) => {
+    ['^storyProblems', '^pathsById'].forEach((name) => {
       this.sub(name, this.#updateRows, false);
     });
     this.sub('^sceneId', () => {

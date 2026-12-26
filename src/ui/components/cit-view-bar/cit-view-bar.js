@@ -18,7 +18,7 @@ import { WIDGETS_SOURCE } from './widgetsSource.js';
  * @property {($: any) => string} getUpTitle
  * @property {($: any, path: string) => void} onPathClick
  * @property {($: any) => void} onUp
- * @property {boolean} [hasTestRun]
+ * @property {boolean} [hasScenes] - they have a map and a test run
  * @property {ListTools} [listTools] - without them the bar has only the path and the background
  */
 
@@ -58,6 +58,8 @@ export class ViewBar extends Symbiote {
     isItemOpen: false,
     canAddFolder: false,
     canTestRun: false,
+    canOpenMap: false,
+    isMap: false,
     runIcon: '',
     runText: '',
     upTitle: '',
@@ -181,10 +183,12 @@ export class ViewBar extends Symbiote {
     if (this.#source.listTools) {
       this.#initListTools();
     }
-    if (this.#source.hasTestRun) {
-      this.#subscribe(['isTestRun', 'isStoryOpen', 'canRunStory'], () => {
+    if (this.#source.hasScenes) {
+      this.#subscribe(['isTestRun', 'isStoryOpen', 'canRunStory', 'sceneId', 'isMapShown'], () => {
         let isRunning = this.$['^isTestRun'];
         this.$.canTestRun = this.$['^isStoryOpen'] && this.$['^canRunStory'];
+        this.$.canOpenMap = this.$['^isStoryOpen'] && !isRunning && Boolean(this.$['^sceneId']);
+        this.$.isMap = this.$['^isMapShown'];
         this.$.runIcon = isRunning ? 'stop' : 'play_arrow';
         this.$.runText = isRunning ? 'Stop test run' : 'Test run';
       });

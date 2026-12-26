@@ -94,7 +94,8 @@ export const CIT_UI_TPL = html`
           </div>
           <cit-image-viewer ref="viewer" ${{'@hidden': '!openedId'}}></cit-image-viewer>
           <cit-widget-editor ref="widgetEditor" ${{'@hidden': '!isWidgetShown'}}></cit-widget-editor>
-          <cit-story-editor ref="storyEditor" ${{'@hidden': '!isStoryShown'}}></cit-story-editor>
+          <cit-story-editor ref="storyEditor" ${{'@hidden': '!isSceneShown'}}></cit-story-editor>
+          <cit-story-map ref="storyMap" ${{'@hidden': '!isMapShown'}}></cit-story-map>
         </cit-dropzone>
         <cit-messages></cit-messages>
       </div>
@@ -108,6 +109,7 @@ export const CIT_UI_TPL = html`
   <div status>
     <span ${{'@hidden': 'isStoryShown'}}>{{itemsInfo}}</span>
     <span ${{'@hidden': '!isStoryShown'}}>{{storyInfo}}</span>
+    <cit-story-problems></cit-story-problems>
     <span selected-size ${{'@hidden': '!hasSelection'}}>
       {{selectionSize}} selected
       <button round title="Deselect all" ${{'@hidden': '!!openedId', onclick: 'deselectAll'}}>${icon('close')}</button>

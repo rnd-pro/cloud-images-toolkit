@@ -1,5 +1,5 @@
 import { configs } from '../../../node/CFG.js';
-import { getCountText } from '../../deleteQuestions.js';
+import { getCountText } from '../../../iso/getCountText.js';
 import { withoutFixed } from '../../problemGroups.js';
 import { WsClient } from '../../WsClient.js';
 

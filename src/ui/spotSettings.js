@@ -159,10 +159,13 @@ export function getSpotSettings(spot, { scenes, imsType, axis }) {
  * @param {StorySpot} spot
  * @param {SpotAxis | null} axis
  * @param {boolean} canAnchor - the widget can attach hotspots to objects
- * @returns {string} why the hotspot does not follow its object
+ * @returns {string} why the hotspot is not at its object
  */
 export function getSpotNote(spot, axis, canAnchor) {
-  if (!canAnchor) {
+  if (spot.isUnplaced) {
+    return 'It waits in the middle of the picture. Move it to its place';
+  }
+  if (!canAnchor && !spot.anchor) {
     return 'Hotspots of this widget stay in one place of the view. Choose the latest IMS version in the widget settings to attach them to objects';
   }
   if (!axis && !spot.anchor) {

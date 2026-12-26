@@ -123,7 +123,7 @@ export function getSpotLines(spot, axis) {
  * @returns {Record<string, any>[]} see the `hotspots` docs of IMS
  */
 export function createImsSpots(spot, axis) {
-  let { scene, positions, ranges, movement, ...common } = spot;
+  let { scene, positions, ranges, movement, isUnplaced, ...common } = spot;
   if (!axis || !positions) {
     return [common];
   }

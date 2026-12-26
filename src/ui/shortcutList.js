@@ -27,6 +27,15 @@ export const SHORTCUT_COLUMNS = [
       ],
     },
     {
+      name: 'Map of a story',
+      rows: [
+        ['Open the selected scene', ['Enter']],
+        ['Zoom', ['+', '−'], [COMMAND, 'Wheel']],
+        ['Whole map', ['0']],
+        ['Actual size', ['1']],
+      ],
+    },
+    {
       name: 'Everywhere',
       rows: [
         ['This list', ['?']],

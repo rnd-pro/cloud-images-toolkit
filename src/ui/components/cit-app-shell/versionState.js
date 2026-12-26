@@ -1,6 +1,7 @@
 import { getPreviewUrl } from '../../../iso/getImgUrl.js';
 import { configs } from '../../../node/CFG.js';
-import { getCountText, getVersionsQuestion } from '../../deleteQuestions.js';
+import { getCountText } from '../../../iso/getCountText.js';
+import { getVersionsQuestion } from '../../deleteQuestions.js';
 import { formatDate } from '../../getFacts.js';
 import { WsClient } from '../../WsClient.js';
 

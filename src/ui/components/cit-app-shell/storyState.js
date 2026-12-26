@@ -1,14 +1,18 @@
 import { configs } from '../../../node/CFG.js';
 import { addScenes, addSpot, countLinks, getScene, moveScene, removeScene, removeSpot, withScene, withSpot } from '../../../iso/editStory.js';
+import { getCountText } from '../../../iso/getCountText.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { moveSpotsWithImages } from '../../../iso/moveSpotsWithImages.js';
+import { fitSpots } from '../../../iso/spotPlace.js';
 import { areFilesSaved, createId, createStoryFiles } from '../../../iso/storyFiles.js';
-import { getCountText, getStoriesQuestion } from '../../deleteQuestions.js';
+import { getStoryProblems } from '../../../iso/storyProblems.js';
+import { getStoriesQuestion } from '../../deleteQuestions.js';
 import { EditHistory } from '../../EditHistory.js';
 import { getStoryPage } from '../../getWidgetPage.js';
 import { getStoryPictures } from '../../storyItems.js';
 import { getWidgetName } from '../../widgetItems.js';
 import { WsClient } from '../../WsClient.js';
+import { getMapState } from './mapState.js';
 import { getTimelineState } from './timelineState.js';
 
 const NEW_STORY = 'New story';
@@ -22,6 +26,15 @@ export function getStoryState(ui) {
   let history = new EditHistory();
 
   let listTop = 0;
+
+  /** The opened story as it is on the disk */
+  let savedText = '';
+
+  /**
+   * Own versions that are on their way to the disk
+   * @type {string[]}
+   */
+  let sentTexts = [];
 
   let getCfg = () => configs[ui.$['APP/collectionIndex']];
 
@@ -41,6 +54,7 @@ export function getStoryState(ui) {
     ui.$.isStorySaved = isSaved;
     ui.$.canSaveStory = !isSaved && ui.$.canRunStory;
     ui.$.storyStatus = isSaved ? 'saved' : 'not saved';
+    ui.$.storyProblems = getStoryProblems(story, widgets);
     ui.$.storyInfo = `${getCountText(story.scenes.length, 'scene')}, ${getCountText(countLinks(story), 'link')}`;
   };
 
@@ -75,15 +89,41 @@ export function getStoryState(ui) {
    */
   let open = (story, id = '') => {
     history.reset(story);
+    savedText = id && JSON.stringify(story);
+    sentTexts = [];
     ui.$.storyId = id;
     ui.$.sceneId = '';
     ui.$.spotId = '';
     ui.$.isAddingSpot = false;
     ui.$.isTestRun = false;
+    ui.$.isMapOpen = false;
     ui.$.editedSceneId = '';
     show(story);
     ui.$.selection = [];
     ui.$.isStoryOpen = true;
+  };
+
+  /** An agent, another window or git can change the opened story */
+  let takeSavedStory = () => {
+    let { story, storyId, stories } = ui.$;
+    let saved = stories[storyId]?.story;
+    let text = JSON.stringify(saved);
+    if (!saved || text === savedText) {
+      return;
+    }
+    let isSent = sentTexts.includes(text);
+    let hasOwnChanges = JSON.stringify(story) !== savedText;
+    savedText = text;
+    sentTexts = sentTexts.slice(sentTexts.indexOf(text) + 1);
+    if (isSent) {
+      return;
+    }
+    if (hasOwnChanges) {
+      ui.$.message = 'This story was changed outside of the editor. Your version stays here, saving it replaces the other one.';
+    } else {
+      change(saved);
+      ui.$.message = 'This story was changed outside of the editor. Undo returns the previous version.';
+    }
   };
 
   /**
@@ -122,6 +162,7 @@ export function getStoryState(ui) {
 
   return {
     ...getTimelineState(ui),
+    ...getMapState(ui),
     /** @type {Record<string, import('../../getStories.js').SavedStory>} */
     stories: {},
     storyQuery: '',
@@ -165,6 +206,7 @@ export function getStoryState(ui) {
     /** The saved files or the widgets are changed */
     updateOpenedStory: () => {
       if (ui.$.isStoryOpen) {
+        takeSavedStory();
         updateStatus();
       }
     },
@@ -237,6 +279,7 @@ export function getStoryState(ui) {
       }
       ui.$.storyId ||= createId(ui.$.story.name, Object.keys(ui.$.stories), 'story');
       ui.$.canSaveStory = false;
+      sentTexts.push(JSON.stringify(ui.$.story));
       await WsClient.send({
         cmd: 'SAVE_STORY',
         data: {
@@ -341,11 +384,22 @@ export function getStoryState(ui) {
       let { story, editedSceneId, widget, widgets } = ui.$;
       let scene = getScene(story, editedSceneId);
       if (scene.widget !== hash) {
+        let { data } = widgets[scene.widget];
+        let spots = moveSpotsWithImages(scene.spots, data, widget);
         change(withScene(story, editedSceneId, {
           widget: hash,
-          spots: moveSpotsWithImages(scene.spots, widgets[scene.widget].data, widget),
+          spots: data.imsType === widget.imsType ? spots : fitSpots(spots, widget),
         }));
       }
+    },
+
+    /** The scene had no working widget */
+    onSceneWidgetChange: (/** @type {string} */ sceneId, /** @type {string} */ hash) => {
+      let { story, widgets } = ui.$;
+      change(withScene(story, sceneId, {
+        widget: hash,
+        spots: fitSpots(getScene(story, sceneId).spots, widgets[hash].data),
+      }));
     },
 
     onSpotToolClick: () => {

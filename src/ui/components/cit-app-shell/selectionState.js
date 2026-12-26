@@ -1,7 +1,8 @@
 import { configs } from '../../../node/CFG.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { sortBySubNumber } from '../../../iso/sortBySubNumber.js';
-import { getCountText, getImagesQuestion } from '../../deleteQuestions.js';
+import { getCountText } from '../../../iso/getCountText.js';
+import { getImagesQuestion } from '../../deleteQuestions.js';
 import { getWidgets } from '../../getWidgets.js';
 import { getWidgetUses } from '../../getWidgetUses.js';
 import { getWidgetName } from '../../widgetItems.js';

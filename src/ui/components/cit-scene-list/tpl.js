@@ -6,13 +6,10 @@ export const template = html`
 <div list ${{ondragover: 'onDragOver', ondragleave: 'onDragLeave', ondrop: 'onDrop', ondragend: 'onDragEnd'}}>
   <div itemize="rows" item-tag="cit-scene-row" ${{onclick: 'onRowClick', ondragstart: 'onDragStart'}}>
     <template>
-      <div row draggable="true" ${{'@current': 'isCurrent', '@broken': 'isBroken', '@title': 'name'}}>
-        <div picture>
-          <cit-preview ${{'@hidden': '!hasPicture', '$.size': 'size', '$.content': 'pictures'}}></cit-preview>
-          <span class="material-symbols-outlined">{{icon}}</span>
-        </div>
+      <div row draggable="true" ${{'@current': 'isCurrent', '@title': 'name'}}>
+        <cit-scene-picture ${{'$.size': 'size', '$.icon': 'icon', '$.isBroken': 'isBroken', '$.pictures': 'pictures'}}></cit-scene-picture>
         <div text><span>{{name}}</span><small>{{type}}</small></div>
-        <small>{{note}}</small>
+        <div side><small>{{note}}</small><span class="material-symbols-outlined" ${{'@hidden': '!isMarked'}}>error</span></div>
       </div>
     </template>
   </div>

@@ -31,9 +31,14 @@ export const template = html`
 
 <span zoom ${{'@hidden': '!^openedId', textContent: '^zoom'}}></span>
 
+<div switch ${{'@hidden': '!canOpenMap'}}>
+  <button ${{'@current': '!isMap', onclick: '^onMapClose'}}>Scene</button>
+  <button ${{'@current': 'isMap', onclick: '^onMapOpen'}}>Map</button>
+</div>
+
 <button test-run ${{'@hidden': '!canTestRun', '@current': '^isTestRun', onclick: '^onTestRun'}}><span class="material-symbols-outlined">{{runIcon}}</span>{{runText}}</button>
 
-<div grounds ${{onclick: 'onGroundClick'}}>
+<div grounds ${{'@hidden': 'isMap', onclick: 'onGroundClick'}}>
   <button ground="dark" title="Dark background"></button>
   <button ground="grey" title="Grey background"></button>
   <button ground="checker" title="Checkerboard"></button>

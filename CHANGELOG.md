@@ -31,8 +31,11 @@ All notable changes to this project will be documented in this file.
 - The dashboard shows the problems that `cit check` finds, and can upload missing images again or update old local files
 - IMS stories: put hotspots on your widgets that open the next ones, try the way of a visitor, and get one embed code. It stays the same when you change the story
 - Timeline of a story scene: hotspots appear and disappear at the image or second that you choose. On a spinner they turn with the object: set their place in 3 or more images, and CIT calculates the others. In panoramas, 3D models and maps they stay on their objects
+- Map of a story: all scenes and the hotspots between them. Drag a line from one scene to another to make a new hotspot
+- The story editor shows what is not complete: scenes that nobody can open, deleted widgets, and hotspots without a place. A scene that has lost its widget can get another one, its hotspots stay
+- A story that is changed by an agent or by git is updated in the open editor. Your own changes that are not saved stay
 - Old versions of an image in the dashboard: compare them with the current one, go back to one of them, or delete them
-- `cit mcp`: an MCP server that lets AI agents find, describe and upload images, get the embed code and create widgets. Deletion is off until you set `allowAgentDelete` for a collection
+- `cit mcp`: an MCP server that lets AI agents find, describe and upload images, get the embed code, create widgets and stories. Deletion is off until you set `allowAgentDelete` for a collection
 - An agent skill in `skills/cit`
 - `cit sync` shows the reasons of failed uploads also when the dashboard does the work
 - Your own connectors: `cdn` accepts a path to a JavaScript module

@@ -1,5 +1,5 @@
 import Symbiote from '@symbiotejs/symbiote';
-import { getCountText, getPlural } from '../../deleteQuestions.js';
+import { getCountText, getPlural } from '../../../iso/getCountText.js';
 import { runShortcut } from '../../shortcuts.js';
 import '../cit-image-grid/cit-image-grid.js';
 import '../cit-view-bar/cit-view-bar.js';
@@ -22,11 +22,12 @@ export class Picker extends Symbiote {
   /** What it adds */
   itemName = '';
 
-  /** The windows add their search and filters to it */
+  /** The windows add their title, search and filters to it */
   commonState = {
+    title: '',
     name: '',
     addText: '',
-    hasSelection: false,
+    canAdd: false,
     hasItems: true,
     openedId: '',
     /** @type {GridItem[]} */
@@ -45,7 +46,7 @@ export class Picker extends Symbiote {
     onAddClick: () => {
       // As they are in the grid, not in the order of clicks
       let selected = new Set(this.$.selection);
-      if (selected.size) {
+      if (this.$.canAdd) {
         this.#add(this.$.gridItems.flatMap(({ content }) => content).filter((id) => selected.has(id)));
       }
     },
@@ -82,6 +83,14 @@ export class Picker extends Symbiote {
     return [];
   }
 
+  /** @param {number} count - of the selected items */
+  getAddState(count) {
+    return {
+      canAdd: count > 0,
+      addText: `Add ${count ? getCountText(count, this.itemName) : getPlural(this.itemName)}`,
+    };
+  }
+
   update = () => {
     if (this.isOpen) {
       this.$.gridItems = this.getItems();
@@ -108,8 +117,7 @@ export class Picker extends Symbiote {
       }, false);
     });
     this.sub('selection', ({ length }) => {
-      this.$.hasSelection = length > 0;
-      this.$.addText = `Add ${length ? getCountText(length, this.itemName) : getPlural(this.itemName)}`;
+      this.set$(this.getAddState(length));
     });
   }
 }

@@ -232,6 +232,8 @@ declare type StorySpot = {
   scene?: string,
   url?: string,
   action?: string,
+  /** It is made without a place, so it waits in the middle of the picture */
+  isUnplaced?: true,
   [field: string]: any,
 };
 
@@ -248,6 +250,14 @@ declare type StoryScene = {
 declare type Story = {
   name: string,
   scenes: StoryScene[],
+};
+
+declare type StoryProblem = {
+  sceneId: string,
+  spotId?: string,
+  /** A scene without its widget, a scene without a way to it, a hotspot without a place */
+  type: 'widget' | 'way' | 'place',
+  text: string,
 };
 
 declare type StoryFolder = {

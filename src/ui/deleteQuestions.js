@@ -1,15 +1,8 @@
+import { getCountText } from '../iso/getCountText.js';
+
 /** @typedef {import('./components/cit-question/cit-question.js').Question} Question */
 
 const MAX_NAMES = 3;
-
-/** @type {(name: string) => string} */
-export let getPlural = (name) => name.endsWith('y') ? `${name.slice(0, -1)}ies` : `${name}s`;
-
-/**
- * @param {number} count
- * @param {string} name
- */
-export let getCountText = (count, name) => `${count} ${count === 1 ? name : getPlural(name)}`;
 
 /**
  * @param {string[]} names

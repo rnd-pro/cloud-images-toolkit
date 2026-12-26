@@ -21,6 +21,7 @@ export class CitLeftPanel extends Symbiote {
   treeIcon = '';
   sceneListIcon = '';
   hasFolders = false;
+  canZoom = false;
   canAddSpot = false;
   canUndo = false;
   canRedo = false;
@@ -42,6 +43,11 @@ export class CitLeftPanel extends Symbiote {
         this.$.canAddSpot = isEditing && Boolean(this.$['^sceneId']);
         this.$.canUndo = isEditing && this.$['^canUndoStory'];
         this.$.canRedo = isEditing && this.$['^canRedoStory'];
+      });
+    });
+    ['openedId', 'isMapShown'].forEach((name) => {
+      this.sub(`^${name}`, () => {
+        this.$.canZoom = Boolean(this.$['^openedId']) || this.$['^isMapShown'];
       });
     });
     this.sub('^areScenesFolded', (val) => {
@@ -91,7 +97,14 @@ CitLeftPanel.template = html`
   width="32" height="32">
 
 <cit-ui-ctx read-from="APP/uiCtx" process-inner-html="false">
-  <div ui-ctx="images" ${{'@hidden': '!^openedId'}}>
+  <div ui-ctx="stories" ${{'@hidden': '!^isStoryOpen'}}>
+    <button round
+      ${{onclick: '^onSceneListToggle'}}
+      title="Scenes">
+      <span class="material-symbols-outlined">{{sceneListIcon}}</span>
+    </button>
+  </div>
+  <div ui-ctx="images stories" ${{'@hidden': '!canZoom'}}>
     <button round
       ${{onclick: '^onZoomOut'}}
       title="Zoom Out">${icon('zoom_out')}</button>
@@ -104,6 +117,8 @@ CitLeftPanel.template = html`
     <button round text
       ${{onclick: '^onZoomToActualSize'}}
       title="Actual Size">1:1</button>
+  </div>
+  <div ui-ctx="images" ${{'@hidden': '!^openedId'}}>
     <button round
       ${{onclick: '^onTabOpen'}}
       title="Open in a New Tab">${icon('open_in_new')}</button>
@@ -128,12 +143,7 @@ CitLeftPanel.template = html`
   </div>
   <div ui-ctx="stories" ${{'@hidden': '!^isStoryOpen'}}>
     <button round
-      ${{onclick: '^onSceneListToggle'}}
-      title="Scenes">
-      <span class="material-symbols-outlined">{{sceneListIcon}}</span>
-    </button>
-    <button round
-      ${{'@disabled': '!canAddSpot', '@current': '^isAddingSpot', onclick: '^onSpotToolClick'}}
+      ${{'@hidden': '^isMapShown', '@disabled': '!canAddSpot', '@current': '^isAddingSpot', onclick: '^onSpotToolClick'}}
       title="Add Hotspot">${icon('add')}</button>
     <button round
       ${{'@disabled': '!canUndo', onclick: '^onStoryUndo'}}

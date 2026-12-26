@@ -22,7 +22,17 @@ const GRID_KEYS = {
 };
 
 /** @type {Shortcuts} */
+const ZOOM_KEYS = {
+  '+': (state) => state.onZoomIn(),
+  '=': (state) => state.onZoomIn(),
+  '-': (state) => state.onZoomOut(),
+  0: (state) => state.onZoomToFit(),
+  1: (state) => state.onZoomToActualSize(),
+};
+
+/** @type {Shortcuts} */
 const VIEWER_KEYS = {
+  ...ZOOM_KEYS,
   Escape: (state) => {
     if (state.versionId) {
       state.versionId = '';
@@ -34,11 +44,6 @@ const VIEWER_KEYS = {
   ArrowLeft: (state) => state.onImageStep(-1),
   ArrowRight: (state) => state.onImageStep(1),
   ' ': (state) => state.onPlay(),
-  '+': (state) => state.onZoomIn(),
-  '=': (state) => state.onZoomIn(),
-  '-': (state) => state.onZoomOut(),
-  0: (state) => state.onZoomToFit(),
-  1: (state) => state.onZoomToActualSize(),
 };
 
 /** @type {Shortcuts} */
@@ -71,6 +76,13 @@ const STORY_KEYS = {
   Backspace: (state) => state.onStorySelectionRemove(),
 };
 
+/** @type {Shortcuts} */
+const MAP_KEYS = {
+  ...STORY_KEYS,
+  ...ZOOM_KEYS,
+  Enter: (state) => state.onMapClose(),
+};
+
 const FIELDS = 'input, textarea, select, [contenteditable="true"]';
 
 /** They have their own undo and use all keys */
@@ -100,7 +112,7 @@ function getViewKeys(state) {
   let views = {
     images: state.openedId ? VIEWER_KEYS : GRID_KEYS,
     ims: state.isWidgetShown ? EDITOR_KEYS : LIST_KEYS,
-    stories: state.isStoryShown ? STORY_KEYS : LIST_KEYS,
+    stories: state.isMapShown ? MAP_KEYS : state.isStoryShown ? STORY_KEYS : LIST_KEYS,
   };
   return views[state['APP/uiCtx']] || {};
 }

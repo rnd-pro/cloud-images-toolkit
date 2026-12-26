@@ -182,3 +182,78 @@ test('a hotspot follows the object of a spinner', async ({ page }) => {
   await expect.poll(async () => Object.keys(await (await page.request.get('/stories/1.json')).json())).not.toContain(id);
   expect(pageErrors).toEqual([]);
 });
+
+test('a line on the map makes a hotspot that waits for its place', async ({ page }) => {
+  let pageErrors = await createStory(page, Array.from({
+    length: 3,
+  }, () => createWidgetData('gallery', CFG, ['cdn-root.png'])));
+  let map = page.locator('cit-story-map');
+  let cards = map.locator('[card]');
+  let problems = page.locator('cit-story-problems');
+  let bar = page.locator('cit-view-bar:visible');
+
+  await bar.getByRole('button', {
+    name: 'Map',
+  }).click();
+  await expect(cards).toHaveCount(3);
+  await expect(map).toContainText('No way to these scenes');
+  await expect(problems).toContainText('2 problems');
+
+  await cards.nth(0).hover();
+  await page.mouse.down();
+  await cards.nth(1).hover();
+  await page.mouse.up();
+  await expect(map.locator('[line]')).toHaveCount(1);
+  await expect(map).toContainText('No way to this scene');
+
+  let [, files] = await saveStory(page, 'Map');
+  expect(files.story.scenes[0].spots[0].isUnplaced).toBe(true);
+  expect(files['start-hotspots'].spots[0]).not.toHaveProperty('isUnplaced');
+
+  await problems.getByRole('button').click();
+  await problems.locator('cit-story-problem', {
+    hasText: 'has no place yet',
+  }).click();
+  let spot = page.locator('cit-story-editor ims-hotspots[selected] .spot');
+  // It waits until the widget is loaded
+  await spot.hover();
+  let { x, y } = await spot.boundingBox();
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y + 40, {
+    steps: 3,
+  });
+  await page.mouse.up();
+  await expect(problems).toContainText('1 problem');
+  expect(pageErrors).toEqual([]);
+});
+
+test('an attached hotspot can be moved in a widget that cannot attach it', async ({ page }) => {
+  let pageErrors = await createStory(page, [
+    createWidgetData('pano', CFG, ['cdn-root.png']),
+  ]);
+  let editor = page.locator('cit-story-editor');
+  let spot = editor.locator('ims-hotspots[selected] .spot');
+  await expect(editor.locator('ims-pano canvas')).toBeVisible();
+  await page.getByTitle('Add Hotspot').click();
+  await editor.click();
+  await expect(spot).toBeVisible();
+  let [, attached] = await saveStory(page, 'Attached');
+  expect(attached.story.scenes[0].spots[0]).toHaveProperty('anchor');
+
+  // As in IMS versions before 1.6.0
+  await editor.locator('ims-pano').evaluate((/** @type {any} */ pano) => {
+    pano.getAnchor = undefined;
+  });
+  let { x, y } = await spot.boundingBox();
+  await spot.hover();
+  await page.mouse.down();
+  await page.mouse.move(x + 120, y + 60, {
+    steps: 4,
+  });
+  await page.mouse.up();
+  await expect.poll(async () => (await spot.boundingBox()).x).toBeGreaterThan(x + 50);
+
+  let [, moved] = await saveStory(page, 'Moved');
+  expect(moved.story.scenes[0].spots[0]).not.toHaveProperty('anchor');
+  expect(pageErrors).toEqual([]);
+});

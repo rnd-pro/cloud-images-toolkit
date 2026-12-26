@@ -23,7 +23,7 @@ A powerful toolkit for managing image collections directly in your codebase, wit
   - Panorama viewers
   - 360° object views
   - And more...
-- Interactive stories: widgets linked by hotspots that follow the objects in the pictures, with one embed code for the whole story
+- Interactive stories: widgets linked by hotspots that follow the objects in the pictures, with a map of all scenes and one embed code for the whole story
 - Multi-CDN support with built-in connectors:
   - [Cloudflare Images](https://developers.cloudflare.com/images/)
   - [Cloudinary](https://cloudinary.com/)
@@ -31,12 +31,11 @@ A powerful toolkit for managing image collections directly in your codebase, wit
   - [Bunny.net](https://bunny.net/)
 - Custom CDN endpoints via URL templates, or your own connector module for any other storage
 - Data-to-image encoding for the uniform asset control workflow (store your widgets data directly in image CDN)
-- MCP server for AI agents: describe images, find them, get the embed code and create widgets
+- MCP server for AI agents: describe images, find them, get the embed code, create widgets and stories
 
 ## Coming soon
 
 - Video publishing & video collections view
-- Map of the scenes for interactive stories
 - Built-in AI image generation support and prompt editor
 - Image modifications and transformations:
   - Watermarks
@@ -123,6 +122,8 @@ CIT has to be installed in the project. `--no` stops `npx` from downloading anot
 
 > Make a gallery from the images of the last trip.
 
+> Make a tour of the workshop from its panoramas, and link them with hotspots.
+
 Add the server to your agent. This is the usual format of the settings, the names of the fields can differ:
 
 ```json
@@ -151,8 +152,8 @@ npx skills add rnd-pro/cloud-images-toolkit --skill cit
 
 ### What an agent can do
 
-- Read: collections, folders and tags, image search, previews, embed code, widgets, and the report of `cit check`.
-- Change: descriptions and tags, uploads of new files from the image folder, downloads, new widgets. The changes of the data file are visible in git, so you can review or revert them.
+- Read: collections, folders and tags, image search, previews, embed code, widgets, stories with their problems, and the report of `cit check`.
+- Change: descriptions and tags, uploads of new files from the image folder, downloads, new widgets, new and changed stories. The changes of the data file, widgets and stories are visible in git, so you can review or revert them. An agent does not replace a story that you have changed after it had read it.
 - Delete: only if you allow it. A deleted image is gone from the CDN, and pages that use it break. To turn it on for a collection, use "AI agents can delete" in the settings, or add this to its config:
 
 ```json

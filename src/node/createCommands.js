@@ -92,7 +92,7 @@ export function createCommands(send, sendToOthers, getPort) {
       send('UPDATE_IMS');
     },
     SAVE_STORY: async (data) => {
-      StorySync.save(data.id, data.files, data.collectionIndex);
+      StorySync.save(data.id, data.files, data.collectionIndex, data.revision);
       send('TEXT', 'Story saved.');
       send('UPDATE_IMS');
     },
