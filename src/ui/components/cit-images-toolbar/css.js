@@ -18,26 +18,6 @@ cit-images-toolbar {
     }
   }
 
-  [thumbs] {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: var(--gap-min);
-
-    &[hidden] {
-      display: none;
-    }
-
-    cit-preview {
-      height: 48px;
-
-      img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-      }
-    }
-  }
-
   [widgets] {
     display: grid;
     grid-template-columns: 1fr 1fr;

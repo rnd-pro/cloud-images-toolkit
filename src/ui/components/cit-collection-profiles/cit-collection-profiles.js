@@ -43,7 +43,7 @@ export class CitCollectionProfiles extends Symbiote {
 
     onActivate: (e) => {
       let itemComponent = e.target.closest('cit-collection-item');
-      if (itemComponent) {
+      if (itemComponent && this.$['^canLeaveWidget']()) {
         let idx = itemComponent.$.idx;
         this.$['APP/collectionIndex'] = idx;
         

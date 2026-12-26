@@ -4,12 +4,17 @@ const DEFAULTS = {
   /** @type {import('./getGridItems.js').SortType} */
   sortBy: 'name',
   isSortReversed: false,
+  /** @type {import('./widgetItems.js').WidgetSortType} */
+  widgetSortBy: 'date',
+  isWidgetSortReversed: false,
+  /** Embed code for `ims-viewer`, which loads the widget by its type */
+  isCommonViewer: true,
   tileSize: 140,
   /** Background of the previews: dark, grey, checker or light */
   ground: 'dark',
   isTreeFolded: false,
   /** Blocks of the panel at the right */
-  foldedBlocks: ['widget'],
+  foldedBlocks: ['widget', 'widget-image'],
 };
 
 export const VIEW_SETTINGS = Object.keys(DEFAULTS);

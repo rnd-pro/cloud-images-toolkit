@@ -27,10 +27,10 @@ export const WIDGET_TYPES = Object.keys(DATA_CLASSES);
  * @param {string} type
  * @param {Pick<CITConfig, 'imgUrlTemplate' | 'originalUrlTemplate' | 'variants'>} cfg
  * @param {string[]} cdnIds - images of the widget, not used by types without images
- * @returns {Record<string, any>} source data of an IMS widget
+ * @returns {WidgetData} source data of an IMS widget
  */
 export function createWidgetData(type, { imgUrlTemplate, originalUrlTemplate, variants }, cdnIds) {
-  /** @type {Record<string, any>} */
+  /** @type {WidgetData} */
   let data = new DATA_CLASSES[type]();
   if (Object.hasOwn(data, 'urlTemplate')) {
     data.urlTemplate = imgUrlTemplate;

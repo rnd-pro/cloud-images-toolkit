@@ -18,7 +18,7 @@ const CAPTION_SIZE = 20;
 /** Rows above and below the visible part */
 const EXTRA_ROWS = 2;
 
-/** Only the visible tiles are in the page, so the size of a folder does not matter */
+/** Images, folders or widgets. Only the visible tiles are in the page, so their number does not matter */
 export class ImageGrid extends Symbiote {
 
   #columns = 1;
@@ -70,20 +70,22 @@ export class ImageGrid extends Symbiote {
 
     let selected = new Set(this.$['^selection']);
     let marks = getMarks(this.$['^tasks'], this.$['^folder']);
-    this.$.tiles = this.#items.slice(this.#firstRow * this.#columns, lastRow * this.#columns).map(({ id, name, isFolder, content, newPaths }) => {
+    this.$.tiles = this.#items.slice(this.#firstRow * this.#columns, lastRow * this.#columns).map(({ id, name, isFolder, content, newPaths, pictures, count, icon, hint, isBroken }) => {
       let task = marks.get(id);
+      let usedPictures = pictures || (content.length ? content : newPaths);
       return {
         id,
         name,
         isFolder,
-        content: content.length ? content : newPaths,
+        content: usedPictures,
         size: tileSize,
-        count: isFolder ? content.length + newPaths.length : '',
+        count: count ?? (isFolder ? content.length + newPaths.length : ''),
         isSelected: content.length > 0 && content.every((imgPath) => selected.has(imgPath)),
-        mark: MARK_ICONS[task?.state] || '',
-        state: task?.state || '',
+        mark: MARK_ICONS[task?.state] || icon || '',
+        state: task?.state || (isBroken ? 'failed' : ''),
+        hasPicture: usedPictures.length > 0,
         isPale: !isFolder && (task?.type === 'upload' || task?.type === 'delete' && task.state !== 'failed'),
-        hint: [id, task?.error].filter(Boolean).join('\n'),
+        hint: hint ?? [id, task?.error].filter(Boolean).join('\n'),
       };
     });
   };

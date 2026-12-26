@@ -3,24 +3,25 @@ import { icon } from '../../icon.js';
 
 export const template = html`
 <div path>
-  <button round ${{'@title': 'upTitle', '@disabled': 'isRoot', onclick: '^onFolderUp'}}>${icon('arrow_upward')}</button>
+  <button round ${{'@title': 'upTitle', '@disabled': 'isRoot', onclick: 'onUp'}}>${icon('arrow_upward')}</button>
   <div crumbs itemize="crumbs" item-tag="cit-crumb" ${{onclick: 'onCrumbClick'}}>
     <template><span ${{textContent: 'name', '@title': 'name'}}></span></template>
   </div>
-  <button round title="New folder" ${{'@hidden': '!!^openedId'}} ref="newFolderButton" command="toggle-popover">${icon('create_new_folder')}</button>
+  <button round title="New folder" ${{'@hidden': '!canAddFolder'}} ref="newFolderButton" command="toggle-popover">${icon('create_new_folder')}</button>
   <form menu popover ref="newFolder" ${{onsubmit: 'onNewFolder'}}>
     <input type="text" placeholder="New folder" autofocus ref="folderName">
   </form>
+  <span note>{{status}}</span>
 </div>
 
-<div browsing ${{'@hidden': '!!^openedId'}}>
+<div browsing ${{'@hidden': 'isItemOpen'}}>
   <div search>
     ${icon('search')}
-    <input type="search" placeholder="Search" ${{value: '^query', oninput: 'onSearch'}}>
+    <input type="search" placeholder="Search" ref="search" ${{oninput: 'onSearch'}}>
   </div>
 
   <div tools>
-    <cit-menu stay-open icon="filter_list" caption="Filter" ${{'$.items': 'filterItems', '$.isActive': 'isFiltered', '$.onSelect': 'onFilterSelect'}}></cit-menu>
+    <cit-menu stay-open icon="filter_list" caption="Filter" ${{'$.items': 'filterItems', '$.isActive': 'isFilterActive', '$.onSelect': 'onFilterSelect'}}></cit-menu>
     <cit-menu icon="sort" caption="Sort" ${{'$.items': 'sortItems', '$.onSelect': 'onSortSelect'}}></cit-menu>
     <button round title="Select all" ${{onclick: '^selectAll'}}>${icon('library_add_check')}</button>
   </div>

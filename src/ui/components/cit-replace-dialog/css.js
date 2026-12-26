@@ -6,45 +6,10 @@ cit-replace-dialog {
 
   dialog {
     width: 760px;
-    max-width: calc(100vw - 40px);
-    max-height: calc(100vh - 80px);
-    border: none;
-    padding: 0;
-    overflow: hidden;
-    background-color: var(--color-1);
-    color: var(--color-2);
-    border-radius: var(--radius-mid);
-    box-shadow: 0 0 24px rgba(0, 0, 0, .6);
-
-    &[open] {
-      display: grid;
-      grid-template-rows: min-content minmax(0, 1fr) min-content;
-    }
-
-    &::backdrop {
-      background-color: rgba(0, 0, 0, .25);
-      backdrop-filter: blur(6px);
-    }
-  }
-
-  b {
-    font-weight: 400;
-    color: var(--color-value);
-  }
-
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 8px 8px 16px;
   }
 
   dialog > div {
     padding: 0 16px;
-    overflow: auto;
-    background-color: var(--bg-panel);
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, .25) transparent;
   }
 
   input {
@@ -139,22 +104,11 @@ cit-replace-dialog {
     }
   }
 
-  footer {
-    display: flex;
-    align-items: center;
-    gap: var(--gap-min);
-    padding: 12px 16px;
-
-    > div {
-      margin-right: auto;
-      font-size: var(--text-min);
-      line-height: 16px;
-      color: var(--color-quiet);
-    }
-
-    button:not([accent]) {
-      background-color: var(--bg-panel);
-    }
+  footer > div {
+    margin-right: auto;
+    font-size: var(--text-min);
+    line-height: 16px;
+    color: var(--color-quiet);
   }
 }
 `;

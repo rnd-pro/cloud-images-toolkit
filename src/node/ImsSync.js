@@ -25,31 +25,48 @@ export class ImsSync {
 
   /**
    * @param {number} [collectionIndex=0]
+   * @returns {Record<string, WidgetFile>} files by their hash
+   */
+  static getFiles(collectionIndex = 0) {
+    let folder = configs[collectionIndex]?.imsDataFolder;
+    if (!folder || !fs.existsSync(folder)) {
+      return {};
+    }
+    let files = fs.readdirSync(folder, {
+      withFileTypes: true,
+    }).filter((file) => file.isFile() && file.name.endsWith('.json'));
+    return Object.fromEntries(files.map(({ name }) => {
+      let filePath = path.join(folder, name);
+      /** @type {WidgetFile} */
+      let widgetFile = {
+        date: fs.statSync(filePath).mtime.toISOString(),
+      };
+      try {
+        let data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+        if (data?.constructor !== Object) {
+          throw new Error('It is not an object');
+        }
+        widgetFile.data = data;
+      } catch (err) {
+        widgetFile.error = err.message;
+      }
+      return [name.replace('.json', ''), widgetFile];
+    }));
+  }
+
+  /**
+   * @param {number} [collectionIndex=0]
    * @returns {Object<string, any>}
    */
   static getList(collectionIndex = 0) {
-    let cfg = configs[collectionIndex];
     let result = {};
-    if (!cfg?.imsDataFolder || !fs.existsSync(cfg.imsDataFolder)) {
-      return result;
-    }
-    
-    let files = fs.readdirSync(cfg.imsDataFolder);
-    files.forEach(file => {
-      const fullPath = `${cfg.imsDataFolder}/${file}`.replaceAll('//', '/');
-      const stat = fs.lstatSync(fullPath);
-      
-      if (stat.isFile() && file.endsWith('.json')) {
-        try {
-          let content = JSON.parse(fs.readFileSync(fullPath, 'utf8'));
-          let hash = file.replace('.json', '');
-          result[hash] = content;
-        } catch (e) {
-          console.error(`Error parsing IMS json ${fullPath}: `, e.message);
-        }
+    for (let [hash, { data, error }] of Object.entries(ImsSync.getFiles(collectionIndex))) {
+      if (error) {
+        console.error(`Error parsing IMS json ${hash}.json: `, error);
+      } else {
+        result[hash] = data;
       }
-    });
-
+    }
     return result;
   }
 

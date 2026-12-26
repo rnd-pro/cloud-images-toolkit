@@ -109,39 +109,39 @@ cit-ui {
       flex-direction: column;
       min-width: 0;
     }
+  }
 
-    [scroller] {
-      display: grid;
-      overflow: auto;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(255, 255, 255, .25) transparent;
+  [scroller] {
+    display: grid;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .25) transparent;
 
-      &[hidden] {
-        display: none;
-      }
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  [empty-state] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, .6);
+    gap: 16px;
+
+    &[hidden] {
+      display: none;
     }
 
-    [empty-state] {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      color: rgba(255, 255, 255, .6);
-      gap: 16px;
+    [title] {
+      font-size: 24px;
+      font-weight: 300;
+    }
 
-      &[hidden] {
-        display: none;
-      }
-
-      [title] {
-        font-size: 24px;
-        font-weight: 300;
-      }
-
-      [sub] {
-        font-size: 14px;
-        opacity: .7;
-      }
+    [sub] {
+      font-size: 14px;
+      opacity: .7;
     }
   }
 
@@ -152,10 +152,6 @@ cit-ui {
     flex-wrap: wrap;
     gap: var(--gap-mid);
     padding: var(--gap-mid);
-  }
-
-  [itemize-container] {
-    display: contents;
   }
 
   [status] {

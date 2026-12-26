@@ -4,6 +4,7 @@ import { getImgCode } from '../../../iso/getImgCode.js';
 import { getImgUrl } from '../../../iso/getImgUrl.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { getCommonFacts, getFolderFacts, getImageFacts } from '../../getFacts.js';
+import { initBlocks } from '../../initBlocks.js';
 import { withNewImages } from '../../newImages.js';
 import '../cit-facts/cit-facts.js';
 import '../cit-image-meta/cit-image-meta.js';
@@ -34,10 +35,6 @@ export class CitImagesToolbar extends Symbiote {
     embedCode: '',
     variantButtons: '',
 
-    onBlockToggle: () => {
-      this.$['^foldedBlocks'] = this.#blocks.filter((el) => !el.open).map((el) => el.getAttribute('block'));
-    },
-
     onPreviewClick: () => {
       if (this.$.canOpen) {
         this.$['^onSelectionOpen']();
@@ -48,6 +45,13 @@ export class CitImagesToolbar extends Symbiote {
       let variant = e.target.getAttribute('variant');
       if (variant) {
         window.open(getImgUrl(this.#cfg, this.$['^images'][this.#selection[0]].cdnId, variant), '_blank');
+      }
+    },
+
+    onWidgetTypeClick: (e) => {
+      let type = e.target.closest('button')?.getAttribute('type');
+      if (type) {
+        this.$['^onWidgetCreate'](type);
       }
     },
 
@@ -64,10 +68,6 @@ export class CitImagesToolbar extends Symbiote {
 
   get #cfg() {
     return configs[this.$['APP/collectionIndex']] || CFG;
-  }
-
-  get #blocks() {
-    return /** @type {HTMLDetailsElement[]} */ ([...this.querySelectorAll('[block]')]);
   }
 
   /** @returns {string[]} */
@@ -131,9 +131,7 @@ export class CitImagesToolbar extends Symbiote {
   };
 
   renderCallback() {
-    this.#blocks.forEach((el) => {
-      el.open = !this.$['^foldedBlocks'].includes(el.getAttribute('block'));
-    });
+    initBlocks(this);
 
     this.sub('APP/collectionIndex', () => {
       this.$.variantButtons = this.#cfg.variants.map((v) => `<button variant="${v}">${v}</button>`).join('');

@@ -8,6 +8,11 @@ import { getFilesAndFolders } from './getFilesAndFolders.js';
  * @property {boolean} isFolder
  * @property {string[]} content - paths of the images, a folder has the ones of its subfolders too
  * @property {string[]} newPaths - the same for the images that are not uploaded yet, they can not be selected
+ * @property {string[]} [pictures] - if the preview is not made of the content
+ * @property {number | string} [count]
+ * @property {string} [icon] - kind of the item
+ * @property {string} [hint]
+ * @property {boolean} [isBroken]
  */
 
 /** @typedef {'name' | 'date' | 'size'} SortType */

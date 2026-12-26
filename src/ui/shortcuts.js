@@ -15,40 +15,99 @@ const VIEWER_KEYS = {
   ArrowRight: (state) => state.onImageStep(1),
 };
 
-const FIELDS = 'input, textarea, [contenteditable="true"]';
+/** @type {Shortcuts} */
+const LIST_KEYS = {
+  Enter: (state) => state.onSelectionOpen(),
+  ' ': (state) => state.onSelectionOpen(),
+};
+
+/** @type {Shortcuts} */
+const EDITOR_KEYS = {
+  Escape: (state) => state.onWidgetClose(),
+  Delete: (state) => state.onWidgetImagesRemove(),
+  Backspace: (state) => state.onWidgetImagesRemove(),
+};
+
+const FIELDS = 'input, textarea, select, [contenteditable="true"]';
+
+/** They have their own undo and use all keys */
+const TEXT_FIELDS = 'input:not([type="range"], [type="checkbox"], [type="color"]), textarea, [contenteditable="true"]';
+
+/** Sliders, switches and lists do not use these keys */
+const FREE_KEYS = [
+  'Escape',
+  'Delete',
+  'Backspace',
+];
 
 /** Enter and Space press them */
 const CONTROLS = 'button, summary, a';
+
+/**
+ * @param {any} state
+ * @returns {Shortcuts} keys of the current view
+ */
+function getViewKeys(state) {
+  if (state.isWidgetShown) {
+    return EDITOR_KEYS;
+  }
+  let views = {
+    images: state.openedId ? VIEWER_KEYS : GRID_KEYS,
+    ims: LIST_KEYS,
+  };
+  return views[state['APP/uiCtx']] || {};
+}
 
 /**
  * @param {KeyboardEvent} e
  * @param {any} state - state of `cit-ui`
  */
 function onKey(e, state) {
-  let target = /** @type {HTMLElement} */ (e.target);
-  let isPressing = (e.key === 'Enter' || e.key === ' ') && target.closest(CONTROLS);
-  if (target.closest(FIELDS) || isPressing) {
+  let isPopupOpen = state['APP/collectionProfilesActive'] || document.querySelector(':popover-open, dialog[open]');
+  if (isPopupOpen) {
     return;
   }
-  if (state.imsComposerActive || state['APP/collectionProfilesActive'] || document.querySelector(':popover-open, dialog[open]')) {
+  let hasCommand = e.ctrlKey || e.metaKey;
+  if (state.isWidgetShown && hasCommand && e.key === 's') {
+    e.preventDefault();
+    state.onWidgetSave();
     return;
   }
 
-  if (e.key === 'a' && (e.ctrlKey || e.metaKey)) {
+  let target = /** @type {HTMLElement} */ (e.target);
+  let isTyping = target.closest(TEXT_FIELDS);
+  let isUndo = hasCommand && e.key.toLowerCase() === 'z' && !isTyping;
+  if (state.isWidgetShown && isUndo) {
     e.preventDefault();
-    if (!state.openedId) {
+    if (e.shiftKey) {
+      state.onWidgetRedo();
+    } else {
+      state.onWidgetUndo();
+    }
+    return;
+  }
+
+  let isPressing = (e.key === 'Enter' || e.key === ' ') && target.closest(CONTROLS);
+  let isFieldKey = isTyping || target.closest(FIELDS) && !FREE_KEYS.includes(e.key);
+  if (isFieldKey || isPressing) {
+    return;
+  }
+
+  if (e.key === 'a' && hasCommand) {
+    e.preventDefault();
+    if (!state.isItemOpen) {
       state.selectAll();
     }
     return;
   }
-  if (e.ctrlKey || e.metaKey || e.altKey) {
+  if (hasCommand || e.altKey) {
     return;
   }
 
   /** @type {Shortcuts} */
   let keys = {
     Escape: () => state.deselectAll(),
-    ...state['APP/uiCtx'] === 'images' && (state.openedId ? VIEWER_KEYS : GRID_KEYS),
+    ...getViewKeys(state),
   };
   if (Object.hasOwn(keys, e.key)) {
     e.preventDefault();

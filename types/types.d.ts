@@ -161,6 +161,29 @@ declare type Collection = {
 
 declare type CITRawConfig = CITConfig | CITConfig[];
 
+/** Data of an IMS widget, the other fields depend on the type */
+declare type WidgetData = {
+  imsType: string,
+  version?: string,
+  urlTemplate?: string,
+  variants?: string[],
+  maxVariantName?: string,
+  coverUrl?: string,
+  /** Images of the CDN, `srcList` is used without them */
+  cdnIdList?: string[],
+  /** URLs of images, models or sounds */
+  srcList?: string[],
+  [field: string]: any,
+};
+
+declare type WidgetFile = {
+  /** Last change of the file */
+  date: string,
+  data?: WidgetData,
+  /** The reason why the file can not be read */
+  error?: string,
+};
+
 declare type WsCmdType = 'HELLO' | 'FETCH' | 'REMOVE' | 'UPDATE' | 'EDIT' | 'TEXT' | 'SAVE_IMS' | 'PUB_DATA_IMG' | 'DELETE_IMS' | 'UPDATE_IMS' | 'SAVE_CONFIG' | 'RELOAD' | 'SYNC' | 'RESULT' | 'ACTIVITY' | 'RETRY' | 'DISCARD' | 'CLEAR_ACTIVITY';
 
 declare type WsMsg = {

@@ -12,10 +12,11 @@ export class CitTile extends Symbiote {
     size: 0,
     isFolder: false,
     isSelected: false,
-    /** Icon of the unfinished work */
+    /** Icon of the unfinished work or of the kind */
     mark: '',
     state: '',
     isPale: false,
+    hasPicture: true,
     hint: '',
   };
 }
@@ -74,9 +75,17 @@ cit-tile {
       color: var(--color-warning);
     }
 
-    &[mark=''] {
+    &:empty {
       display: none;
     }
+  }
+
+  [picture][empty] > [mark] {
+    inset: 0;
+    margin: auto;
+    background: none;
+    color: var(--color-quiet);
+    font-size: 48px;
   }
 
   [folder] cit-preview {
@@ -129,7 +138,7 @@ cit-tile {
 
 CitTile.template = html`
 <div tile ${{'@folder': 'isFolder', '@selected': 'isSelected', '@title': 'hint'}}>
-  <div picture ${{'@pale': 'isPale'}}>
+  <div picture ${{'@pale': 'isPale', '@empty': '!hasPicture'}}>
     <cit-preview ${{'$.size': 'size', '$.content': 'content'}}></cit-preview>
     <span class="material-symbols-outlined" ${{'@mark': 'state'}}>{{mark}}</span>
   </div>

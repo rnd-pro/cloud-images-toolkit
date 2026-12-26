@@ -1,0 +1,166 @@
+import Symbiote from '@symbiotejs/symbiote';
+import '../cit-menu/cit-menu.js';
+import { styles } from './css.js';
+import { IMAGES_SOURCE } from './imagesSource.js';
+import { template } from './tpl.js';
+import { WIDGETS_SOURCE } from './widgetsSource.js';
+
+/** @typedef {import('../cit-menu/cit-menu.js').MenuItem} MenuItem */
+
+/**
+ * What the bar works with. The fields are in the state of the view that has the bar
+ * @typedef {Object} BarSource
+ * @property {string} queryName
+ * @property {Record<string, string>} sortNames
+ * @property {[string, string]} sortFields - the type and the direction
+ * @property {string[]} pathFields
+ * @property {($: any) => { name: string, path: string }[]} getPath - `path` is empty for an opened item
+ * @property {($: any) => string} [getStatus] - text after the path
+ * @property {($: any) => string} getUpTitle
+ * @property {($: any, path: string) => void} onPathClick
+ * @property {($: any) => void} onUp
+ * @property {string[]} filterFields
+ * @property {($: any) => MenuItem[]} getFilterItems
+ * @property {($: any, value: string) => void} onFilter
+ */
+
+/** @type {Record<string, BarSource>} */
+const SOURCES = {
+  images: IMAGES_SOURCE,
+  widgets: WIDGETS_SOURCE,
+};
+
+/** Path, search, filter and sorting of the view, tile size and background */
+export class ViewBar extends Symbiote {
+
+  /** @type {number} */
+  #searchTimeout;
+
+  init$ = {
+    crumbs: [],
+    status: '',
+    isRoot: true,
+    isItemOpen: false,
+    canAddFolder: false,
+    upTitle: '',
+    /** @type {MenuItem[]} */
+    filterItems: [],
+    isFilterActive: false,
+    /** @type {MenuItem[]} */
+    sortItems: [],
+
+    onUp: () => {
+      this.#source.onUp(this.$);
+    },
+
+    onCrumbClick: (e) => {
+      let crumb = e.target.closest('cit-crumb');
+      if (crumb?.$.path) {
+        this.#source.onPathClick(this.$, crumb.$.path);
+      }
+    },
+
+    onNewFolder: (e) => {
+      e.preventDefault();
+      let { value } = this.ref.folderName;
+      let names = value.split('/').map((name) => name.trim()).filter((name) => name && !/^\.+$/.test(name));
+      this.ref.folderName.value = '';
+      this.ref.newFolder.hidePopover();
+      if (names.length) {
+        this.$['^onFolderOpen'](`${this.$['^folder']}${names.join('/')}/`);
+      }
+    },
+
+    onSearch: (e) => {
+      window.clearTimeout(this.#searchTimeout);
+      this.#searchTimeout = window.setTimeout(() => {
+        this.$[`^${this.#source.queryName}`] = e.target.value.trim();
+      }, 200);
+    },
+
+    onFilterSelect: (/** @type {string} */ value) => {
+      this.#source.onFilter(this.$, value);
+    },
+
+    onSortSelect: (/** @type {string} */ value) => {
+      let [typeName, directionName] = this.#source.sortFields;
+      this.$[`^${directionName}`] = this.$[`^${typeName}`] === value && !this.$[`^${directionName}`];
+      this.$[`^${typeName}`] = value;
+    },
+
+    onTileSize: (e) => {
+      this.$['^tileSize'] = Number(e.target.value);
+    },
+
+    onGroundClick: (e) => {
+      let ground = e.target.getAttribute('ground');
+      if (ground) {
+        this.$['^ground'] = ground;
+      }
+    },
+  };
+
+  get #source() {
+    return SOURCES[this.getAttribute('source')];
+  }
+
+  #updatePath = () => {
+    let path = this.#source.getPath(this.$);
+    this.$.crumbs = path;
+    this.$.isRoot = path.length < 2;
+    this.$.isItemOpen = path.at(-1)?.path === '';
+    this.$.canAddFolder = !this.$.isItemOpen && this.hasAttribute('can-add-folder');
+    this.$.status = this.#source.getStatus?.(this.$) || '';
+    this.$.upTitle = this.#source.getUpTitle(this.$);
+  };
+
+  #updateFilter = () => {
+    this.$.filterItems = this.#source.getFilterItems(this.$);
+    this.$.isFilterActive = this.$.filterItems.some(({ mark }) => mark === 'check');
+  };
+
+  #updateSorting = () => {
+    let [type, isReversed] = this.#source.sortFields.map((name) => this.$[`^${name}`]);
+    this.$.sortItems = Object.entries(this.#source.sortNames).map(([value, name]) => ({
+      value,
+      name,
+      mark: value !== type ? '' : isReversed ? 'arrow_upward' : 'arrow_downward',
+      hint: '',
+      hasLine: false,
+    }));
+  };
+
+  /**
+   * @param {string[]} names
+   * @param {() => void} update
+   */
+  #subscribe(names, update) {
+    names.forEach((name) => this.sub(`^${name}`, update, false));
+    update();
+  }
+
+  renderCallback() {
+    this.ref.newFolderButton.commandForElement = this.ref.newFolder;
+
+    let { pathFields, filterFields, sortFields, queryName } = this.#source;
+    this.#subscribe(pathFields, this.#updatePath);
+    this.#subscribe(filterFields, this.#updateFilter);
+    this.#subscribe(sortFields, this.#updateSorting);
+    this.sub(`^${queryName}`, (query) => {
+      // A space at the end of the text that is being typed stays
+      if (this.ref.search.value.trim() !== query) {
+        this.ref.search.value = query;
+      }
+    });
+    this.sub('^ground', (ground) => {
+      this.querySelectorAll('[ground]').forEach((el) => {
+        el.toggleAttribute('current', el.getAttribute('ground') === ground);
+      });
+    });
+  }
+}
+
+ViewBar.rootStyles = styles;
+ViewBar.template = template;
+
+ViewBar.reg('cit-view-bar');

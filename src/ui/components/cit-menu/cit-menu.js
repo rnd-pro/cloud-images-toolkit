@@ -35,10 +35,12 @@ export class CitMenu extends Symbiote {
 
   renderCallback() {
     this.ref.button.commandForElement = this.ref.menu;
+    this.ref.button.toggleAttribute('accent', this.hasAttribute('accent'));
   }
 }
 
 CitMenu.bindAttributes({
+  label: 'label',
   caption: 'caption',
   icon: 'icon',
 });

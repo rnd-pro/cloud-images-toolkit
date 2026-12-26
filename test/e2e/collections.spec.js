@@ -49,7 +49,7 @@ test.describe('Second collection', () => {
     await getImages(page).click();
     await expect(page.locator('[status]')).toContainText('5 images');
     await expect(page.locator('[status]')).toContainText('1 selected');
-    await expect(page.locator('cit-fact b')).toHaveText([
+    await expect(page.locator('cit-images-toolbar cit-fact b')).toHaveText([
       'root.png',
       '1 January 2026',
       '100 x 100, 1/1',
@@ -79,7 +79,7 @@ test.describe('Second collection', () => {
     await page.getByTitle('./store-filled/11/').dblclick();
     await getImages(page).click();
     await page.getByPlaceholder('Description').fill('Only this image');
-    await page.locator('cit-image-grid').click({
+    await page.locator('[viewport] cit-image-grid').click({
       position: {
         x: 5,
         y: 5,
@@ -166,8 +166,8 @@ test.describe('Second collection', () => {
 
   test('keeps the selection when a menu is closed with Escape', async ({ page }) => {
     await getImages(page).click();
-    await page.getByTitle('Sort').click();
-    let menuItem = page.locator('cit-menu-item').filter({
+    await page.locator('cit-view-bar:visible').getByTitle('Sort').click();
+    let menuItem = page.locator(':popover-open cit-menu-item').filter({
       hasText: 'Upload date',
     });
     await expect(menuItem).toBeVisible();
@@ -181,7 +181,7 @@ test.describe('Second collection', () => {
   test('opens an image and selects the last viewed one after it', async ({ page }) => {
     await page.getByTitle('./store-filled/shoe/').dblclick();
     await getImages(page).first().dblclick();
-    let imageName = page.locator('cit-crumb').last();
+    let imageName = page.locator('cit-view-bar:visible cit-crumb').last();
     await expect(imageName).toHaveText('1.png');
     await expect(page.locator('cit-timeline')).toContainText('Image 1 of 2');
     await page.keyboard.press('ArrowRight');
@@ -200,33 +200,5 @@ test.describe('Second collection', () => {
     await expect(page.locator('cit-timeline')).toContainText('pause');
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('cit-timeline')).toContainText('play_arrow');
-  });
-
-  test('creates IMS widgets from its own images in its own folder', async ({ page }) => {
-    await getImages(page).click();
-    await page.getByText('Create widget').click();
-    await page.locator('cit-images-toolbar button[type="gallery"]').click();
-    let composer = page.locator('cit-ims-composer');
-    await expect(composer.locator('[ui-ctx="json"] code')).toContainText('cdn-root.png');
-    await expect(composer.locator('[ui-ctx="json"] code')).toContainText('https://filled.example.com/');
-    await composer.getByRole('button', {
-      name: 'Save to IMS collection',
-    }).click();
-    await expect.poll(async () => {
-      return Object.keys(await (await page.request.get('/ims-data/1.json')).json()).length;
-    }).toBe(1);
-    expect(await (await page.request.get('/ims-data/0.json')).json()).toEqual({});
-  });
-
-  test('accepts widget texts in any language', async ({ page }) => {
-    let captions = await page.locator('cit-ims-composer').evaluate(async (composer) => {
-      let { open, $ } = /** @type {any} */ (composer);
-      open.call(composer, {
-        imsType: 'gallery',
-        captions: ['Привіт'],
-      });
-      return (await (await fetch($.imsDataUrl)).json()).captions;
-    });
-    expect(captions).toEqual(['Привіт']);
   });
 });

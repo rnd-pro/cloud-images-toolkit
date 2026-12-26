@@ -1,7 +1,7 @@
 import { css } from '@symbiotejs/symbiote';
 
 export const styles = css`
-cit-images-bar {
+cit-view-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -78,6 +78,13 @@ cit-images-bar {
     &[hidden] {
       display: none;
     }
+  }
+
+  [note] {
+    margin-left: var(--gap-min);
+    white-space: nowrap;
+    color: var(--color-quiet);
+    font-size: var(--text-min);
   }
 
   [zoom] {

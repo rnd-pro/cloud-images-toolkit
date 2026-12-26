@@ -8,8 +8,12 @@ const IMAGE = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width=
  * @param {any} data
  */
 async function openWidget(page, data) {
-  await page.locator('cit-ims-composer').evaluate((composer, srcData) => {
-    /** @type {any} */ (composer).open(srcData);
+  await page.locator('cit-ui').evaluate((ui, srcData) => {
+    let { $ } = /** @type {any} */ (ui);
+    if (!$.isWidgetOpen) {
+      $.onWidgetCreate(srcData.imsType);
+    }
+    $.onWidgetChange(srcData);
   }, data);
 }
 

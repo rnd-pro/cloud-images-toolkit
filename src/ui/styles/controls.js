@@ -99,6 +99,79 @@ cit-ui {
     }
   }
 
+  [thumbs] {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: var(--gap-min);
+
+    &[hidden] {
+      display: none;
+    }
+
+    cit-preview {
+      height: 48px;
+
+      img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+    }
+  }
+
+  dialog[window] {
+    max-width: calc(100vw - 40px);
+    max-height: calc(100vh - 80px);
+    border: none;
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--color-1);
+    color: var(--color-2);
+    border-radius: var(--radius-mid);
+    box-shadow: 0 0 24px rgba(0, 0, 0, .6);
+
+    &[open] {
+      display: grid;
+      grid-template: min-content minmax(0, 1fr) min-content / minmax(0, 1fr);
+    }
+
+    &::backdrop {
+      background-color: rgba(0, 0, 0, .25);
+      backdrop-filter: blur(6px);
+    }
+
+    b {
+      font-weight: 400;
+      color: var(--color-value);
+    }
+
+    > header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 8px 8px 16px;
+    }
+
+    > div {
+      overflow: auto;
+      background-color: var(--bg-panel);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, .25) transparent;
+    }
+
+    > footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: var(--gap-min);
+      padding: 12px 16px;
+
+      button:not([accent]) {
+        background-color: var(--bg-panel);
+      }
+    }
+  }
+
   details[toolbar] {
     display: block;
 
@@ -209,6 +282,41 @@ cit-ui {
       border: none;
       border-radius: 50%;
       background-color: rgb(204, 204, 204);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-value);
+    }
+  }
+
+  input[switch] {
+    appearance: none;
+    position: relative;
+    width: 28px;
+    min-width: 0;
+    height: 16px;
+    margin: 0;
+    border: none;
+    padding: 0;
+    border-radius: 8px;
+    background-color: var(--bg-well);
+    cursor: pointer;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background-color: rgb(170, 170, 170);
+      transition: translate .2s;
+    }
+
+    &:checked::before {
+      translate: 12px 0;
+      background-color: var(--color-accent);
     }
 
     &:focus-visible {

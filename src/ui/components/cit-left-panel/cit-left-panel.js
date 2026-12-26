@@ -18,7 +18,6 @@ const WS_STATUSES = {
 };
 
 export class CitLeftPanel extends Symbiote {
-  curr = null;
   treeIcon = '';
   hasFolders = false;
   wsStatus = 'connecting';
@@ -30,9 +29,6 @@ export class CitLeftPanel extends Symbiote {
   }
 
   renderCallback() {
-    this.sub('^current', (val) => {
-      this.$.curr = val;
-    });
     this.sub('^folderTree', (val) => {
       this.$.hasFolders = val?.folders.length > 0;
     });
@@ -102,37 +98,27 @@ CitLeftPanel.template = html`
       <span class="material-symbols-outlined">{{treeIcon}}</span>
     </button>
   </div>
-  <div ui-ctx="ims">
+  <div ui-ctx="ims" ${{'@hidden': '!^isWidgetOpen'}}>
     <button round
-      ${{onclick: '^onInvertBg'}}
-      title="Invert Tile Background">${icon('contrast')}</button>
+      ${{'@disabled': '!^canUndoWidget', onclick: '^onWidgetUndo'}}
+      title="Undo">${icon('undo')}</button>
+    <button round
+      ${{'@disabled': '!^canRedoWidget', onclick: '^onWidgetRedo'}}
+      title="Redo">${icon('redo')}</button>
+    <button round
+      ${{'@disabled': '!^hasWidgetContent', onclick: '^onWidgetTabOpen'}}
+      title="Open in a New Tab">${icon('open_in_new')}</button>
   </div>
-  <div ui-ctx="images ims" ${{'@hidden': '!!^openedId'}}>
+  <div ui-ctx="images ims" ${{'@hidden': '!!^isItemOpen'}}>
     <button round
       ${{onclick: '^scrollTop'}}
       title="Scroll to Top">${icon('arrow_upward')}</button>
-  </div>
-  <div ui-ctx="images" ${{'@hidden': '!!^openedId'}}>
     <button round
       ${{'@disabled': '!^hasSelection', onclick: '^scrollToSelection'}}
       title="Go to Selection">${icon('flag')}</button>
-  </div>
-  <div ui-ctx="ims">
-    <button round current
-      ${{'@disabled': '!curr', onclick: '^scrollToCurrent'}}
-      title="Go to Current Item">${icon('flag')}</button>
-  </div>
-  <div ui-ctx="images ims" ${{'@hidden': '!!^openedId'}}>
     <button round
       ${{onclick: '^scrollBottom'}}
       title="Scroll to Bottom">${icon('arrow_downward')}</button>
-  </div>
-  <div ui-ctx="ims">
-    <button round warning
-      ${{'@disabled': '!curr', onclick: '^clearCurrent'}}
-      title="Clear Current Item">${icon('variable_remove')}</button>
-  </div>
-  <div ui-ctx="images ims" ${{'@hidden': '!!^openedId'}}>
     <button round
       ${{onclick: '^reloadData'}}
       title="Reload Data">${icon('refresh')}</button>

@@ -56,11 +56,13 @@ export function createCommands(send, sendToOthers) {
     },
     SAVE_IMS: async (/** @type {WsMsgData} */ msgData) => {
       ImsSync.save(msgData.hash, msgData.srcData, msgData.collectionIndex);
-      send('TEXT', `IMS descriptor saved to ${msgData.hash}.json`);
+      send('TEXT', 'Widget saved.');
+      send('UPDATE_IMS');
     },
     DELETE_IMS: async (data) => {
       ImsSync.delete(typeof data === 'string' ? data : data?.hash, data?.collectionIndex);
-      send('TEXT', 'IMS descriptor deleted.');
+      send('TEXT', 'Widget deleted.');
+      send('UPDATE_IMS');
     },
     PUB_DATA_IMG: async (/** @type {WsMsgData} */ msgData) => {
       await FolderSync.saveImage(msgData.localPath, msgData.imgData, msgData.collectionIndex);

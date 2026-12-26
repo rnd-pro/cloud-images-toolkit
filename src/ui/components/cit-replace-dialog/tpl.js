@@ -2,7 +2,7 @@ import { html } from '@symbiotejs/symbiote';
 import { icon } from '../../icon.js';
 
 export const template = html`
-<dialog ref="dialog" ${{onclose: 'onClose'}}>
+<dialog window ref="dialog" ${{onclose: 'onClose'}}>
   <header>
     <div>{{caption}} <b>{{folderName}}</b></div>
     <button round title="Close" ${{onclick: 'onCancel'}}>${icon('close')}</button>

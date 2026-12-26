@@ -14,7 +14,7 @@ export class CollectionMenu extends Symbiote {
     onSelect: (/** @type {string} */ value) => {
       if (value === SETTINGS) {
         this.$['APP/collectionProfilesActive'] = true;
-      } else {
+      } else if (this.$['^canLeaveWidget']()) {
         this.$['APP/collectionIndex'] = Number(value);
       }
     },

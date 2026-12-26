@@ -106,6 +106,24 @@ describe('serve', () => {
     assert.equal(typeof data, 'object');
   });
 
+  it('GET /ims-files/*.json tells which widget files are damaged', async () => {
+    let folder = path.join(TMP_DIR, 'ims-widgets');
+    fs.writeFileSync(path.join(folder, 'good.json'), '{"imsType": "gallery"}');
+    fs.writeFileSync(path.join(folder, 'cut.json'), '{"imsType": ');
+    fs.writeFileSync(path.join(folder, 'empty.json'), 'null');
+    let files = await (await fetch(`http://localhost:${HTTP_PORT}/ims-files/0.json`)).json();
+    assert.deepEqual(files.good.data, {
+      imsType: 'gallery',
+    });
+    assert.ok(!Number.isNaN(Date.parse(files.good.date)));
+    assert.ok(files.cut.error);
+    assert.ok(files.empty.error);
+    let data = await (await fetch(`http://localhost:${HTTP_PORT}/ims-data/0.json`)).json();
+    assert.deepEqual(Object.keys(data), [
+      'good',
+    ]);
+  });
+
   it('unknown route returns error', async () => {
     let res = await fetch(`http://localhost:${HTTP_PORT}/unknown`);
     let body = await res.text();

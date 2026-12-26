@@ -71,17 +71,26 @@ async function replyWithPage(res) {
   }
 }
 
+/** @type {Record<string, (collectionIndex: number) => any>} */
+const COLLECTION_DATA = {
+  'sync-data': (collectionIndex) => FolderSync.getImages(collectionIndex),
+  'ims-data': (collectionIndex) => ImsSync.getList(collectionIndex),
+  'ims-files': (collectionIndex) => ImsSync.getFiles(collectionIndex),
+};
+
 /**
  * Data of one collection: /sync-data/0.json, /ims-data/1.json, etc.
  * @param {string} pathname
- * @returns {string | null}
+ * @returns {{ json?: string } | null} without `json` if there is no such collection
  */
 function getCollectionData(pathname) {
-  let [, type, idx] = pathname.match(/^\/(sync|ims)-data\/(\d+)\.json$/) || [];
-  if (!configs[idx]) {
+  let [, type, idx] = pathname.match(/^\/([a-z-]+)\/(\d+)\.json$/) || [];
+  if (!Object.hasOwn(COLLECTION_DATA, type || '')) {
     return null;
   }
-  return JSON.stringify(type === 'sync' ? FolderSync.getImages(Number(idx)) : ImsSync.getList(Number(idx)));
+  return configs[idx] ? {
+    json: JSON.stringify(COLLECTION_DATA[type](Number(idx))),
+  } : {};
 }
 
 /**
@@ -117,9 +126,10 @@ async function handleRequest(req, res) {
     return;
   }
 
-  if (isGet && /^\/(sync|ims)-data\/\d+\.json$/.test(pathname)) {
-    let data = getCollectionData(pathname);
-    reply(res, data ? 'application/json' : 'text/plain', data ?? 'Collection not found', data ? 200 : 404);
+  let data = isGet && getCollectionData(pathname);
+  if (data) {
+    let { json } = data;
+    reply(res, json ? 'application/json' : 'text/plain', json ?? 'Collection not found', json ? 200 : 404);
   } else if (isGet && pathname === '/status.json') {
     reply(res, 'application/json', JSON.stringify({
       folder: process.cwd(),

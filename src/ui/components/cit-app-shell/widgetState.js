@@ -1,0 +1,274 @@
+import { getHash } from 'jsda-kit/iso/getHash.js';
+import { configs } from '../../../node/CFG.js';
+import { createWidgetData } from '../../../iso/createWidgetData.js';
+import { getImgUrl } from '../../../iso/getImgUrl.js';
+import { getSrcFolder } from '../../../iso/getSrcFolder.js';
+import { sortBySubNumber } from '../../../iso/sortBySubNumber.js';
+import { EditHistory } from '../../EditHistory.js';
+import { getImageCount, getImageListName, getWidgetImages, orderImages } from '../../widgetImages.js';
+import { getWidgetName } from '../../widgetItems.js';
+import { getWidgetPage } from '../../getWidgetPage.js';
+import { getWidgetType, WIDGET_TYPES } from '../../widgetTypes.js';
+import { WsClient } from '../../WsClient.js';
+
+/** @param {WidgetData} data */
+function hasContent(data) {
+  let { imsType, sources, hlsSrc } = data;
+  let isFileType = getWidgetType(imsType).hasImages || ['model', 'video', 'audio'].includes(imsType);
+  return !isFileType || Boolean(getImageCount(data) || sources?.length || hlsSrc);
+}
+
+/**
+ * Saved widgets, and the widget that is opened in the editor instead of the list
+ * @param {any} ui - `cit-ui`
+ */
+export function getWidgetState(ui) {
+  /** @type {EditHistory<WidgetData>} */
+  let history = new EditHistory();
+
+  let listTop = 0;
+
+  /** Name of the file that the opened widget is read from */
+  let openedHash = '';
+
+  let getCfg = () => configs[ui.$['APP/collectionIndex']];
+
+  /** @param {string} json */
+  let getWidgetHash = async (json) => {
+    // The name of a file that was not made by CIT can be anything
+    let isSameFile = json === JSON.stringify(ui.$.widgets[openedHash]?.data);
+    return isSameFile ? openedHash : await getHash(json);
+  };
+
+  let updateStatus = () => {
+    let { widget, widgetName, widgetHash, widgets, widgetError } = ui.$;
+    let isSaved = Object.hasOwn(widgets, widgetHash);
+    let typeName = getWidgetType(widget.imsType).name;
+    ui.$.isWidgetSaved = isSaved;
+    ui.$.canSaveWidget = !isSaved && !widgetError && hasContent(widget);
+    ui.$.hasWidgetContent = hasContent(widget);
+    // A widget without files is named by its type
+    ui.$.widgetStatus = `${typeName === widgetName ? '' : `${typeName}, `}${isSaved ? 'saved' : 'not saved'}`;
+  };
+
+  let refresh = async () => {
+    let { widget, pathsById } = ui.$;
+    ui.$.widgetName = getWidgetName(widget, pathsById, getSrcFolder(getCfg()));
+    let hash = await getWidgetHash(JSON.stringify(widget));
+    if (widget === ui.$.widget) {
+      ui.$.widgetHash = hash;
+      updateStatus();
+    }
+  };
+
+  /** @param {WidgetData} data */
+  let show = (data) => {
+    let count = getImageCount(data);
+    ui.$.widget = data;
+    ui.$.widgetError = '';
+    ui.$.widgetImages = ui.$.widgetImages.filter((index) => index < count);
+    ui.$.canUndoWidget = history.canUndo;
+    ui.$.canRedoWidget = history.canRedo;
+    refresh();
+  };
+
+  /**
+   * @param {WidgetData} data
+   * @param {string} [hash]
+   */
+  let open = (data, hash = '') => {
+    openedHash = hash;
+    history.reset(data);
+    ui.$.widgetHash = '';
+    ui.$.widgetImages = [];
+    show(data);
+    ui.$.selection = [];
+    ui.$.isWidgetOpen = true;
+  };
+
+  let hasUnsavedChanges = () => {
+    let { isWidgetOpen, isWidgetSaved, canUndoWidget, widgetError } = ui.$;
+    return isWidgetOpen && (canUndoWidget && !isWidgetSaved || Boolean(widgetError));
+  };
+
+  let canLeave = () => !hasUnsavedChanges() || window.confirm('🟡 The changes of this widget are not saved. Leave it?');
+
+  window.addEventListener('beforeunload', (e) => {
+    if (hasUnsavedChanges()) {
+      e.preventDefault();
+    }
+  });
+
+  return {
+    /** @type {Record<string, WidgetFile>} */
+    widgets: {},
+    widgetQuery: '',
+    /** @type {string[]} */
+    widgetTypes: [],
+    /**
+     * Paths of the images by their CDN IDs
+     * @type {Map<string, string>}
+     */
+    pathsById: new Map(),
+
+    isWidgetOpen: false,
+    /**
+     * Each change of the opened widget makes a new object
+     * @type {WidgetData | null}
+     */
+    widget: null,
+    widgetHash: '',
+    widgetName: '',
+    widgetStatus: '',
+    isWidgetSaved: false,
+    canSaveWidget: false,
+    hasWidgetContent: false,
+    canUndoWidget: false,
+    canRedoWidget: false,
+    /** The reason why the edited JSON can not be used */
+    widgetError: '',
+    /**
+     * Positions of the images that are selected in the opened widget
+     * @type {number[]}
+     */
+    widgetImages: [],
+
+    newWidgetItems: Object.entries(WIDGET_TYPES).map(([value, { name, icon }]) => ({
+      value,
+      name,
+      mark: icon,
+      hint: '',
+      hasLine: false,
+    })),
+
+    /** The list of widgets is changed */
+    updateOpenedWidget: () => {
+      if (ui.$.isWidgetOpen) {
+        refresh();
+      }
+    },
+
+    canLeaveWidget: canLeave,
+
+    onWidgetCreate: (/** @type {string} */ type) => {
+      if (!canLeave()) {
+        return;
+      }
+      let imgPaths = ui.$['APP/uiCtx'] === 'images' ? sortBySubNumber([...ui.$.selection]) : [];
+      let data = createWidgetData(type, getCfg(), imgPaths.map((imgPath) => ui.$.images[imgPath].cdnId));
+      ui.$['APP/uiCtx'] = 'ims';
+      listTop = 0;
+      open(data);
+    },
+
+    onWidgetOpen: (/** @type {string} */ hash) => {
+      let { data, error } = ui.$.widgets[hash];
+      if (error) {
+        ui.$.message = `🔴 The file is damaged: ${error}`;
+        return;
+      }
+      listTop = ui.ref.viewport.scrollTop;
+      open(data, hash);
+    },
+
+    onWidgetClose: () => {
+      if (!canLeave()) {
+        return;
+      }
+      ui.$.isWidgetOpen = false;
+      ui.ref.viewport.scrollTop = listTop;
+      ui.$.selection = Object.hasOwn(ui.$.widgets, openedHash) ? [openedHash] : [];
+      ui.ref.grid.showSelection();
+    },
+
+    onWidgetChange: (/** @type {WidgetData} */ data, /** @type {string} */ field) => {
+      if (JSON.stringify(data) !== JSON.stringify(ui.$.widget)) {
+        history.add(data, field);
+      }
+      show(data);
+    },
+
+    onWidgetError: (/** @type {string} */ error) => {
+      ui.$.widgetError = error;
+      updateStatus();
+    },
+
+    onWidgetUndo: () => {
+      show(history.step(-1));
+    },
+
+    onWidgetRedo: () => {
+      show(history.step(1));
+    },
+
+    onWidgetSave: async () => {
+      let { widget, widgetHash, canSaveWidget } = ui.$;
+      if (!canSaveWidget) {
+        return;
+      }
+      openedHash = widgetHash;
+      await WsClient.send({
+        cmd: 'SAVE_IMS',
+        data: {
+          hash: widgetHash,
+          srcData: widget,
+          collectionIndex: ui.$['APP/collectionIndex'],
+        },
+      });
+    },
+
+    onWidgetsDelete: async () => {
+      let { selection } = ui.$;
+      let name = selection.length === 1 ? 'this widget' : `${selection.length} widgets`;
+      if (!window.confirm(`🟡 Delete ${name}? Published pages that use ${selection.length === 1 ? 'it' : 'them'} will break. The images stay.`)) {
+        return;
+      }
+      for (let hash of selection) {
+        await WsClient.send({
+          cmd: 'DELETE_IMS',
+          data: {
+            hash,
+            collectionIndex: ui.$['APP/collectionIndex'],
+          },
+        });
+      }
+    },
+
+    onWidgetTabOpen: () => {
+      window.open(getWidgetPage(ui.$.widget, ui.$.widgetName), '_blank');
+    },
+
+    onWidgetPickerOpen: () => {
+      let imgPath = getWidgetImages(ui.$.widget, ui.$.pathsById).find((source) => Object.hasOwn(ui.$.images, source));
+      ui.ref.picker.open(ui.$.widgetName, imgPath ? imgPath.slice(0, imgPath.lastIndexOf('/') + 1) : ui.$.folder);
+    },
+
+    onWidgetImagesAdd: (/** @type {string[]} */ imgPaths) => {
+      let { widget, images } = ui.$;
+      let listName = getImageListName(widget);
+      let cfg = getCfg();
+      let added = imgPaths.map((imgPath) => {
+        let { cdnId } = images[imgPath];
+        return listName === 'cdnIdList' ? cdnId : getImgUrl(cfg, cdnId, cfg.variants.at(-1));
+      });
+      let count = getImageCount(widget);
+      ui.$.onWidgetChange({
+        ...widget,
+        [listName]: [...widget[listName] || [], ...added],
+      });
+      ui.$.widgetImages = added.map((_, index) => count + index);
+    },
+
+    onWidgetImagesRemove: () => {
+      let removed = new Set(ui.$.widgetImages);
+      if (!removed.size) {
+        return;
+      }
+      let order = [...Array(getImageCount(ui.$.widget)).keys()].filter((index) => !removed.has(index));
+      ui.$.widgetImages = [];
+      ui.$.onWidgetChange(orderImages(ui.$.widget, order));
+    },
+  };
+}
+
+export default getWidgetState;

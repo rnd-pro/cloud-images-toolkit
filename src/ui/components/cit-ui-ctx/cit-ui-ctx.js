@@ -4,7 +4,7 @@ export class CitUiCtx extends Symbiote {
 
   activate() {
     let readFrom = this.getAttribute('read-from');
-    let ctxEls = [...this.querySelectorAll('[ui-ctx]')];
+    let ctxEls = [...this.querySelectorAll('[ui-ctx]')].filter((el) => el.closest('cit-ui-ctx') === this);
     if (readFrom) {
       this.sub(readFrom, (val) => {
         ctxEls.forEach(el => {

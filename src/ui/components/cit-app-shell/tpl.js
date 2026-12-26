@@ -22,6 +22,12 @@ export const CIT_UI_TPL = html`
             <button accent ${{onclick: 'onUploadClick'}}>${icon('upload')}Upload</button>
             <input type="file" multiple hidden ref="fileInput" ${{onchange: 'onFilesChosen'}}>
           </div>
+          <div ui-ctx="ims" ${{'@hidden': 'isWidgetOpen'}}>
+            <cit-menu accent icon="arrow_drop_down" label="New widget" ${{'$.items': 'newWidgetItems', '$.onSelect': 'onWidgetCreate'}}></cit-menu>
+          </div>
+          <div ui-ctx="ims" ${{'@hidden': '!isWidgetOpen'}}>
+            <button accent ${{'@disabled': '!canSaveWidget', onclick: 'onWidgetSave'}}>${icon('save')}Save</button>
+          </div>
         </cit-ui-ctx>
       </div>
     </cit-tabs>
@@ -31,35 +37,24 @@ export const CIT_UI_TPL = html`
       <div content>
         <cit-ui-ctx read-from="APP/uiCtx" process-inner-html="false">
           <div ui-ctx="images">
-            <cit-images-bar></cit-images-bar>
+            <cit-view-bar source="images" can-add-folder></cit-view-bar>
+          </div>
+          <div ui-ctx="ims">
+            <cit-view-bar source="widgets"></cit-view-bar>
           </div>
         </cit-ui-ctx>
         <cit-dropzone process-inner-html="false">
-          <div scroller ref="viewport" ${{'@hidden': '!!openedId'}}>
+          <div scroller ref="viewport" ${{'@hidden': 'isItemOpen'}}>
             <cit-ui-ctx read-from="APP/uiCtx" process-inner-html="false">
 
-              <div ui-ctx="images">
+              <div ui-ctx="images ims">
                 <div empty-state ${{'@hidden': 'hasItems'}}>
-                  ${icon('photo_library')}
+                  <span class="material-symbols-outlined">{{emptyIcon}}</span>
                   <div title>{{emptyTitle}}</div>
                   <div sub>{{emptyText}}</div>
                   <button ${{'@hidden': '!isFiltered', onclick: 'onFilterReset'}}>Clear search</button>
                 </div>
                 <cit-image-grid ref="grid" ${{'@hidden': '!hasItems'}}></cit-image-grid>
-              </div>
-
-              <div ui-ctx="ims">
-                <div empty-state ${{'@hidden': 'hasImsItems'}}>
-                  ${icon('animated_images')}
-                  <div title>No IMS widgets found</div>
-                  <div sub>Save widgets from the composer to see them here</div>
-                </div>
-                <div tiles ${{'@hidden': '!hasImsItems'}}>
-                  <div
-                    itemize="imsRenderData"
-                    item-tag="cit-ims-item"
-                    itemize-container></div>
-                </div>
               </div>
 
               <div ui-ctx="stories" tiles>
@@ -90,12 +85,14 @@ export const CIT_UI_TPL = html`
             </cit-ui-ctx>
           </div>
           <cit-image-viewer ref="viewer" ${{'@hidden': '!openedId'}}></cit-image-viewer>
+          <cit-widget-editor ref="widgetEditor" ${{'@hidden': '!isWidgetShown'}}></cit-widget-editor>
         </cit-dropzone>
       </div>
     </div>
   </div>
 
   <cit-timeline></cit-timeline>
+  <cit-widget-strip ${{'@hidden': '!isWidgetShown'}}></cit-widget-strip>
 
   <div status>
     <span>{{itemsInfo}}</span>
@@ -111,12 +108,12 @@ export const CIT_UI_TPL = html`
 <div panel column>
   <cit-ui-ctx read-from="APP/uiCtx" process-inner-html="false">
     <cit-images-toolbar></cit-images-toolbar>
-    <cit-ims-toolbar ${{'$.current': 'current', '$.hasSelection': 'hasSelection'}}></cit-ims-toolbar>
+    <cit-widget-panel></cit-widget-panel>
   </cit-ui-ctx>
   <cit-pop-msg></cit-pop-msg>
 </div>
 
 <cit-replace-dialog></cit-replace-dialog>
-<cit-ims-composer></cit-ims-composer>
+<cit-image-picker ref="picker"></cit-image-picker>
 <cit-collection-profiles></cit-collection-profiles>
 `;

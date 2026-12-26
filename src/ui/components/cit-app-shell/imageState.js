@@ -14,7 +14,7 @@ export function getImageState(ui) {
     /** @type {import('../../imageView.js').ImagePart | null} */
     visiblePart: null,
 
-    onItemOpen: (/** @type {import('../../getGridItems.js').GridItem} */ { id, isFolder, content }) => {
+    onImageOpen: (/** @type {import('../../getGridItems.js').GridItem} */ { id, isFolder, content }) => {
       if (isFolder) {
         ui.$.onFolderOpen(id);
       } else if (content.length) {

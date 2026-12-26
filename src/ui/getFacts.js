@@ -8,7 +8,7 @@ import { getFilesAndFolders } from './getFilesAndFolders.js';
  * @property {string} value - the full value for copying, empty if there is nothing to copy
  */
 
-const DIFFERENT = 'Different';
+export const DIFFERENT = 'Different';
 
 let dateFormat = new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'long',

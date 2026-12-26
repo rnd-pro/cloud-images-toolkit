@@ -9,23 +9,30 @@ function normalize(text) {
 }
 
 /**
+ * @param {string} query
+ * @returns {(texts: string[]) => boolean} tells if all words of the query are in the texts
+ */
+export function createTextFilter(query) {
+  let words = normalize(query).split(/\s+/).filter(Boolean);
+  return (texts) => {
+    let text = normalize(texts.join('\n'));
+    return words.every((word) => text.includes(word));
+  };
+}
+
+/**
  * @param {Readonly<Object<string, CloudImageDescriptor>>} images
  * @param {ImageFilter} [filter]
  * @returns {string[]} paths of the images that match all conditions
  */
 export function findImages(images, { srcFolder = '', folder = '', query = '', tags = [], withoutDescription = false } = {}) {
-  let words = normalize(query).split(/\s+/).filter(Boolean);
+  let hasQuery = createTextFilter(query);
   let tagNames = tags.map((tag) => normalize(tag).trim()).filter(Boolean);
   return sortBySubNumber(Object.keys(images).filter((imgPath) => {
     let { alt } = images[imgPath];
     let imageTags = (images[imgPath].tags || []).map(normalize);
-    let text = [
-      normalize(imgPath.replace(srcFolder, '')),
-      normalize(alt || ''),
-      ...imageTags,
-    ].join('\n');
     return imgPath.startsWith(folder)
-      && words.every((word) => text.includes(word))
+      && hasQuery([imgPath.replace(srcFolder, ''), alt || '', ...imageTags])
       && tagNames.every((tag) => imageTags.includes(tag))
       && (!withoutDescription || !alt);
   }));

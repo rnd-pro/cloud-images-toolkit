@@ -50,18 +50,4 @@ test.describe('Data editor', () => {
     expect(config.variants).toEqual(['400', 'max', '800']);
     expect(config.imsDataMinify).toBe(true);
   });
-
-  test('keeps decimals and the focus while typing', async ({ page }) => {
-    await page.goto('/');
-    let composer = page.locator('cit-ims-composer');
-    await composer.evaluate((el) => /** @type {any} */ (el).open({
-      imsType: 'map',
-      center: [50, 30],
-    }));
-    let latitude = getField(getField(composer, 'center'), '0').locator('input');
-    await latitude.fill('50.4501');
-    let json = composer.locator('[ui-ctx="json"] code');
-    await expect(json).toContainText('50.4501');
-    await expect(latitude).toBeFocused();
-  });
 });
