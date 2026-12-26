@@ -28,7 +28,7 @@ A powerful toolkit for managing image collections directly in your codebase, wit
   - [Cloudinary](https://cloudinary.com/)
   - [ImageKit](https://imagekit.io/)
   - [Bunny.net](https://bunny.net/)
-- Custom CDN endpoints via URL templates
+- Custom CDN endpoints via URL templates, or your own connector module for any other storage
 - Data-to-image encoding for the uniform asset control workflow (store your widgets data directly in image CDN)
 
 ## Coming soon
@@ -119,6 +119,16 @@ When the `cdn` field is set, CIT uses a built-in connector that auto-fills uploa
 
 To use custom URLs for your images, you need to enable this feature and configure it in your service provider dashboard.
 
+### API key
+
+The key is read from the file in `apiKeyPath`. To take it from an environment variable, for example on a CI server, set the name of the variable in `apiKeyEnv`:
+
+```json
+{ "apiKeyEnv": "MY_CDN_KEY" }
+```
+
+If both fields are set, the variable is used first, and the file when the variable is empty. The format of the key is the same in both cases and depends on the connector.
+
 > **Important**: Add your image folder and API key file to `.gitignore`:
 > ```
 > cit-store/
@@ -132,7 +142,7 @@ CIT uses specific macros in URL templates to dynamically construct paths. These 
 
 - `{UID}` — The unique identifier of the image (typically the CDN ID).
 - `{VARIANT}` — The specific variant string requested (e.g., `320`, `public`).
-- `{PROJECT}` — Your configured `projectId` (e.g., Cloudflare Account ID, Cloudinary Cloud Name).
+- `{PROJECT}` — Your configured `projectId` (e.g., Cloudflare Account ID, Cloudinary Cloud Name). Works in all templates.
 - `{HASH}` — The MD5 hash used in the `imsUrlTemplate` to identify an Interactive Media Spot (IMS) descriptor file.
 
 ## CDN Connectors
@@ -142,8 +152,14 @@ CIT includes built-in connectors for popular image CDN providers. Set the `cdn` 
 ### Cloudflare Images
 
 ```json
-{ "cdn": "cloudflare", "projectId": "<ACCOUNT_ID>" }
+{
+  "cdn": "cloudflare",
+  "projectId": "<ACCOUNT_ID>",
+  "imgUrlTemplate": "https://imagedelivery.net/<ACCOUNT_HASH>/{UID}/{VARIANT}"
+}
 ```
+
+The account hash is not the account ID. You can find it in the Cloudflare Images dashboard. For images on your own domain, set its URL in `imgUrlTemplate` instead.
 
 **API key file** (`CIT_API_KEY`): your Cloudflare Images API Bearer token.
 
@@ -229,6 +245,73 @@ If somebody else uploaded a new version of an image and you still have the old f
 
 CIT converts the sync data file at the first start: it sorts the images and adds hashes for images with a local file. Other data does not change. The original file is saved next to it with the `.v1-backup` ending, delete it when you do not need it. All members of a team should update CIT at the same time, because CIT 1.x adds images without hashes and in another order.
 
+### Your own connector
+
+Set `cdn` to the path of a JavaScript module, relative to the project folder:
+
+```json
+{ "cdn": "./my-cdn.js" }
+```
+
+The module has a default export with three required methods:
+
+```js
+const API_URL = 'https://api.example.com/images';
+
+export default {
+  name: 'My CDN',
+
+  // Optional: checks the format of the key
+  parseApiKey(apiKey) {
+    if (!apiKey) {
+      throw new Error('My CDN needs an API key');
+    }
+  },
+
+  // Optional: adds default values to the config
+  applyDefaults(cfg) {
+    cfg.imgUrlTemplate ??= 'https://img.example.com/{UID}?width={VARIANT}';
+    cfg.originalUrlTemplate ??= 'https://img.example.com/{UID}';
+  },
+
+  async upload({ bytes, fileName }, cfg, request) {
+    let response = await request(`${API_URL}?name=${encodeURIComponent(fileName)}`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${cfg.apiKey}`,
+      },
+      body: bytes,
+    });
+    let { id } = await response.json();
+    return {
+      cdnId: id,
+    };
+  },
+
+  async fetchBlob({ cdnId }, cfg, request) {
+    let response = await request(`https://img.example.com/${cdnId}`, {
+      method: 'GET',
+    });
+    return response.arrayBuffer();
+  },
+
+  async remove({ cdnId }, cfg, request) {
+    await request(`${API_URL}/${cdnId}`, {
+      method: 'DELETE',
+      headers: {
+        'Authorization': `Bearer ${cfg.apiKey}`,
+      },
+    }, [404]);
+  },
+};
+```
+
+- `request` works like `fetch`, but throws an error when the CDN refuses the request, and waits when the CDN limits the number of requests. The last argument is a list of statuses that are not errors.
+- `upload` also gets `imgPath`, `sha256` and `isIdUsed(cdnId)`. If you make the ID yourself, for example from the file path, use `isIdUsed` to not replace an older version of the image that published pages still use.
+- `upload` can return `remoteId` if the CDN API needs another ID than image URLs, and `uploadDate`. `fetchBlob` and `remove` get both IDs.
+- The module runs with your rights, like any other code of your project. Use only modules that you trust.
+- Restart CIT after a change in the module.
+
 ## Variants
 
 Variants are very important part of the CIT workflow. They are necessary for the adaptive image embed code generation and image size control. CIT uses the convention of the variant names to generate the image URLs, based on the image width.
@@ -238,6 +321,8 @@ For example, if you have a variant named `120`, CIT will generate the URL for th
 It's a good practice to create variants for the screens with different DPI. For example, you can create a variant for the image with the width of `120` and the DPI of 1.0, and another variant for the image with the width of `240` and the DPI of 2.0.
 
 For Cloudflare Images, variants must be pre-created in the Cloudflare dashboard. For Cloudinary, ImageKit, and Bunny.net, variants are applied dynamically via URL-based transformations.
+
+Names such as `max` or `public` are not sizes. With Cloudflare Images and custom URLs they are used as they are. Cloudinary, ImageKit and Bunny.net have no such names, so CIT uses the URL of the original size for them. If you set your own `imgUrlTemplate` for these CDNs, the names go to your template, and you can set the URL of the original size in `originalUrlTemplate`.
 
 ## Troubleshooting
 

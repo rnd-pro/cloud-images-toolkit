@@ -1,5 +1,6 @@
 import fs from 'fs';
-import { configs } from './CFG.js';
+import { configs, profiles } from './CFG.js';
+import { createCollection } from './createCollection.js';
 import { writeFileSafely } from './files.js';
 import FolderSync from './FolderSync.js';
 import ImsSync from './ImsSync.js';
@@ -59,6 +60,12 @@ export function createCommands(send, sendToOthers) {
       let newCfg = msgData.config;
       if (newCfg?.constructor !== Object || !configs[idx]) {
         throw new Error('Invalid collection profile');
+      }
+      // CIT does not start with a wrong config, so it has to be checked before saving
+      await createCollection(newCfg, idx);
+      if (profiles[idx].apiKey) {
+        // The browser does not get it
+        newCfg.apiKey = profiles[idx].apiKey;
       }
       let rawCfg = JSON.parse(fs.readFileSync('cit-config.json', 'utf8'));
       if (Array.isArray(rawCfg)) {

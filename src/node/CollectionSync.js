@@ -257,8 +257,12 @@ export class CollectionSync {
     } else {
       this.#log(`Uploading image: ${imgPath}`);
       version = {
-        ...await uploadToCdn(this.#collection, imgPath, imgBytes, (cdnId) => {
-          return getUsedIds(Object.values(this.#syncData.read())).has(cdnId);
+        ...await uploadToCdn(this.#collection, {
+          bytes: imgBytes,
+          fileName: fileInfo.imageName,
+          imgPath,
+          sha256,
+          isIdUsed: (cdnId) => getUsedIds(Object.values(this.#syncData.read())).has(cdnId),
         }),
         sha256,
       };

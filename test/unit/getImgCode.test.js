@@ -12,6 +12,18 @@ describe('getImgCode', () => {
     assert.ok(code.includes('src="https://example.com/abc/max"'));
   });
 
+  it('uses the original size when the CDN has no named variants', () => {
+    let code = getImgCode('abc', URL_TEMPLATE, ['320', 'max'], '', 'https://example.com/{UID}');
+    assert.ok(code.includes('src="https://example.com/abc"'));
+    assert.ok(code.includes('srcset="https://example.com/abc/320 320w"'));
+  });
+
+  it('works without numeric variants', () => {
+    let code = getImgCode('abc', URL_TEMPLATE, ['public']);
+    assert.ok(code.includes('src="https://example.com/abc/public"'));
+    assert.ok(!code.includes('srcset'));
+  });
+
   it('escapes the alt text', () => {
     let code = getImgCode('abc', URL_TEMPLATE, ['320'], 'A "quoted" & long text');
     assert.ok(code.includes('alt="A &quot;quoted&quot; &amp; long text"'));

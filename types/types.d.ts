@@ -21,10 +21,11 @@ declare type CdnType = 'cloudflare' | 'cloudinary' | 'imagekit' | 'bunny';
 declare type CdnUploadResult = {
   cdnId: string,
   remoteId?: string,
-  uploadDate: string,
+  uploadDate?: string,
 };
 
 declare type CdnImageVersion = CdnUploadResult & {
+  uploadDate: string,
   sha256?: string,
 };
 
@@ -33,18 +34,36 @@ declare type SyncResult = {
   failed: number,
 };
 
+declare type CdnUploadSource = {
+  bytes: Uint8Array<ArrayBuffer>,
+  fileName: string,
+  /** Path of the local file, the same as in the sync data */
+  imgPath: string,
+  sha256: string,
+  /** Tells if another image or an old version already has this ID. Needed when the ID is not made by the CDN */
+  isIdUsed: (cdnId: string) => boolean,
+};
+
+/** `fetch` that rejects on HTTP errors, except for the allowed ones, and waits when the CDN asks for a pause */
+declare type CdnRequest = (url: string, init: RequestInit, allowedStatuses?: number[]) => Promise<Response>;
+
+/** All methods get the config with the `apiKey` value */
 declare type CdnConnector = {
-  name: string,
-  upload: (imgBytes: Uint8Array<ArrayBuffer>, fileName: string, cfg: CITConfig, imgPath: string, isIdUsed: (cdnId: string) => boolean) => Promise<CdnUploadResult>,
-  fetchBlob: (cdnId: string, cfg: CITConfig) => Promise<ArrayBuffer>,
-  remove: (remoteId: string, cfg: CITConfig) => Promise<void>,
-  applyDefaults: (cfg: Partial<CITConfig>) => void,
-  parseApiKey: (apiKeyRaw: string) => void,
+  name?: string,
+  /** Throws an error if the key has a wrong format */
+  parseApiKey?: (apiKeyRaw: string) => void,
+  /** Adds missing values to the config. Throws an error if a value is needed from the user */
+  applyDefaults?: (cfg: Partial<CITConfig>) => void,
+  upload: (image: CdnUploadSource, cfg: CITConfig, request: CdnRequest) => Promise<CdnUploadResult>,
+  fetchBlob: (image: CdnImageVersion, cfg: CITConfig, request: CdnRequest) => Promise<ArrayBuffer>,
+  /** An image that is already deleted from the CDN is not an error */
+  remove: (image: CdnImageVersion, cfg: CITConfig, request: CdnRequest) => Promise<void>,
 };
 
 declare type CITConfig = {
   name?: string,
-  cdn?: CdnType,
+  /** Name of a built-in connector or a path to a connector module, such as ./my-cdn.js */
+  cdn?: CdnType | (string & {}),
   syncDataPath: string,
   imsDataPath: string,
   imsDataFolder?: string,
@@ -52,9 +71,13 @@ declare type CITConfig = {
   imgSrcFolder: string,
   apiKey: string,
   apiKeyPath?: string,
+  /** Name of the environment variable with the API key, it is used before the key file */
+  apiKeyEnv?: string,
   projectId?: string,
   imgUrlTemplate?: string,
   previewUrlTemplate?: string,
+  /** URL for variants that are not sizes, such as `max`. Without it they are used as names in `imgUrlTemplate` */
+  originalUrlTemplate?: string,
   uploadUrlTemplate?: string,
   fetchUrlTemplate?: string,
   removeUrlTemplate?: string,
@@ -70,7 +93,7 @@ declare type CITConfig = {
 
 declare type Collection = {
   cfg: CITConfig,
-  connector: CdnConnector | null,
+  connector: CdnConnector,
 };
 
 declare type CITRawConfig = CITConfig | CITConfig[];

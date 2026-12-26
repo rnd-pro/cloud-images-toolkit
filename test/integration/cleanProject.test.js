@@ -287,6 +287,23 @@ describe('CIT in a clean project', () => {
     assert.equal(readSyncData()['./cit-store/remote.png'].alt, 'edited');
   });
 
+  it('does not save a config that CIT can not start with', async () => {
+    let configPath = path.join(TMP_DIR, 'cit-config.json');
+    let content = fs.readFileSync(configPath, 'utf8');
+    let { variants, ...config } = JSON.parse(content);
+    assert.match(await send('SAVE_CONFIG', {
+      config,
+    }), /Missing required fields .*variants/);
+    assert.match(await send('SAVE_CONFIG', {
+      config: {
+        ...config,
+        variants,
+        cdn: 'unknown',
+      },
+    }), /Unknown CDN connector/);
+    assert.equal(fs.readFileSync(configPath, 'utf8'), content);
+  });
+
   it('explains what is wrong with a damaged sync data file', async () => {
     let content = fs.readFileSync(SYNC_DATA_PATH, 'utf8');
     fs.writeFileSync(SYNC_DATA_PATH, content.slice(0, -10));

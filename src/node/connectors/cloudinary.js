@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import { fillTpl } from '../../iso/fillTpl.js';
-import { request } from '../request.js';
+import { setImgUrls } from './setImgUrls.js';
 
 /**
  * @param {Object<string, string>} params
@@ -31,11 +31,14 @@ export const cloudinary = {
     cfg.uploadUrlTemplate ??= 'https://api.cloudinary.com/v1_1/{PROJECT}/image/upload';
     cfg.fetchUrlTemplate ??= 'https://res.cloudinary.com/{PROJECT}/image/upload/{UID}';
     cfg.removeUrlTemplate ??= 'https://api.cloudinary.com/v1_1/{PROJECT}/image/destroy';
-    cfg.imgUrlTemplate ??= 'https://res.cloudinary.com/{PROJECT}/image/upload/w_{VARIANT},c_fit,f_auto,q_auto/{UID}';
-    cfg.previewUrlTemplate ??= 'https://res.cloudinary.com/{PROJECT}/image/upload/w_{VARIANT},c_fit,f_auto,q_auto/{UID}';
+    setImgUrls(
+      cfg,
+      'https://res.cloudinary.com/{PROJECT}/image/upload/w_{VARIANT},c_fit,f_auto,q_auto/{UID}',
+      'https://res.cloudinary.com/{PROJECT}/image/upload/f_auto,q_auto/{UID}',
+    );
   },
 
-  async upload(imgBytes, fileName, cfg) {
+  async upload({ bytes, fileName }, cfg, request) {
     let [, apiKey, apiSecret] = cfg.apiKey.split(':');
     let timestamp = Math.floor(Date.now() / 1000).toString();
 
@@ -43,7 +46,7 @@ export const cloudinary = {
     let signature = generateSignature(params, apiSecret);
 
     let formData = new FormData();
-    formData.append('file', new File([new Uint8Array(imgBytes)], fileName));
+    formData.append('file', new File([bytes], fileName));
     formData.append('api_key', apiKey);
     formData.append('timestamp', timestamp);
     formData.append('signature', signature);
@@ -63,7 +66,7 @@ export const cloudinary = {
     };
   },
 
-  async fetchBlob(cdnId, cfg) {
+  async fetchBlob({ cdnId }, cfg, request) {
     let fetchUrl = fillTpl(cfg.fetchUrlTemplate, {
       UID: cdnId,
       PROJECT: cfg.projectId,
@@ -76,7 +79,7 @@ export const cloudinary = {
     return response.arrayBuffer();
   },
 
-  async remove(cdnId, cfg) {
+  async remove({ cdnId }, cfg, request) {
     let [, apiKey, apiSecret] = cfg.apiKey.split(':');
     let timestamp = Math.floor(Date.now() / 1000).toString();
 

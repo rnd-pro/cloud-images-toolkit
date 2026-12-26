@@ -1,4 +1,4 @@
-import { fillTpl } from './fillTpl.js';
+import { getImgUrl } from './getImgUrl.js';
 import { getVariantsNum } from './getVariantsNum.js';
 
 /**
@@ -7,6 +7,7 @@ import { getVariantsNum } from './getVariantsNum.js';
  * @param {String} urlTemplate
  * @param {String[]} [breakpoints]
  * @param {String} [alt] 
+ * @param {String} [originalUrlTemplate] - for variants that are not sizes
  * @returns {String}
  */
 export function getImgCode(id, urlTemplate, breakpoints = [
@@ -17,15 +18,16 @@ export function getImgCode(id, urlTemplate, breakpoints = [
   '1200',
   '1600',
   '2048',
-], alt = '') {
+], alt = '', originalUrlTemplate = urlTemplate) {
  
+  let templates = {
+    imgUrlTemplate: urlTemplate,
+    originalUrlTemplate,
+  };
   let bpArr = getVariantsNum(breakpoints);
 
   let srcset = bpArr.map((bp) => {
-    return `${fillTpl(urlTemplate, {
-      UID: id,
-      VARIANT: bp,
-    })} ${bp}w`;
+    return `${getImgUrl(templates, id, bp)} ${bp}w`;
   }).join(', ');
 
   let sizes = bpArr.map((bp) => {
@@ -39,12 +41,9 @@ export function getImgCode(id, urlTemplate, breakpoints = [
   return /*html*/ `<img 
   loading="lazy"
   decoding="async"
-  src="${fillTpl(urlTemplate, {
-    UID: id,
-    VARIANT: maxSize,
-  })}"
+  src="${getImgUrl(templates, id, maxSize)}"${srcset && `
   srcset="${srcset}" 
-  sizes="${sizes}"
+  sizes="${sizes}"`}
   alt="${altText}" />`;
 };
 

@@ -1,9 +1,10 @@
 import fs from 'fs';
 import { configs, connectors, getCollection } from './CFG.js';
-import { CDN_REQUESTS_LIMIT, downloadFromCdn, removeFromCdn } from './cdn.js';
+import { CDN_REQUESTS_LIMIT } from './cdn.js';
 import { CollectionSync } from './CollectionSync.js';
 import { checkDir, getContentHash, getFileHash, isInsideFolder, writeFileSafely } from './files.js';
 import { getCurrentVersion, getUsedIds, getVersions, isOldVersion } from './imageVersions.js';
+import { request } from './request.js';
 import { runLimited } from './runLimited.js';
 import { SyncData } from './SyncData.js';
 
@@ -110,8 +111,8 @@ export class FolderSync {
    * @returns {Promise<SyncResult>}
    */
   static async fetch(selection, collectionIndex = 0) {
-    let collection = getCollection(collectionIndex);
-    let syncData = SyncData.get(collection.cfg);
+    let { cfg, connector } = getCollection(collectionIndex);
+    let syncData = SyncData.get(cfg);
     let images = syncData.read();
     /** @type {Map<string, CdnImageVersion>} */
     let versions = new Map();
@@ -125,8 +126,8 @@ export class FolderSync {
       }
     }
 
-    return processImages(collection.cfg, [...versions.keys()], 'Error fetching image', async (imgPath) => {
-      let imgBytes = Buffer.from(await downloadFromCdn(collection, versions.get(imgPath).cdnId));
+    return processImages(cfg, [...versions.keys()], 'Error fetching image', async (imgPath) => {
+      let imgBytes = Buffer.from(await connector.fetchBlob(versions.get(imgPath), cfg, request));
       let sha256 = getContentHash(imgBytes);
       let image = syncData.read()[imgPath];
       if (!image) {
@@ -152,8 +153,8 @@ export class FolderSync {
    * @returns {Promise<SyncResult>}
    */
   static async remove(selection, collectionIndex = 0) {
-    let collection = getCollection(collectionIndex);
-    let syncData = SyncData.get(collection.cfg);
+    let { cfg, connector } = getCollection(collectionIndex);
+    let syncData = SyncData.get(cfg);
     let images = syncData.read();
     let versions = new Map([...new Set(selection)].filter((imgPath) => {
       return Object.hasOwn(images, imgPath);
@@ -162,10 +163,10 @@ export class FolderSync {
       return !versions.has(imgPath);
     }).map((imgPath) => images[imgPath]));
 
-    return processImages(collection.cfg, [...versions.keys()], 'Error deleting image', async (imgPath) => {
+    return processImages(cfg, [...versions.keys()], 'Error deleting image', async (imgPath) => {
       for (let version of versions.get(imgPath)) {
         if (!usedIds.has(version.cdnId)) {
-          await removeFromCdn(collection, version);
+          await connector.remove(version, cfg, request);
         }
       }
       fs.rmSync(imgPath, {

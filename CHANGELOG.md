@@ -11,6 +11,8 @@ All notable changes to this project will be documented in this file.
 - Images in the sync data file are sorted by path, so changes in git stay small. The file is converted at the first start, and the original is saved with the `.v1-backup` ending. Keys and fields stay the same
 - Up to 4 images are uploaded, downloaded or deleted at the same time. Before, uploads went one by one, and downloads and deletions all at once
 - Error messages in the dashboard stay until they are closed
+- Saving a collection profile writes only your own values to the config. Before, default URLs of the connector were added
+- Cloudflare: the path of the local file is saved in the image metadata, as with custom URLs. Before, it was only the file name
 
 ### Added
 - Changes are shown at once in all opened dashboards, and the selection is kept
@@ -19,15 +21,24 @@ All notable changes to this project will be documented in this file.
 - The same content is uploaded only once
 - An old local file does not replace a new version that was uploaded on another computer. "Download remotes" updates such files
 - CIT waits when the CDN limits the number of requests
+- Your own connectors: `cdn` accepts a path to a JavaScript module
+- API keys from environment variables: `apiKeyEnv`
+- `originalUrlTemplate`: the URL for variants that are not sizes, such as `max`
+- A collection profile with an error is not saved, and the dashboard shows the reason. Before, CIT could not start after that
 - A clear message when the sync data file is damaged, missing or has git conflicts. CIT does not change it until it is fixed
 
 ### Security
 - Requests to a foreign domain name with a local address are refused
+- The browser gets only the config values that the dashboard needs
 
 ### Fixed
 - Saving a collection profile after a change in a list, such as image variants, no longer replaces the whole profile with this list
 - Numbers in widget data keep their decimals, for example map coordinates
 - The data editor keeps the focus while typing
+- Cloudinary, ImageKit: previews, embed code and widgets work with the default URLs. Before, they had `{PROJECT}` instead of your ID
+- Cloudinary, ImageKit, Bunny.net: variants such as `max` get a valid URL
+- Cloudflare: a message explains that the default URL needs the account hash
+- Collections that have only named variants, such as `public`, are displayed
 - Deleting an image no longer breaks other images that use the same CDN copy
 - A stopped process does not leave half-written data, config or image files
 

@@ -1,7 +1,6 @@
 import path from 'path';
 import { fillTpl } from '../../iso/fillTpl.js';
-import { getContentHash } from '../files.js';
-import { request } from '../request.js';
+import { setImgUrls } from './setImgUrls.js';
 
 /**
  * Bunny has no generated IDs, the file path is the ID.
@@ -30,22 +29,21 @@ export const bunny = {
   applyDefaults(cfg) {
     let parts = (cfg.apiKey || '').split(':');
     let storageZone = parts[1] || '';
-    let pullZoneUrl = parts.slice(2).join(':');
+    let pullZoneUrl = parts.slice(2).join(':').replace(/\/+$/, '');
     cfg.projectId ||= storageZone;
     cfg.uploadUrlTemplate ??= 'https://storage.bunnycdn.com/{PROJECT}/{UID}';
     cfg.fetchUrlTemplate ??= 'https://storage.bunnycdn.com/{PROJECT}/{UID}';
     cfg.removeUrlTemplate ??= 'https://storage.bunnycdn.com/{PROJECT}/{UID}';
-    cfg.imgUrlTemplate ??= pullZoneUrl + '/{UID}?width={VARIANT}';
-    cfg.previewUrlTemplate ??= cfg.imgUrlTemplate;
+    setImgUrls(cfg, `${pullZoneUrl}/{UID}?width={VARIANT}`, `${pullZoneUrl}/{UID}`);
   },
 
-  async upload(imgBytes, fileName, cfg, imgPath, isIdUsed) {
+  async upload({ bytes, imgPath, sha256, isIdUsed }, cfg, request) {
     let [storagePassword] = cfg.apiKey.split(':');
     let cdnId = getStoragePath(imgPath, cfg);
     if (isIdUsed(cdnId)) {
       // The same path would replace the image on published pages
       let { dir, name, ext } = path.posix.parse(cdnId);
-      cdnId = path.posix.join(dir, `${name}-${getContentHash(imgBytes).slice(0, 8)}${ext}`);
+      cdnId = path.posix.join(dir, `${name}-${sha256.slice(0, 8)}${ext}`);
     }
 
     let uploadUrl = fillTpl(cfg.uploadUrlTemplate, {
@@ -59,7 +57,7 @@ export const bunny = {
         'AccessKey': storagePassword,
         'Content-Type': 'application/octet-stream',
       },
-      body: new Uint8Array(imgBytes),
+      body: bytes,
     });
 
     return {
@@ -68,7 +66,7 @@ export const bunny = {
     };
   },
 
-  async fetchBlob(cdnId, cfg) {
+  async fetchBlob({ cdnId }, cfg, request) {
     let [storagePassword] = cfg.apiKey.split(':');
 
     let fetchUrl = fillTpl(cfg.fetchUrlTemplate, {
@@ -86,7 +84,7 @@ export const bunny = {
     return response.arrayBuffer();
   },
 
-  async remove(cdnId, cfg) {
+  async remove({ cdnId }, cfg, request) {
     let [storagePassword] = cfg.apiKey.split(':');
 
     let removeUrl = fillTpl(cfg.removeUrlTemplate, {

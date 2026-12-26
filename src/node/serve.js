@@ -2,7 +2,7 @@
 import { WebSocketServer } from 'ws';
 import fs from 'fs';
 import http from 'http';
-import { configs, host, port } from './CFG.js';
+import { configs, host, port, profiles } from './CFG.js';
 import indexHtml from '../ui/index.html.js';
 import { writeFileSafely } from './files.js';
 import FolderSync from './FolderSync.js';
@@ -11,15 +11,26 @@ import { getBrowserFile, updateBrowserFiles } from './browserFiles.js';
 import { createCommands } from './createCommands.js';
 import { isLocalRequest } from './isLocalRequest.js';
 
-/** CFG safe for browser — strip sensitive fields, include collections metadata */
-let browserConfigs = configs.map((cfg) => {
-  let safe = { ...cfg };
-  delete safe.apiKey;
-  return safe;
-});
+/** Only these values go to the browser: a connector can keep secrets in the config */
+const BROWSER_FIELDS = [
+  'name',
+  'imgSrcFolder',
+  'imgTypes',
+  'variants',
+  'imgUrlTemplate',
+  'previewUrlTemplate',
+  'originalUrlTemplate',
+  'imsUrlTemplate',
+];
+
+let browserConfigs = configs.map((cfg) => Object.fromEntries(BROWSER_FIELDS.map((field) => [field, cfg[field]])));
+
+/** Values that the user edits in the dashboard */
+let browserProfiles = profiles.map(({ apiKey, ...profile }) => profile);
 
 let browserConfigModule = [
   `export const configs = ${JSON.stringify(browserConfigs)};`,
+  `export const profiles = ${JSON.stringify(browserProfiles)};`,
   'export const CFG = configs[0];',
   'export default CFG;',
 ].join('\n');

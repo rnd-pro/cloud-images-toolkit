@@ -1,8 +1,10 @@
-import { fillTpl } from '../../iso/fillTpl.js';
-import { request } from '../request.js';
+import { custom } from './custom.js';
+
+const API_URL = 'https://api.cloudflare.com/client/v4/accounts/{PROJECT}/images/v1';
 
 /** @type {CdnConnector} */
 export const cloudflare = {
+  ...custom,
   name: 'Cloudflare Images',
 
   parseApiKey(apiKeyRaw) {
@@ -12,64 +14,17 @@ export const cloudflare = {
   },
 
   applyDefaults(cfg) {
-    cfg.uploadUrlTemplate ??= 'https://api.cloudflare.com/client/v4/accounts/{PROJECT}/images/v1';
-    cfg.fetchUrlTemplate ??= 'https://api.cloudflare.com/client/v4/accounts/{PROJECT}/images/v1/{UID}/blob';
-    cfg.removeUrlTemplate ??= 'https://api.cloudflare.com/client/v4/accounts/{PROJECT}/images/v1/{UID}';
+    if (!cfg.projectId) {
+      throw new Error('Missing required field in cit-config.json: projectId, it is your Cloudflare account ID');
+    }
+    cfg.uploadUrlTemplate ??= API_URL;
+    cfg.fetchUrlTemplate ??= `${API_URL}/{UID}/blob`;
+    cfg.removeUrlTemplate ??= `${API_URL}/{UID}`;
     cfg.imgUrlTemplate ??= 'https://imagedelivery.net/{PROJECT}/{UID}/{VARIANT}';
-    cfg.previewUrlTemplate ??= cfg.imgUrlTemplate;
-  },
-
-  async upload(imgBytes, fileName, cfg) {
-    let formData = new FormData();
-    formData.append('file', new File([new Uint8Array(imgBytes)], fileName));
-    formData.append('metadata', JSON.stringify({ localPath: fileName }));
-
-    let uploadUrl = fillTpl(cfg.uploadUrlTemplate, {
-      PROJECT: cfg.projectId,
-    });
-
-    let response = await (await request(uploadUrl, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${cfg.apiKey}`,
-      },
-      body: formData,
-    })).json();
-
-    return {
-      cdnId: response.result.id,
-      uploadDate: response.result.uploaded,
-    };
-  },
-
-  async fetchBlob(cdnId, cfg) {
-    let fetchUrl = fillTpl(cfg.fetchUrlTemplate, {
-      UID: cdnId,
-      PROJECT: cfg.projectId,
-    });
-
-    let response = await request(fetchUrl, {
-      method: 'GET',
-      headers: {
-        'Authorization': `Bearer ${cfg.apiKey}`,
-      },
-    });
-
-    return response.arrayBuffer();
-  },
-
-  async remove(cdnId, cfg) {
-    let removeUrl = fillTpl(cfg.removeUrlTemplate, {
-      UID: cdnId,
-      PROJECT: cfg.projectId,
-    });
-
-    await request(removeUrl, {
-      method: 'DELETE',
-      headers: {
-        'Authorization': `Bearer ${cfg.apiKey}`,
-      },
-    }, [404]);
+    if (cfg.imgUrlTemplate.includes('imagedelivery.net/{PROJECT}/')) {
+      // The account hash is not the account ID, and the ID is all that CIT knows
+      console.log('🟡 Images are uploaded, but their URLs do not work without your Cloudflare account hash. Find it in the Cloudflare Images dashboard and add to cit-config.json: "imgUrlTemplate": "https://imagedelivery.net/<ACCOUNT_HASH>/{UID}/{VARIANT}"');
+    }
   },
 };
 

@@ -1,5 +1,5 @@
 import { fillTpl } from '../../iso/fillTpl.js';
-import { request } from '../request.js';
+import { setImgUrls } from './setImgUrls.js';
 
 /** @type {CdnConnector} */
 export const imagekit = {
@@ -16,21 +16,20 @@ export const imagekit = {
 
   applyDefaults(cfg) {
     let parts = (cfg.apiKey || '').split(':');
-    let urlEndpoint = parts.slice(1).join(':');
+    let urlEndpoint = parts.slice(1).join(':').replace(/\/+$/, '');
     cfg.projectId ||= urlEndpoint;
     cfg.uploadUrlTemplate ??= 'https://upload.imagekit.io/api/v1/files/upload';
     cfg.fetchUrlTemplate ??= '{PROJECT}/{UID}';
     cfg.removeUrlTemplate ??= 'https://api.imagekit.io/v1/files/{UID}';
-    cfg.imgUrlTemplate ??= '{PROJECT}/tr:w-{VARIANT}/{UID}';
-    cfg.previewUrlTemplate ??= cfg.imgUrlTemplate;
+    setImgUrls(cfg, '{PROJECT}/tr:w-{VARIANT}/{UID}', '{PROJECT}/{UID}');
   },
 
-  async upload(imgBytes, fileName, cfg) {
+  async upload({ bytes, fileName }, cfg, request) {
     let [privateKey] = cfg.apiKey.split(':');
     let authHeader = 'Basic ' + Buffer.from(privateKey + ':').toString('base64');
 
     let formData = new FormData();
-    formData.append('file', new File([new Uint8Array(imgBytes)], fileName));
+    formData.append('file', new File([bytes], fileName));
     formData.append('fileName', fileName);
 
     let response = await (await request(cfg.uploadUrlTemplate, {
@@ -49,7 +48,7 @@ export const imagekit = {
     };
   },
 
-  async fetchBlob(cdnId, cfg) {
+  async fetchBlob({ cdnId }, cfg, request) {
     let fetchUrl = fillTpl(cfg.fetchUrlTemplate, {
       UID: cdnId,
       PROJECT: cfg.projectId,
@@ -62,12 +61,12 @@ export const imagekit = {
     return response.arrayBuffer();
   },
 
-  async remove(cdnId, cfg) {
+  async remove({ cdnId, remoteId }, cfg, request) {
     let [privateKey] = cfg.apiKey.split(':');
     let authHeader = 'Basic ' + Buffer.from(privateKey + ':').toString('base64');
 
     let removeUrl = fillTpl(cfg.removeUrlTemplate, {
-      UID: cdnId,
+      UID: remoteId || cdnId,
     });
 
     await request(removeUrl, {

@@ -8,7 +8,7 @@ import { CIT_UI_TPL } from './tpl.js';
 
 import { getImgCode } from '../../../iso/getImgCode.js';
 import { CFG, configs } from '../../../node/CFG.js';
-import { fillTpl } from '../../../iso/fillTpl.js';
+import { getImgUrl } from '../../../iso/getImgUrl.js';
 import { WsClient } from '../../WsClient.js';
 import { sortBySubNumber } from '../../../iso/sortBySubNumber.js';
 import { getFilesAndFolders } from '../../getFilesAndFolders.js';
@@ -145,10 +145,7 @@ class CitUi extends Symbiote {
       let variant = e.target.getAttribute('variant');
       if (variant) {
         let activeCfg = configs[this.$['APP/collectionIndex']] || CFG;
-        window.open(fillTpl(activeCfg.imgUrlTemplate, {
-          UID: this.$.current.$.cdnId,
-          VARIANT: variant,
-        }), '_blank');
+        window.open(getImgUrl(activeCfg, this.$.current.$.cdnId, variant), '_blank');
       }
     },
 
@@ -285,8 +282,8 @@ class CitUi extends Symbiote {
     if (!image) {
       return;
     }
-    let { imgUrlTemplate, variants } = configs[this.$['APP/collectionIndex']] || CFG;
-    this.$.embedCode = getImgCode(image.cdnId, imgUrlTemplate, variants, image.alt);
+    let { imgUrlTemplate, variants, originalUrlTemplate } = configs[this.$['APP/collectionIndex']] || CFG;
+    this.$.embedCode = getImgCode(image.cdnId, imgUrlTemplate, variants, image.alt, originalUrlTemplate);
   }
 
   renderCallback() {

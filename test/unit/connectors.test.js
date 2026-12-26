@@ -8,33 +8,39 @@ import { imagekit } from '../../src/node/connectors/imagekit.js';
 import { bunny } from '../../src/node/connectors/bunny.js';
 
 describe('resolveConnector', () => {
-  it('returns null when cdn is not set', () => {
-    let result = resolveConnector({});
-    assert.equal(result, null);
+  it('returns the connector for custom URLs when cdn is not set', async () => {
+    let result = await resolveConnector({});
+    assert.equal(result.name, 'Custom URLs');
   });
 
-  it('returns cloudflare connector', () => {
-    let result = resolveConnector({ cdn: 'cloudflare' });
+  it('returns cloudflare connector', async () => {
+    let result = await resolveConnector({ cdn: 'cloudflare' });
     assert.equal(result.name, 'Cloudflare Images');
   });
 
-  it('returns cloudinary connector', () => {
-    let result = resolveConnector({ cdn: 'cloudinary' });
+  it('returns cloudinary connector', async () => {
+    let result = await resolveConnector({ cdn: 'cloudinary' });
     assert.equal(result.name, 'Cloudinary');
   });
 
-  it('returns imagekit connector', () => {
-    let result = resolveConnector({ cdn: 'imagekit' });
+  it('returns imagekit connector', async () => {
+    let result = await resolveConnector({ cdn: 'imagekit' });
     assert.equal(result.name, 'ImageKit');
   });
 
-  it('returns bunny connector', () => {
-    let result = resolveConnector({ cdn: 'bunny' });
+  it('returns bunny connector', async () => {
+    let result = await resolveConnector({ cdn: 'bunny' });
     assert.equal(result.name, 'Bunny.net');
   });
 
-  it('throws on unknown cdn', () => {
-    assert.throws(() => resolveConnector({ cdn: /** @type {*} */ ('unknown') }), /Unknown CDN connector/);
+  it('throws on unknown cdn', async () => {
+    await assert.rejects(resolveConnector({ cdn: 'unknown' }), /Unknown CDN connector/);
+    await assert.rejects(resolveConnector({ cdn: 'constructor' }), /Unknown CDN connector/);
+  });
+
+  it('throws on a missing or incomplete connector module', async () => {
+    await assert.rejects(resolveConnector({ cdn: './no-such-file.js' }), /connector file not found/);
+    await assert.rejects(resolveConnector({ cdn: './src/iso/fillTpl.js' }), /no required methods: upload, fetchBlob, remove/);
   });
 });
 

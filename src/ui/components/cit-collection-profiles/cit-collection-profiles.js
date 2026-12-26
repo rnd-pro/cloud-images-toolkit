@@ -1,7 +1,7 @@
 import Symbiote from '@symbiotejs/symbiote';
 import { styles } from './css.js';
 import { template } from './tpl.js';
-import { configs } from '../../../node/CFG.js';
+import { configs, profiles } from '../../../node/CFG.js';
 import { WsClient } from '../../WsClient.js';
 
 export class CitCollectionProfiles extends Symbiote {
@@ -11,7 +11,7 @@ export class CitCollectionProfiles extends Symbiote {
       return {
         name: cfg.name || `Collection ${i}`,
         idx: i,
-        cfg,
+        cfg: profiles[i],
         modified: false,
         current: i === this.$['APP/collectionIndex'],
       }
@@ -38,7 +38,6 @@ export class CitCollectionProfiles extends Symbiote {
             config: newCfg
           }
         });
-        itemComponent.$.modified = false;
       }
     },
 

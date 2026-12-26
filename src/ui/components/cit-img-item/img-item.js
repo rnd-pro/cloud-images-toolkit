@@ -1,6 +1,6 @@
 import Symbiote, { html, css } from '@symbiotejs/symbiote';
 import { CFG, configs } from '../../../node/CFG.js';
-import { fillTpl } from '../../../iso/fillTpl.js';
+import { getImgUrl } from '../../../iso/getImgUrl.js';
 import { getVariantsNum } from '../../../iso/getVariantsNum.js';
 
 export default class ImgItem extends Symbiote {
@@ -17,11 +17,13 @@ export default class ImgItem extends Symbiote {
    */
   #getImgUrl(isPreview = false) {
     let activeCfg = configs[this.$['APP/collectionIndex']] || CFG;
-    let variants = getVariantsNum(activeCfg.variants);
-    return fillTpl(activeCfg.previewUrlTemplate || activeCfg.imgUrlTemplate, {
-      UID: this.$.cdnId,
-      VARIANT: isPreview ? variants[0] : variants[variants.length - 1],
-    });
+    let sizes = getVariantsNum(activeCfg.variants);
+    // Some collections have only names, such as `public`
+    let variants = sizes.length ? sizes : activeCfg.variants;
+    return getImgUrl({
+      imgUrlTemplate: activeCfg.previewUrlTemplate,
+      originalUrlTemplate: activeCfg.originalUrlTemplate,
+    }, this.$.cdnId, variants.at(isPreview ? 0 : -1));
   }
 
   renderCallback() {
