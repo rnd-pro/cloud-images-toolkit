@@ -2,7 +2,7 @@ import Symbiote, { html, css } from '@symbiotejs/symbiote';
 
 export class FolderTree extends Symbiote {
 
-  #openedPaths = new Set(['']);
+  #openedPaths = new Set();
 
   init$ = {
     rows: [],
@@ -27,7 +27,7 @@ export class FolderTree extends Symbiote {
    * @param {number} [level]
    */
   #getRows(folder, level = 0) {
-    let isOpened = this.#openedPaths.has(folder.path);
+    let isOpened = !level || this.#openedPaths.has(folder.path);
     let row = {
       path: folder.path,
       name: folder.name,
@@ -36,7 +36,7 @@ export class FolderTree extends Symbiote {
       toggleIcon: folder.folders.length ? (isOpened ? 'keyboard_arrow_down' : 'chevron_right') : '',
       folderIcon: isOpened && folder.folders.length ? 'folder_open' : 'folder',
       indent: `${4 + Math.max(level - 1, 0) * 14}px`,
-      isCurrent: folder.path === this.$['^filterSubstr'],
+      isCurrent: folder.path === this.$['^folder'],
     };
     return [
       row,
@@ -68,9 +68,9 @@ export class FolderTree extends Symbiote {
       this.#updateVisibility();
     });
 
-    this.sub('^filterSubstr', (/** @type {string} */ filter) => {
+    this.sub('^folder', (/** @type {string} */ folder) => {
       let path = '';
-      for (let name of filter.split('/').slice(0, -1)) {
+      for (let name of folder.split('/').slice(0, -1)) {
         path += `${name}/`;
         this.#openedPaths.add(path);
       }

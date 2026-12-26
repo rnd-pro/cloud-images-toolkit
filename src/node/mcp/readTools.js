@@ -109,9 +109,8 @@ export const READ_TOOLS = {
     run: async ({ collection, folder }) => {
       let { cfg } = getCollection(collection);
       let images = FolderSync.getImages(collection);
-      let srcFolder = getSrcFolder(cfg);
       let folderPath = getFolderPath(cfg, folder);
-      let { files, folders } = getFilesAndFolders(images, srcFolder, folderPath.slice(srcFolder.length), '', true);
+      let { files, folders } = getFilesAndFolders(Object.keys(images), folderPath);
       /** @type {Record<string, number>} */
       let tags = {};
       let folderImages = findImages(images, {
@@ -124,9 +123,9 @@ export const READ_TOOLS = {
         folder: folderPath,
         images: folderImages.length,
         withoutDescription: countWithoutDescription(folderImages),
-        imagesWithoutSubfolder: Object.keys(files).length,
-        subfolders: Object.values(folders).map(({ path, content }) => ({
-          folder: `${srcFolder}${path}/`,
+        imagesWithoutSubfolder: files.length,
+        subfolders: folders.map(({ path, content }) => ({
+          folder: path,
           images: content.length,
           withoutDescription: countWithoutDescription(content.map((imgPath) => images[imgPath])),
         })),
@@ -163,11 +162,13 @@ export const READ_TOOLS = {
         minimum: 0,
       },
     }),
-    run: async ({ collection, folder, limit = DEFAULT_PAGE_SIZE, offset = 0, ...filter }) => {
+    run: async ({ collection, folder, limit = DEFAULT_PAGE_SIZE, offset = 0, tag, ...filter }) => {
       let { cfg } = getCollection(collection);
       let images = FolderSync.getImages(collection);
       let imgPaths = findImages(images, {
         ...filter,
+        tags: tag ? [tag] : [],
+        srcFolder: getSrcFolder(cfg),
         folder: getFolderPath(cfg, folder),
       });
       let end = offset + limit;

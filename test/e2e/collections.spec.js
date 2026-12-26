@@ -4,13 +4,19 @@ test.describe('Second collection', () => {
   /** @type {string[]} */
   let pageErrors;
 
+  /** @param {import('@playwright/test').Page} page */
+  let getImages = (page) => page.locator('cit-tile [tile]:not([folder])');
+
+  /** @param {import('@playwright/test').Page} page */
+  let getFolders = (page) => page.locator('cit-tile [folder]');
+
   test.beforeEach(async ({ page }) => {
     pageErrors = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
     await page.goto('/');
     await page.locator('cit-left-panel img').click();
     await page.locator('cit-collection-item').nth(1).getByTitle('Activate Profile').click();
-    await expect(page.locator('cit-img-item')).toHaveCount(1);
+    await expect(getImages(page)).toHaveCount(1);
   });
 
   test.afterEach(() => {
@@ -18,8 +24,8 @@ test.describe('Second collection', () => {
   });
 
   test('uses its own URLs and variants', async ({ page }) => {
-    await expect(page.locator('cit-img-item img')).toHaveAttribute('src', 'https://filled.example.com/cdn-root.png/200');
-    await page.locator('cit-img-item').click();
+    await expect(getImages(page).locator('img')).toHaveAttribute('src', 'https://filled.example.com/cdn-root.png/200');
+    await getImages(page).click();
     await expect(page.locator('cit-images-toolbar button[variant]')).toHaveText(['200', '400', 'max']);
     let embedCode = page.locator('cit-images-toolbar pre code');
     await expect(embedCode).toContainText('https://filled.example.com/cdn-root.png/400 400w');
@@ -27,7 +33,7 @@ test.describe('Second collection', () => {
   });
 
   test('shows image and selection info', async ({ page }) => {
-    await page.locator('cit-img-item').click();
+    await getImages(page).click();
     await expect(page.locator('[status]')).toContainText('5 images');
     await expect(page.locator('[status]')).toContainText('1 selected');
     let info = page.locator('cit-images-toolbar info-row');
@@ -45,7 +51,7 @@ test.describe('Second collection', () => {
   });
 
   test('saves meta data for images of a selected folder', async ({ page }) => {
-    await page.locator('cit-folder-item').filter({
+    await getFolders(page).filter({
       hasText: 'shoe',
     }).click();
     await page.getByPlaceholder('Description (alt)').fill('A shoe');
@@ -59,18 +65,32 @@ test.describe('Second collection', () => {
   });
 
   test('opens a folder without files of similar folders', async ({ page }) => {
-    await page.locator('cit-folder-item').filter({
+    await getFolders(page).filter({
       has: page.getByText('1', {
         exact: true,
-      }).and(page.locator('[name]')),
+      }).and(page.locator('[name] span')),
     }).dblclick();
-    await expect(page.locator('cit-img-item')).toHaveText(['a.png']);
-    await page.locator('cit-back-btn').click();
-    await expect(page.locator('cit-folder-item')).toHaveCount(3);
+    await expect(getImages(page)).toHaveText(['a.png']);
+    await page.keyboard.press('Backspace');
+    await expect(getFolders(page)).toHaveCount(3);
+  });
+
+  test('keeps the selection when a menu is closed with Escape', async ({ page }) => {
+    await getImages(page).click();
+    await page.getByTitle('Sort').click();
+    let menuItem = page.locator('cit-menu-item').filter({
+      hasText: 'Upload date',
+    });
+    await expect(menuItem).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menuItem).toBeHidden();
+    await expect(page.locator('[status]')).toContainText('1 selected');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[status]')).not.toContainText('1 selected');
   });
 
   test('creates IMS widgets from its own images in its own folder', async ({ page }) => {
-    await page.locator('cit-img-item').click();
+    await getImages(page).click();
     await page.locator('cit-images-toolbar button[type="gallery"]').click();
     let composer = page.locator('cit-ims-composer');
     await expect(composer.locator('[ui-ctx="json"] code')).toContainText('cdn-root.png');

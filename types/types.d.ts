@@ -43,11 +43,13 @@ declare type CollectionSyncResult = SyncResult & {
 
 /** All conditions have to match, an empty one is not used */
 declare type ImageFilter = {
+  /** Image folder of the collection, the words are not searched in it */
+  srcFolder?: string,
   /** Beginning of the path */
   folder?: string,
   /** Words from the path, description or tags */
   query?: string,
-  tag?: string,
+  tags?: string[],
   withoutDescription?: boolean,
 };
 

@@ -15,11 +15,8 @@ a {
 }
 
 cit-ui {
-  -ms-overflow-style: none;
-  scrollbar-width: none; 
-
-  ::-webkit-scrollbar {
-    display: none;
+  * {
+    scrollbar-width: none;
   }
 
   display: grid;
@@ -33,17 +30,18 @@ cit-ui {
   font-size: var(--text-mid);
   height: calc(100vh - 16px);
 
-  --img-item-bg: #212121;
-  &.inverted {
-    --img-item-bg: #eee;
+  --ground: var(--ground-dark);
 
-    button {
-      &[round] {
-        &[invert-bg] {
-          transform: rotate(180deg);
-        }
-      }
-    }
+  &[ground='grey'] {
+    --ground: var(--ground-grey);
+  }
+
+  &[ground='checker'] {
+    --ground: var(--ground-checker);
+  }
+
+  &[ground='light'] {
+    --ground: var(--ground-light);
   }
 
   [panel] {
@@ -104,10 +102,19 @@ cit-ui {
       min-height: 0;
     }
 
+    [content] {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
     [scroller] {
       flex: 1;
-      min-width: 0;
+      min-height: 0;
       overflow: auto;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, .25) transparent;
     }
 
     [empty-state] {
@@ -178,6 +185,26 @@ cit-ui {
     padding: 0 var(--gap-min);
     font-size: var(--text-min);
     color: var(--color-text);
+
+    [selected-size] {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+
+      &[hidden] {
+        display: none;
+      }
+
+      button {
+        width: 16px;
+        height: 16px;
+        background: none;
+
+        span {
+          font-size: 14px;
+        }
+      }
+    }
 
     [footer] {
       margin-left: auto;

@@ -18,12 +18,12 @@ export default class ImsItem extends Symbiote {
       } else {
         selectionSet.add(this.$._KEY_);
       }
-      this.$['^current'] = this;
+      this.$['^currentId'] = this.$._KEY_;
       this.$['^selection'] = Array.from(selectionSet);
     }
 
     this.ondblclick = () => {
-      this.$['^current'] = this;
+      this.$['^currentId'] = this.$._KEY_;
       this.$['^onImsEdit']();
     }
 
@@ -31,12 +31,8 @@ export default class ImsItem extends Symbiote {
       this.classList.toggle('selected', val.includes(this.$._KEY_));
     });
 
-    this.sub('^current', (val) => {
-      if (val === this) {
-        this.setAttribute('current', '');
-      } else {
-        this.removeAttribute('current');
-      }
+    this.sub('^currentId', (val) => {
+      this.toggleAttribute('current', val === this.$._KEY_);
     });
 
     this.sub('imsData', (val) => {
@@ -102,7 +98,7 @@ ImsItem.rootStyles = css`
     .preview-container {
       height: 120px;
       width: 120px;
-      background-color: var(--img-item-bg);
+      background: var(--ground);
       border-radius: 2px;
       display: flex;
       align-items: center;

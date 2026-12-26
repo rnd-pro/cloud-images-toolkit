@@ -39,7 +39,7 @@ test.describe('Dashboard UX Improvements Phase 4', () => {
     // But since `store/` is the base dir, and we only create `store` and its `cit-config.json` is at parent level...
     // Let's actually check if empty-state is hidden because there's generally a folder or item
     const isVisible = await emptyState.isVisible();
-    const hasItems = await page.locator('cit-ui >> css=[itemize-container] > *').count() > 0;
+    const hasItems = await page.locator('cit-tile').count() > 0;
     
     if (hasItems) {
       expect(isVisible).toBe(false);

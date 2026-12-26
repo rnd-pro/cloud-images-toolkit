@@ -1,56 +1,42 @@
+import { compareBySubNumber } from '../iso/sortBySubNumber.js';
+
 /**
- * 
- * @param {Object<string, CloudImageDescriptor>} data 
- * @param {string} srcFolder 
- * @param {string} filter 
- * @param {string} tagsFilter
- * @param {boolean} [isFolderPath] - the filter is a path of the opened folder, not a pattern
- * @returns 
+ * @param {string[]} imgPaths
+ * @param {string} [folder] - beginning of the paths, with a slash at the end
+ * @returns {{ files: string[], folders: { name: string, path: string, content: string[] }[] }}
  */
-export function getFilesAndFolders(data, srcFolder = '', filter = '', tagsFilter = '', isFolderPath = false) {
-  /** @type {Object<string, CloudImageDescriptor>} */
-  let files = {};
-  /** @type {Object<string, {size: number, path: string, content: string[]}>} */
-  let folders = {};
+export function getFilesAndFolders(imgPaths, folder = '') {
+  /** @type {string[]} */
+  let files = [];
+  /** @type {Map<string, string[]>} */
+  let folders = new Map();
 
-  for (let key in data) {
-    let fileKey = key.replace(srcFolder, '');
-    let tags = data[key].tags || [];
-    let hasTag = !tagsFilter || tags.some(t => t.toLowerCase().includes(tagsFilter.toLowerCase().trim()));
-    
-    let isMatched = isFolderPath ? fileKey.startsWith(filter) : fileKey.includes(filter);
-
-    if (isMatched && hasTag) {
-      let matchEnd = fileKey.indexOf(filter) + filter.length;
-      if (filter && !filter.endsWith('/')) {
-        // The pattern can match a part of a folder name, the rest of the name is not a subfolder
-        let segmentEnd = fileKey.indexOf('/', matchEnd);
-        matchEnd = segmentEnd === -1 ? fileKey.lastIndexOf('/') + 1 : segmentEnd;
-      }
-      let itemPath = fileKey.slice(matchEnd);
-      if (itemPath.startsWith('/')) {
-        itemPath = itemPath.slice(1);
-      }
-      let folder = itemPath.includes('/') ? itemPath.split('/')[0] : null;
-      if (folder) { 
-        if (!folders[folder]) {  
-          folders[folder] = {
-            size: 1,
-            path: fileKey.slice(0, fileKey.length - itemPath.length) + folder,
-            content: [key],
-          };
-        } else {
-          folders[folder].size++;
-          folders[folder].content.push(key);
-        }
-      } else {
-        files[key] = data[key];
-      } 
+  for (let imgPath of imgPaths) {
+    if (!imgPath.startsWith(folder)) {
+      continue;
     }
-  } 
+    let nameEnd = imgPath.indexOf('/', folder.length);
+    if (nameEnd === -1) {
+      files.push(imgPath);
+      continue;
+    }
+    let name = imgPath.slice(folder.length, nameEnd);
+    let content = folders.get(name);
+    if (content) {
+      content.push(imgPath);
+    } else {
+      folders.set(name, [imgPath]);
+    }
+  }
 
   return {
     files,
-    folders,
+    folders: [...folders].map(([name, content]) => ({
+      name,
+      path: `${folder}${name}/`,
+      content,
+    })).sort((a, b) => compareBySubNumber(a.name, b.name)),
   };
 }
+
+export default getFilesAndFolders;

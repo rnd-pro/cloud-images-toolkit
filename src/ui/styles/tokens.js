@@ -12,6 +12,7 @@ export const TOKENS_CSS = css`
   --color-value: rgba(0, 200, 255, .8);
   --color-current: rgb(0, 255, 0);
   --color-warning: rgb(255, 108, 32);
+  --color-folder: rgb(190, 166, 0);
 
   --bg-view: rgb(77, 77, 77);
   --bg-panel: rgba(255, 255, 255, .1);
@@ -19,9 +20,15 @@ export const TOKENS_CSS = css`
   --bg-shade: rgba(0, 0, 0, .2);
   --bg-well: rgba(0, 0, 0, .4);
 
+  --ground-dark: var(--color-1);
+  --ground-grey: var(--bg-view);
+  --ground-checker: repeating-conic-gradient(rgb(58, 58, 58) 0 25%, rgb(68, 68, 68) 0 50%) 0 0 / 16px 16px;
+  --ground-light: var(--color-2);
+
   --edge-light: 1px solid rgba(255, 255, 255, .1);
   --edge-dark: 2px solid rgba(0, 0, 0, .6);
   --shadow-view: inset 0 0 16px 0 rgba(0, 0, 0, .6);
+  --shadow-selected: 0 0 0 2px rgba(0, 200, 255, .6);
   --shadow-popup: 0 4px 16px rgba(0, 0, 0, .5);
 
   --gap-min: 2px;
@@ -36,6 +43,7 @@ export const TOKENS_CSS = css`
   --text-mid: 13px;
 
   --ui-size: 32px;
+  --ui-size-min: 26px;
   --row-size: 24px;
   --icon-size: 24px;
   --icon-size-min: 18px;

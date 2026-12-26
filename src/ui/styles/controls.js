@@ -147,6 +147,48 @@ cit-ui {
     }
   }
 
+  input[type='range'] {
+    appearance: none;
+    height: var(--icon-size-min);
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+
+    &::-webkit-slider-runnable-track {
+      height: 2px;
+      border-radius: 2px;
+      background-color: rgba(0, 0, 0, .5);
+    }
+
+    &::-webkit-slider-thumb {
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      margin-top: -5px;
+      border-radius: 50%;
+      background-color: rgb(204, 204, 204);
+    }
+
+    &::-moz-range-track {
+      height: 2px;
+      border-radius: 2px;
+      background-color: rgba(0, 0, 0, .5);
+    }
+
+    &::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border: none;
+      border-radius: 50%;
+      background-color: rgb(204, 204, 204);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-value);
+    }
+  }
+
   select {
     height: var(--ui-size);
     border: none;

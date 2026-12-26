@@ -2,45 +2,11 @@ import { html } from '@symbiotejs/symbiote';
 import { icon } from '../../icon.js';
 
 export default html`
-<div toolbar caption="Filtering & Selection">
-  <input 
-    type="text"
-    placeholder="Filter by path pattern"
-    ${{oninput: '^onFilter', value: '^filterSubstr'}}>
-  <input 
-    type="text"
-    placeholder="Filter by tag"
-    ${{oninput: '^onTagFilter', value: '^tagFilterSubstr'}}>
-  <div controls>
-    <button
-      ${{onclick: '^selectAll'}}>
-      ${icon('library_add_check')}
-      Select all
-    </button>
-    <button
-      ${{onclick: '^deselectAll', disabled: '!hasSelection'}}>
-      ${icon('remove_selection')}
-      Deselect all
-    </button>
-    <button
-      ${{onclick: '^copySelectionJson', disabled: '!hasSelection'}}>
-      ${icon('copy_all')}
-      Copy selection JSON
-    </button>
-  </div>
-</div>
-
-<div toolbar caption="Sorting" ${{'@disabled': '!hasSelection'}}>
-  <div controls>
-    <button ${{onclick: '^sortSelectionByNumber'}}>${icon('swap_vert')}Sort logically (numbers)</button>
-    <button ${{onclick: '^sortSelectionByAlpha'}}>${icon('sort_by_alpha')}Sort alphabetically</button>
-  </div>
-</div>
-
-<div toolbar caption="Remove & Download" ${{'@disabled': '!hasSelection'}}>
+<div toolbar caption="Files" ${{'@disabled': '!hasSelection'}}>
   <div controls>
     <button ${{onclick: '^onRemove'}}>${icon('delete_sweep')}Delete selected</button>
     <button ${{onclick: '^onFetch'}}>${icon('download')}Download remotes</button>
+    <button ${{onclick: '^copySelectionJson'}}>${icon('copy_all')}Copy selection JSON</button>
   </div>
 </div>
 

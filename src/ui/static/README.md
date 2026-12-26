@@ -10,4 +10,4 @@ https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FIL
 
 The response is CSS. The font file is at the address in its `src`. Open the address in a current browser, because old browsers get another format.
 
-Names: `icon('...')` calls in `src/ui`, the icon list in `cit-ims-item`, the connection status icons in `cit-app-shell`, and the icons that change with the state in `cit-folder-tree` and `cit-left-panel`.
+Names: `icon('...')` calls in `src/ui`, the icon list in `cit-ims-item`, the icons that change with the state in `cit-folder-tree` and `cit-left-panel`, the icons and marks of `cit-menu` in `cit-images-bar` and `cit-collection-menu`, and `content` in the CSS of `cit-images-bar` and `cit-tile`.

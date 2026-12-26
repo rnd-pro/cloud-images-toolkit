@@ -1,10 +1,29 @@
 import Symbiote, { html, css } from '@symbiotejs/symbiote';
+import { WsClient } from '../../WsClient.js';
 import { icon } from '../../icon.js';
+
+const WS_STATUSES = {
+  connecting: {
+    icon: 'sync',
+    color: 'var(--color-4)',
+  },
+  connected: {
+    icon: 'wifi',
+    color: 'var(--color-current)',
+  },
+  disconnected: {
+    icon: 'wifi_off',
+    color: '#f00',
+  },
+};
 
 export class CitLeftPanel extends Symbiote {
   curr = null;
   treeIcon = '';
   hasFolders = false;
+  wsStatus = 'connecting';
+  wsStatusIcon = WS_STATUSES.connecting.icon;
+  wsStatusColor = WS_STATUSES.connecting.color;
 
   selectProfilePopup() {
     this.$['APP/collectionProfilesActive'] = true;
@@ -19,6 +38,12 @@ export class CitLeftPanel extends Symbiote {
     });
     this.sub('^isTreeFolded', (val) => {
       this.$.treeIcon = val ? 'left_panel_open' : 'left_panel_close';
+    });
+    WsClient.onStatus((status) => {
+      let { icon, color } = WS_STATUSES[status];
+      this.$.wsStatus = status;
+      this.$.wsStatusIcon = icon;
+      this.$.wsStatusColor = color;
     });
   }
 }
@@ -55,6 +80,11 @@ CitLeftPanel.template = html`
       <span class="material-symbols-outlined">{{treeIcon}}</span>
     </button>
   </div>
+  <div ui-ctx="ims">
+    <button round
+      ${{onclick: '^onInvertBg'}}
+      title="Invert Tile Background">${icon('contrast')}</button>
+  </div>
   <div ui-ctx="images ims">
     <button round
       ${{onclick: '^scrollTop'}}
@@ -65,9 +95,6 @@ CitLeftPanel.template = html`
     <button round
       ${{onclick: '^scrollBottom'}}
       title="Scroll to Bottom">${icon('arrow_downward')}</button>
-    <button round invert-bg
-      ${{onclick: '^onInvertBg'}}
-      title="Invert Tile Background">${icon('contrast')}</button>
     <button round warning
       ${{'@disabled': '!curr', onclick: '^clearCurrent'}}
       title="Clear Current Item">${icon('variable_remove')}</button>
@@ -78,8 +105,8 @@ CitLeftPanel.template = html`
 </cit-ui-ctx>
 <div style="flex-grow: 1;"></div>
 <button round disabled 
-  ${{'style.color': '^wsStatusColor', '@title': '^wsStatus'}}>
-  <span class="material-symbols-outlined">{{^wsStatusIcon}}</span>
+  ${{'style.color': 'wsStatusColor', '@title': 'wsStatus'}}>
+  <span class="material-symbols-outlined">{{wsStatusIcon}}</span>
 </button>
 `;
 

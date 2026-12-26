@@ -1,0 +1,33 @@
+const STORAGE_KEY = 'cit-view';
+
+const DEFAULTS = {
+  /** @type {import('./getGridItems.js').SortType} */
+  sortBy: 'name',
+  isSortReversed: false,
+  tileSize: 140,
+  /** Background of the previews: dark, grey, checker or light */
+  ground: 'dark',
+  isTreeFolded: false,
+};
+
+export const VIEW_SETTINGS = Object.keys(DEFAULTS);
+
+/** @returns {typeof DEFAULTS} */
+export function readViewSettings() {
+  let saved = {};
+  try {
+    saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY)) || {};
+  } catch {
+    // Damaged settings are replaced at the next change
+  }
+  return {
+    ...DEFAULTS,
+    ...saved,
+  };
+}
+
+/** @param {Record<string, unknown>} state */
+export function saveViewSettings(state) {
+  let settings = Object.fromEntries(VIEW_SETTINGS.map((name) => [name, state[name]]));
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+}

@@ -13,20 +13,20 @@ function normalize(text) {
  * @param {ImageFilter} [filter]
  * @returns {string[]} paths of the images that match all conditions
  */
-export function findImages(images, { folder = '', query = '', tag = '', withoutDescription = false } = {}) {
+export function findImages(images, { srcFolder = '', folder = '', query = '', tags = [], withoutDescription = false } = {}) {
   let words = normalize(query).split(/\s+/).filter(Boolean);
-  let tagName = normalize(tag).trim();
+  let tagNames = tags.map((tag) => normalize(tag).trim()).filter(Boolean);
   return sortBySubNumber(Object.keys(images).filter((imgPath) => {
-    let { alt, tags } = images[imgPath];
-    let imageTags = (tags || []).map(normalize);
+    let { alt } = images[imgPath];
+    let imageTags = (images[imgPath].tags || []).map(normalize);
     let text = [
-      normalize(imgPath),
+      normalize(imgPath.replace(srcFolder, '')),
       normalize(alt || ''),
       ...imageTags,
     ].join('\n');
     return imgPath.startsWith(folder)
       && words.every((word) => text.includes(word))
-      && (!tagName || imageTags.includes(tagName))
+      && tagNames.every((tag) => imageTags.includes(tag))
       && (!withoutDescription || !alt);
   }));
 }

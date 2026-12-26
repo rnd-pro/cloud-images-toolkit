@@ -11,7 +11,7 @@ class ImgInfo extends Symbiote {
   initCallback() {
     this.sub('current', (val) => {
       if (!val) return;
-      this.set$(val.localCtx.store, true);
+      this.set$(val, true);
     });
   }
 
