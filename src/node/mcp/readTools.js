@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { countTags } from '../../iso/countTags.js';
 import { findImages } from '../../iso/findImages.js';
 import { getImgCode } from '../../iso/getImgCode.js';
 import { getSrcFolder } from '../../iso/getSrcFolder.js';
@@ -111,14 +112,9 @@ export const READ_TOOLS = {
       let images = FolderSync.getImages(collection);
       let folderPath = getFolderPath(cfg, folder);
       let { files, folders } = getFilesAndFolders(Object.keys(images), folderPath);
-      /** @type {Record<string, number>} */
-      let tags = {};
       let folderImages = findImages(images, {
         folder: folderPath,
       }).map((imgPath) => images[imgPath]);
-      folderImages.flatMap((image) => image.tags || []).forEach((tag) => {
-        tags[tag] = (tags[tag] || 0) + 1;
-      });
       return {
         folder: folderPath,
         images: folderImages.length,
@@ -129,7 +125,7 @@ export const READ_TOOLS = {
           images: content.length,
           withoutDescription: countWithoutDescription(content.map((imgPath) => images[imgPath])),
         })),
-        tags,
+        tags: Object.fromEntries(countTags(folderImages)),
       };
     },
   },

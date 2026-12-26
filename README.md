@@ -304,7 +304,7 @@ CIT watches the image folder while it is running and checks it at each start. Fi
 - A new image is uploaded. If the CDN already has the same content, this copy is used and nothing is uploaded.
 - A changed image is uploaded as a new version, and its entry switches to the new CDN ID. The old copy stays on the CDN, because published pages can still use its URL. Rebuild the pages to show the new version.
 - A file that was moved or renamed while CIT is running keeps its CDN image, description and tags. If it was moved while CIT was not running, the new path uses the same CDN image, and the old path stays in the collection until you delete it.
-- An image without a local file stays in the collection. Use "Download remotes" in the dashboard to get the file.
+- An image without a local file stays in the collection. Use "Download" in the dashboard to get the file.
 - Deleting an image in the dashboard deletes all its versions. A CDN copy that another image uses stays.
 
 ### Sync data file
@@ -314,7 +314,7 @@ The file from `syncDataPath` belongs to git: it lets the whole team use the same
 - `sha256` - hash of the uploaded file.
 - `oldVersions` - previous CDN copies of a changed image.
 
-If somebody else uploaded a new version of an image and you still have the old file, CIT does not replace the new version. It names such images in the server log. Select them in the dashboard and press "Download remotes" to update the files.
+If somebody else uploaded a new version of an image and you still have the old file, CIT does not replace the new version. It names such images in the server log. Select them in the dashboard and press "Download" to update the files.
 
 ### Update from CIT 1.x
 

@@ -1,8 +1,6 @@
 import Symbiote, { html, css } from '@symbiotejs/symbiote';
 import { itemizeProcessor } from '@symbiotejs/symbiote/core/itemizeProcessor.js';
 import { itemizeProcessor as keyedItemizeProcessor } from '@symbiotejs/symbiote/core/itemizeProcessor-keyed.js';
-import { CFG, configs } from '../../../node/CFG.js';
-import { getPreviewUrl } from '../../../iso/getImgUrl.js';
 import { getNextSelection } from '../../getNextSelection.js';
 import '../cit-tile/cit-tile.js';
 
@@ -25,10 +23,6 @@ export class ImageGrid extends Symbiote {
 
   init$ = {
     tiles: [],
-
-    getPreview: (/** @type {string} */ imgPath) => {
-      return this.#getUrl(imgPath, this.$['^tileSize'] * window.devicePixelRatio);
-    },
   };
 
   constructor() {
@@ -44,14 +38,6 @@ export class ImageGrid extends Symbiote {
 
   get #scroller() {
     return this.closest('[scroller]');
-  }
-
-  /**
-   * @param {string} imgPath
-   * @param {number} minSize
-   */
-  #getUrl(imgPath, minSize) {
-    return getPreviewUrl(configs[this.$['APP/collectionIndex']] || CFG, this.$['^images'][imgPath].cdnId, minSize);
   }
 
   #getFirstRow() {
@@ -73,10 +59,9 @@ export class ImageGrid extends Symbiote {
     let selected = new Set(this.$['^selection']);
     this.$.tiles = this.#items.slice(this.#firstRow * this.#columns, lastRow * this.#columns).map((item) => ({
       ...item,
-      src: this.$.getPreview(item.content[0]),
+      size: tileSize,
       count: item.isFolder ? item.content.length : '',
       isSelected: item.content.every((imgPath) => selected.has(imgPath)),
-      isCurrent: item.id === this.$['^currentId'],
     }));
   };
 
@@ -86,8 +71,9 @@ export class ImageGrid extends Symbiote {
     return this.#items.findIndex((item) => item.id === id);
   }
 
-  scrollToCurrent() {
-    let index = this.#items.findIndex(({ id }) => id === this.$['^currentId']);
+  scrollToSelection() {
+    let selected = new Set(this.$['^selection']);
+    let index = this.#items.findIndex(({ content }) => content.some((imgPath) => selected.has(imgPath)));
     if (index !== -1) {
       this.#scroller.scrollTo({
         top: Math.floor(index / this.#columns) * this.#rowSize - (this.#scroller.clientHeight - this.#rowSize) / 2,
@@ -101,10 +87,9 @@ export class ImageGrid extends Symbiote {
       let index = this.#getItemIndex(e);
       if (index === -1) {
         this.$['^selection'] = [];
-        this.$['^currentId'] = '';
         return;
       }
-      let { id, isFolder } = this.#items[index];
+      let { id } = this.#items[index];
       let anchorIndex = this.#items.findIndex((item) => item.id === this.#anchorId);
       this.$['^selection'] = getNextSelection({
         items: this.#items,
@@ -116,7 +101,6 @@ export class ImageGrid extends Symbiote {
       if (!e.shiftKey || anchorIndex === -1) {
         this.#anchorId = id;
       }
-      this.$['^currentId'] = isFolder ? '' : id;
     };
 
     this.ondblclick = (e) => {
@@ -124,11 +108,11 @@ export class ImageGrid extends Symbiote {
       if (item?.isFolder) {
         this.$['^onFolderOpen'](item.id);
       } else if (item) {
-        window.open(this.#getUrl(item.id, Infinity), '_blank');
+        this.$['^onImageOpen'](item.id);
       }
     };
 
-    ['^gridItems', '^selection', '^currentId', '^tileSize'].forEach((name) => {
+    ['^gridItems', '^selection', '^tileSize'].forEach((name) => {
       this.sub(name, this.#updateTiles, false);
     });
 

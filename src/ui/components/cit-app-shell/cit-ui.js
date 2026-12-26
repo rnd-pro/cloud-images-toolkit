@@ -8,9 +8,8 @@ import { CONTROLS_CSS } from '../../styles/controls.js';
 import { CIT_UI_CSS } from './css.js';
 import { CIT_UI_TPL } from './tpl.js';
 
-import { getImgCode } from '../../../iso/getImgCode.js';
 import { CFG, configs } from '../../../node/CFG.js';
-import { getImgUrl } from '../../../iso/getImgUrl.js';
+import { getPreviewUrl } from '../../../iso/getImgUrl.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { WsClient } from '../../WsClient.js';
 import { sortBySubNumber } from '../../../iso/sortBySubNumber.js';
@@ -62,10 +61,7 @@ class CitUi extends Symbiote {
     itemsInfo: '',
     currentId: '',
     current: null,
-    embedCode: '...',
     message: '',
-    altDescription: '',
-    tagsString: '',
     imsComposerActive: false,
     currentImsType: '',
     folderTree: null,
@@ -92,15 +88,23 @@ class CitUi extends Symbiote {
       this.$.message = `Selection of ${this.$.selection.length} image${s(this.$.selection)} is copied to clipboard in JSON format`;
     },
 
+    getPreview: (/** @type {string} */ imgPath, /** @type {number} */ size) => {
+      return this.#getPreviewUrl(imgPath, size * window.devicePixelRatio);
+    },
+
+    onImageOpen: (/** @type {string} */ imgPath) => {
+      window.open(this.#getPreviewUrl(imgPath, Infinity), '_blank');
+    },
+
+    scrollToSelection: () => {
+      this.ref.grid.scrollToSelection();
+    },
+
     scrollToCurrent: () => {
-      if (this.$['APP/uiCtx'] === 'images') {
-        this.ref.grid.scrollToCurrent();
-      } else {
-        this.querySelector('cit-ims-item[current]')?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'center',
-        });
-      }
+      this.querySelector('cit-ims-item[current]')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
     },
 
     scrollTop: () => {
@@ -117,13 +121,6 @@ class CitUi extends Symbiote {
 
     onInvertBg: () => {
       this.$.ground = this.$.ground === 'light' ? 'dark' : 'light';
-    },
-
-    onVariantClick: (e) => {
-      let variant = e.target.getAttribute('variant');
-      if (variant) {
-        window.open(getImgUrl(this.#cfg, this.$.current.cdnId, variant), '_blank');
-      }
     },
 
     loadImsData: () => {
@@ -175,51 +172,6 @@ class CitUi extends Symbiote {
 
     reloadData: () => {
       this.#loadData();
-    },
-
-    onAltInput: (e) => {
-      this.$.altDescription = e.target.value;
-    },
-
-    onTagsInput: (e) => {
-      this.$.tagsString = e.target.value;
-    },
-
-    onMetaSave: async () => {
-      this.$.message = `Applying meta data to ${this.$.selection.length} image${this.$.selection.length > 1 ? 's' : ''}...`;
-      
-      let tags = this.$.tagsString ? this.$.tagsString.split(',').map(t => t.trim()).filter(Boolean) : undefined;
-      let alt = this.$.altDescription || undefined;
-      
-      /** @type {Object<string, Partial<CloudImageDescriptor>>} */
-      let update = {};
-      this.$.selection.forEach((key) => {
-        let partialUpdate = {};
-        if (alt !== undefined) {
-          this.$.images[key].alt = alt;
-          partialUpdate.alt = alt;
-        }
-        if (tags !== undefined) {
-          this.$.images[key].tags = tags;
-          partialUpdate.tags = tags;
-        }
-        if (Object.keys(partialUpdate).length > 0) {
-          update[key] = partialUpdate;
-        }
-      });
-      
-      if (Object.keys(update).length > 0) {
-        await WsClient.send({
-          cmd: 'EDIT',
-          data: { update, collectionIndex: this.$['APP/collectionIndex'] },
-        });
-        this.#updateEmbedCode();
-      }
-    },
-
-    onEmbedCopy: async () => {
-      await navigator.clipboard.writeText(this.$.embedCode);
-      this.$.message = `Embed code copied to clipboard.`;
     },
 
     onImsTypeSelected: (e) => {
@@ -275,13 +227,12 @@ class CitUi extends Symbiote {
     return configs[this.$['APP/collectionIndex']] || CFG;
   }
 
-  #updateEmbedCode() {
-    let image = this.$.images[this.$.currentId];
-    if (!image) {
-      return;
-    }
-    let { imgUrlTemplate, variants, originalUrlTemplate } = this.#cfg;
-    this.$.embedCode = getImgCode(image.cdnId, imgUrlTemplate, variants, image.alt, originalUrlTemplate);
+  /**
+   * @param {string} imgPath
+   * @param {number} minSize
+   */
+  #getPreviewUrl(imgPath, minSize) {
+    return getPreviewUrl(this.#cfg, this.$.images[imgPath].cdnId, minSize);
   }
 
   /** @param {FileList} fileList */
@@ -330,7 +281,6 @@ class CitUi extends Symbiote {
     this.$.images = images;
     this.#showGridItems(gridItems);
     this.$.selection = this.$.selection.filter((key) => Object.hasOwn(images, key));
-    this.$.currentId = Object.hasOwn(images, this.$.currentId) ? this.$.currentId : '';
   }
 
   /** @param {Object<string, CloudImageDescriptor>} images */
@@ -367,12 +317,11 @@ class CitUi extends Symbiote {
 
   renderCallback() {
     this.sub('currentId', (id) => {
-      let item = this.$.images[id] || this.$.imsRenderData[id];
+      let item = this.$.imsRenderData[id];
       this.$.current = item ? {
         ...item,
         _KEY_: id,
       } : null;
-      this.#updateEmbedCode();
     });
 
     this.sub('APP/uiCtx', () => {

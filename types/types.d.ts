@@ -154,6 +154,8 @@ declare type WsMsgData = {
   hash?: string,
   srcData?: any,
   collectionIndex?: number,
+  /** The dashboard shows no message about a successful change */
+  isSilent?: boolean,
   config?: CITConfig,
 }
 

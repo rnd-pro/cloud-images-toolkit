@@ -1,48 +1,42 @@
 import { html } from '@symbiotejs/symbiote';
 import { icon } from '../../icon.js';
 
-export default html`
-<div toolbar caption="Files" ${{'@disabled': '!hasSelection'}}>
-  <div controls>
-    <button ${{onclick: '^onRemove'}}>${icon('delete_sweep')}Delete selected</button>
-    <button ${{onclick: '^onFetch'}}>${icon('download')}Download remotes</button>
-    <button ${{onclick: '^copySelectionJson'}}>${icon('copy_all')}Copy selection JSON</button>
-  </div>
-</div>
+export const template = html`
+<details toolbar block="summary" ${{ontoggle: 'onBlockToggle'}}>
+  <summary>{{caption}}<b ${{textContent: 'subject', '@title': 'subject'}}></b></summary>
+  <cit-preview large ${{'@hidden': '!hasPreview', '@one': 'isOne', '$.size': 'previewSize', '$.content': 'previewContent', onclick: 'onPreviewClick'}}></cit-preview>
+  <div thumbs itemize="thumbs" item-tag="cit-preview" ${{'@hidden': '!hasThumbs'}}></div>
+  <cit-facts ${{'$.facts': 'facts'}}></cit-facts>
+</details>
 
-<div toolbar caption="Current Image Info" ${{'@disabled': '!current'}}>
-  <cit-img-info ${{'$.current': 'current'}}></cit-img-info>
-</div>
+<details toolbar block="meta" ${{'@hidden': '!hasSelection', ontoggle: 'onBlockToggle'}}>
+  <summary>Description and tags</summary>
+  <cit-image-meta></cit-image-meta>
+</details>
 
-<div toolbar caption="Images Meta Data" ${{'@disabled': '!hasSelection'}}>
-  <input 
-    ${{oninput: '^onAltInput'}}
-    type="text" 
-    placeholder="Description (alt)">
-  <input 
-    ${{oninput: '^onTagsInput'}}
-    type="text" 
-    placeholder="Tags (comma-separated)">
-  <div controls>
-    <button ${{onclick: '^onMetaSave'}}>${icon('save')}Apply for selection</button>
-  </div>
-</div>
+<details toolbar block="code" ${{'@hidden': '!isOne', ontoggle: 'onBlockToggle'}}>
+  <summary>Links and code</summary>
+  <div controls grow ${{onclick: 'onVariantClick', innerHTML: 'variantButtons'}}></div>
+  <pre><code contenteditable="true">{{embedCode}}</code></pre>
+  <button ${{onclick: 'onEmbedCopy'}}>${icon('content_copy')}Copy embed code</button>
+</details>
 
-<div toolbar caption="CDN Variants" ${{'@disabled': '!current'}}>
-  <div controls ${{onclick: '^onVariantClick', innerHTML: 'variantButtons'}}></div>
-</div>
-
-<div toolbar caption="Embed Code" ${{'@disabled': '!current'}}>
-  <pre><code contenteditable="true">{{^embedCode}}</code></pre>
-  <button ${{onclick: '^onEmbedCopy'}}>${icon('content_copy')}Copy image embed code</button>
-</div>
-
-<div toolbar caption="IMS Widgets" ${{'@disabled': '!hasSelection'}}>
-  <div controls column ${{onclick: '^onImsTypeSelected'}}>
+<details toolbar block="widget" ${{'@hidden': '!hasSelection', ontoggle: 'onBlockToggle'}}>
+  <summary>Create widget</summary>
+  <div widgets ${{onclick: '^onImsTypeSelected'}}>
+    <button type="spinner">${icon('motion_play')}Spinner</button>
     <button type="gallery">${icon('gallery_thumbnail')}Gallery</button>
     <button type="diff">${icon('photo_library')}Difference</button>
-    <button type="pano">${icon('panorama_photosphere')}Spherical panorama</button>
-    <button type="spinner">${icon('motion_play')}Spinner animation</button>
+    <button type="pano">${icon('panorama_photosphere')}Panorama</button>
   </div>
-</div>
+</details>
+
+<details toolbar block="files" ${{'@hidden': '!hasSelection', ontoggle: 'onBlockToggle'}}>
+  <summary>Files</summary>
+  <div controls grow>
+    <button title="Download to the local folder" ${{onclick: '^onFetch'}}>${icon('download')}Download</button>
+    <button title="Copy the CDN IDs" ${{onclick: '^copySelectionJson'}}>${icon('copy_all')}Copy JSON</button>
+    <button title="Delete from the CDN and the local folder" ${{onclick: '^onRemove'}}>${icon('delete')}Delete</button>
+  </div>
+</details>
 `;

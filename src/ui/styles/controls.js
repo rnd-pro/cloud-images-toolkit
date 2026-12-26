@@ -20,8 +20,9 @@ cit-ui {
     flex-wrap: wrap;
     gap: var(--gap-min);
 
-    &[grow] * {
+    &[grow] > * {
       flex-grow: 1;
+      padding: 0 8px;
     }
 
     &[column] {
@@ -39,7 +40,7 @@ cit-ui {
     border-top: var(--edge-light);
     border-bottom: var(--edge-dark);
 
-    &:before {
+    &:not(details):before {
       content: attr(caption);
       display: block;
       font-size: var(--text-min);
@@ -54,34 +55,6 @@ cit-ui {
 
     &[hidden] {
       display: none;
-    }
-
-    info-row {
-      display: block;
-      position: relative;
-      font-size: var(--text-min);
-      background-color: var(--bg-well);
-      color: var(--color-value);
-      padding: 6px;
-      border-radius: var(--radius-min);
-      margin-top: 16px;
-      word-break: break-all;
-
-      &:before {
-        position: absolute;
-        top: -16px;
-        left: 6px;
-        color: var(--color-text);
-        display: inline-block;
-        content: attr(caption);
-        margin-right: 4px;
-        white-space: nowrap;
-        text-transform: none;
-      }
-
-      &[uppercase] {
-        text-transform: uppercase;
-      }
     }
 
     pre {
@@ -126,7 +99,51 @@ cit-ui {
     }
   }
 
-  input {
+  details[toolbar] {
+    display: block;
+
+    > summary {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 14px;
+      font-size: var(--text-min);
+      color: var(--color-quiet);
+      list-style: none;
+      cursor: pointer;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &::after {
+        content: 'chevron_right';
+        margin-left: auto;
+        font: 300 var(--icon-size-min)/1 'Material Symbols Outlined';
+        transition: rotate .2s;
+      }
+
+      b {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        line-height: 16px;
+        font-weight: 400;
+        color: var(--color-value);
+      }
+    }
+
+    &[open] > summary::after {
+      rotate: 90deg;
+    }
+
+    > :not(summary, [hidden]) {
+      margin-top: var(--gap-mid);
+    }
+  }
+
+  input,
+  textarea {
     height: var(--ui-size);
     min-width: var(--ui-size);
     border: none;
@@ -145,6 +162,16 @@ cit-ui {
       outline: none;
       border-bottom: 1px solid currentColor;
     }
+  }
+
+  textarea {
+    field-sizing: content;
+    height: auto;
+    min-height: var(--ui-size);
+    max-height: 200px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+    resize: none;
   }
 
   input[type='range'] {

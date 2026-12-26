@@ -89,15 +89,28 @@ CitLeftPanel.template = html`
     <button round
       ${{onclick: '^scrollTop'}}
       title="Scroll to Top">${icon('arrow_upward')}</button>
+  </div>
+  <div ui-ctx="images">
+    <button round
+      ${{'@disabled': '!^hasSelection', onclick: '^scrollToSelection'}}
+      title="Go to Selection">${icon('flag')}</button>
+  </div>
+  <div ui-ctx="ims">
     <button round current
       ${{'@disabled': '!curr', onclick: '^scrollToCurrent'}}
       title="Go to Current Item">${icon('flag')}</button>
+  </div>
+  <div ui-ctx="images ims">
     <button round
       ${{onclick: '^scrollBottom'}}
       title="Scroll to Bottom">${icon('arrow_downward')}</button>
+  </div>
+  <div ui-ctx="ims">
     <button round warning
       ${{'@disabled': '!curr', onclick: '^clearCurrent'}}
       title="Clear Current Item">${icon('variable_remove')}</button>
+  </div>
+  <div ui-ctx="images ims">
     <button round
       ${{onclick: '^reloadData'}}
       title="Reload Data">${icon('refresh')}</button>

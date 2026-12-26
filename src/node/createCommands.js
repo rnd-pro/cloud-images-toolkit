@@ -45,7 +45,9 @@ export function createCommands(send, sendToOthers) {
     SYNC: () => FolderSync.syncAll(),
     EDIT: async (data) => {
       FolderSync.edit(data?.update || data, data?.collectionIndex);
-      send('TEXT', 'Data updated.');
+      if (!data?.isSilent) {
+        send('TEXT', 'Data updated.');
+      }
       sendToOthers('UPDATE');
     },
     SAVE_IMS: async (/** @type {WsMsgData} */ msgData) => {

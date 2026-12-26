@@ -1,0 +1,128 @@
+import { findImages } from '../iso/findImages.js';
+import { getFilesAndFolders } from './getFilesAndFolders.js';
+
+/**
+ * @typedef {Object} Fact
+ * @property {string} name
+ * @property {string} text
+ * @property {string} value - the full value for copying, empty if there is nothing to copy
+ */
+
+const DIFFERENT = 'Different';
+
+let dateFormat = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'long',
+});
+
+/** @param {string} [date] */
+function formatDate(date) {
+  let time = Date.parse(date);
+  return Number.isNaN(time) ? '' : dateFormat.format(time);
+}
+
+/** @param {CloudImageDescriptor} image */
+let formatSize = ({ width, height }) => width && height ? `${width} x ${height}` : '';
+
+/** @param {string[]} values */
+export function getCommonValue(values) {
+  return values.every((value) => value === values[0]) ? values[0] : undefined;
+}
+
+/**
+ * @param {Readonly<Object<string, CloudImageDescriptor>>} images
+ * @param {string} folder - with a slash at the end
+ * @returns {Fact[]}
+ */
+export function getFolderFacts(images, folder) {
+  let imgPaths = findImages(images, {
+    folder,
+  });
+  let lastDate = imgPaths.reduce((date, imgPath) => {
+    let { uploadDate } = images[imgPath];
+    return uploadDate > date ? uploadDate : date;
+  }, '');
+  return [
+    {
+      name: 'Images',
+      text: String(imgPaths.length),
+      value: '',
+    },
+    {
+      name: 'Folders',
+      text: String(getFilesAndFolders(imgPaths, folder).folders.length),
+      value: '',
+    },
+    {
+      name: 'Without description',
+      text: String(imgPaths.filter((imgPath) => !images[imgPath].alt).length),
+      value: '',
+    },
+    {
+      name: 'Last upload',
+      text: formatDate(lastDate),
+      value: '',
+    },
+  ];
+}
+
+/**
+ * @param {string} imgPath
+ * @param {CloudImageDescriptor} image
+ * @param {string} srcFolder
+ * @returns {Fact[]}
+ */
+export function getImageFacts(imgPath, image, srcFolder) {
+  let { cdnId, uploadDate, aspectRatio, srcFormat } = image;
+  let size = formatSize(image);
+  return [
+    {
+      name: 'Path',
+      text: imgPath.replace(srcFolder, ''),
+      value: imgPath,
+    },
+    {
+      name: 'Uploaded',
+      text: formatDate(uploadDate),
+      value: uploadDate,
+    },
+    {
+      name: 'Size',
+      text: size && `${size}, ${aspectRatio}`,
+      value: size,
+    },
+    {
+      name: 'Type',
+      text: srcFormat,
+      value: srcFormat,
+    },
+    {
+      name: 'CDN ID',
+      text: cdnId,
+      value: cdnId,
+    },
+  ];
+}
+
+/**
+ * @param {CloudImageDescriptor[]} images
+ * @returns {Fact[]} what the images have in common
+ */
+export function getCommonFacts(images) {
+  return [
+    {
+      name: 'Uploaded',
+      text: getCommonValue(images.map(({ uploadDate }) => formatDate(uploadDate))) ?? DIFFERENT,
+      value: '',
+    },
+    {
+      name: 'Size',
+      text: getCommonValue(images.map(formatSize)) ?? DIFFERENT,
+      value: '',
+    },
+    {
+      name: 'Type',
+      text: getCommonValue(images.map(({ srcFormat }) => srcFormat)) ?? DIFFERENT,
+      value: '',
+    },
+  ];
+}

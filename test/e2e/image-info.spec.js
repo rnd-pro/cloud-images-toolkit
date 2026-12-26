@@ -13,7 +13,7 @@ test.describe('Image Info', () => {
     await page.goto('/');
     await page.waitForTimeout(500);
     let content = await page.content();
-    // The page should contain the cit-img-info component
-    expect(content).toContain('cit-img-info');
+    // The page should contain the panel with the image data
+    expect(content).toContain('cit-facts');
   });
 });

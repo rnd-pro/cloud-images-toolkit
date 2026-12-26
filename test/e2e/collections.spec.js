@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test';
 
+test.use({
+  timezoneId: 'UTC',
+});
+
 test.describe('Second collection', () => {
   /** @type {string[]} */
   let pageErrors;
@@ -9,6 +13,15 @@ test.describe('Second collection', () => {
 
   /** @param {import('@playwright/test').Page} page */
   let getFolders = (page) => page.locator('cit-tile [folder]');
+
+  /**
+   * @param {import('@playwright/test').Page} page
+   * @param {string} name
+   */
+  let getImage = async (page, name) => {
+    let data = await (await page.request.get('/sync-data/1.json')).json();
+    return data[`./store-filled/${name}`];
+  };
 
   test.beforeEach(async ({ page }) => {
     pageErrors = [];
@@ -36,16 +49,12 @@ test.describe('Second collection', () => {
     await getImages(page).click();
     await expect(page.locator('[status]')).toContainText('5 images');
     await expect(page.locator('[status]')).toContainText('1 selected');
-    let info = page.locator('cit-images-toolbar info-row');
-    await expect(info).toHaveText([
-      'cdn-root.png',
-      './store-filled/root.png',
-      '2026-01-01',
+    await expect(page.locator('cit-fact b')).toHaveText([
       'root.png',
+      '1 January 2026',
+      '100 x 100, 1/1',
       'PNG',
-      '100',
-      '100',
-      '1/1',
+      'cdn-root.png',
     ]);
     await expect(page.locator('body')).not.toContainText('{{');
   });
@@ -54,14 +63,38 @@ test.describe('Second collection', () => {
     await getFolders(page).filter({
       hasText: 'shoe',
     }).click();
-    await page.getByPlaceholder('Description (alt)').fill('A shoe');
+    await page.getByPlaceholder('Description for 2 images').fill('A shoe');
+    await page.getByPlaceholder('Add tag').fill('left, right');
+    await page.keyboard.press('Enter');
     await page.getByRole('button', {
-      name: 'Apply for selection',
+      name: 'Apply to selection',
     }).click();
-    await expect.poll(async () => {
-      let data = await (await page.request.get('/sync-data/1.json')).json();
-      return data['./store-filled/shoe/2.png'].alt;
-    }).toBe('A shoe');
+    await expect.poll(() => getImage(page, 'shoe/2.png')).toMatchObject({
+      alt: 'A shoe',
+      tags: ['left', 'right'],
+    });
+  });
+
+  test('saves the typed description for the image that was selected', async ({ page }) => {
+    await page.getByTitle('./store-filled/11/').dblclick();
+    await getImages(page).click();
+    await page.getByPlaceholder('Description').fill('Only this image');
+    await page.locator('cit-image-grid').click({
+      position: {
+        x: 5,
+        y: 5,
+      },
+    });
+    await expect(page.locator('[status]')).not.toContainText('1 selected');
+    await expect.poll(() => getImage(page, '11/b.png')).toMatchObject({
+      alt: 'Only this image',
+    });
+    await getImages(page).click();
+    await page.getByPlaceholder('Description').fill('');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => getImage(page, '11/b.png')).toMatchObject({
+      alt: '',
+    });
   });
 
   test('opens a folder without files of similar folders', async ({ page }) => {
@@ -70,7 +103,7 @@ test.describe('Second collection', () => {
         exact: true,
       }).and(page.locator('[name] span')),
     }).dblclick();
-    await expect(getImages(page)).toHaveText(['a.png']);
+    await expect(getImages(page).locator('[name] span')).toHaveText(['a.png']);
     await page.keyboard.press('Backspace');
     await expect(getFolders(page)).toHaveCount(3);
   });
@@ -91,6 +124,7 @@ test.describe('Second collection', () => {
 
   test('creates IMS widgets from its own images in its own folder', async ({ page }) => {
     await getImages(page).click();
+    await page.getByText('Create widget').click();
     await page.locator('cit-images-toolbar button[type="gallery"]').click();
     let composer = page.locator('cit-ims-composer');
     await expect(composer.locator('[ui-ctx="json"] code')).toContainText('cdn-root.png');

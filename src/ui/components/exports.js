@@ -3,7 +3,6 @@ export {} from './cit-data-editor/cit-data-editor.js';
 export {} from './cit-ims-composer/ims-composer.js';
 export {} from './cit-image-grid/cit-image-grid.js';
 export {} from './cit-images-bar/cit-images-bar.js';
-export {} from './cit-img-info/img-info.js';
 export {} from './cit-ims-item/ims-item.js';
 export {} from './cit-ui-ctx/cit-ui-ctx.js';
 export {} from './cit-images-toolbar/cit-images-toolbar.js';

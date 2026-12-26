@@ -1,4 +1,5 @@
 import Symbiote from '@symbiotejs/symbiote';
+import { countTags } from '../../../iso/countTags.js';
 import { findImages } from '../../../iso/findImages.js';
 import { compareBySubNumber } from '../../../iso/sortBySubNumber.js';
 import '../cit-menu/cit-menu.js';
@@ -104,23 +105,17 @@ export class ImagesBar extends Symbiote {
   #updateFilterItems() {
     let images = this.$['^images'];
     let selectedTags = this.$['^filterTags'];
-    /** @type {Map<string, number>} */
-    let tags = new Map(selectedTags.map((tag) => [tag, 0]));
-    let withoutDescription = 0;
-    for (let imgPath of findImages(images, {
+    let folderImages = findImages(images, {
       folder: this.$['^folder'],
-    })) {
-      withoutDescription += Number(!images[imgPath].alt);
-      images[imgPath].tags?.forEach((tag) => {
-        tags.set(tag, (tags.get(tag) || 0) + 1);
-      });
-    }
+    }).map((imgPath) => images[imgPath]);
+    /** @type {Map<string, number>} */
+    let tags = new Map([...selectedTags.map((tag) => /** @type {const} */ ([tag, 0])), ...countTags(folderImages)]);
     this.$.filterItems = [
       {
         value: WITHOUT_DESCRIPTION,
         name: 'Without description',
         mark: this.$['^withoutDescription'] ? 'check' : '',
-        hint: withoutDescription,
+        hint: folderImages.filter(({ alt }) => !alt).length,
         hasLine: false,
       },
       ...[...tags].sort(([a], [b]) => compareBySubNumber(a, b)).map(([tag, count], index) => ({

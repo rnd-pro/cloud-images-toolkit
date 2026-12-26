@@ -8,6 +8,8 @@ const DEFAULTS = {
   /** Background of the previews: dark, grey, checker or light */
   ground: 'dark',
   isTreeFolded: false,
+  /** Blocks of the panel at the right */
+  foldedBlocks: ['widget'],
 };
 
 export const VIEW_SETTINGS = Object.keys(DEFAULTS);
