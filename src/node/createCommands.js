@@ -38,6 +38,9 @@ export function createCommands(send, sendToOthers) {
       sendResult('Selection is removed.', await FolderSync.remove(selection, data.collectionIndex));
       sendToOthers('UPDATE');
     },
+    SYNC: async () => {
+      send('SYNC_RESULT', await FolderSync.syncAll());
+    },
     EDIT: async (data) => {
       FolderSync.edit(data?.update || data, data?.collectionIndex);
       send('TEXT', 'Data updated.');

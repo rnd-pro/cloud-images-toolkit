@@ -1,7 +1,6 @@
 import Symbiote, { html, css } from '@symbiotejs/symbiote';
 import { CFG, configs } from '../../../node/CFG.js';
-import { getImgUrl } from '../../../iso/getImgUrl.js';
-import { getVariantsNum } from '../../../iso/getVariantsNum.js';
+import { getPreviewUrl } from '../../../iso/getImgUrl.js';
 
 export default class ImgItem extends Symbiote {
 
@@ -11,19 +10,11 @@ export default class ImgItem extends Symbiote {
   }
 
   /**
-   * 
-   * @param {Boolean} [isPreview] 
-   * @returns 
+   * @param {boolean} [isLarge]
+   * @returns {string}
    */
-  #getImgUrl(isPreview = false) {
-    let activeCfg = configs[this.$['APP/collectionIndex']] || CFG;
-    let sizes = getVariantsNum(activeCfg.variants);
-    // Some collections have only names, such as `public`
-    let variants = sizes.length ? sizes : activeCfg.variants;
-    return getImgUrl({
-      imgUrlTemplate: activeCfg.previewUrlTemplate,
-      originalUrlTemplate: activeCfg.originalUrlTemplate,
-    }, this.$.cdnId, variants.at(isPreview ? 0 : -1));
+  #getImgUrl(isLarge) {
+    return getPreviewUrl(configs[this.$['APP/collectionIndex']] || CFG, this.$.cdnId, isLarge);
   }
 
   renderCallback() {
@@ -39,7 +30,7 @@ export default class ImgItem extends Symbiote {
     }
 
     this.ondblclick = () => {
-      window.open(this.#getImgUrl(), '_blank');
+      window.open(this.#getImgUrl(true), '_blank');
     };
 
     this.sub('^selection', (val) => {
@@ -55,7 +46,7 @@ export default class ImgItem extends Symbiote {
     });
 
     this.sub('cdnId', (val) => {
-      this.$.preview = this.#getImgUrl(true);
+      this.$.preview = this.#getImgUrl();
       this.title = this.$._KEY_;
     });
   }

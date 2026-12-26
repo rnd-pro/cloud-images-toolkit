@@ -12,6 +12,8 @@ All notable changes to this project will be documented in this file.
 - Up to 4 images are uploaded, downloaded or deleted at the same time. Before, uploads went one by one, and downloads and deletions all at once
 - Error messages in the dashboard stay until they are closed
 - Saving a collection profile writes only your own values to the config. Before, default URLs of the connector were added
+- `cit` without a config asks for the CDN and creates a complete setup. Without a terminal it exits with an error instead of waiting for an answer
+- A second `cit` in the same project shows the address of the open dashboard. Before, both uploaded the same images
 - Cloudflare: the path of the local file is saved in the image metadata, as with custom URLs. Before, it was only the file name
 
 ### Added
@@ -21,6 +23,9 @@ All notable changes to this project will be documented in this file.
 - The same content is uploaded only once
 - An old local file does not replace a new version that was uploaded on another computer. "Download remotes" updates such files
 - CIT waits when the CDN limits the number of requests
+- `cit init` creates the config, the image folder and the `.gitignore` entries
+- `cit sync` uploads new and changed images and exits, for git hooks and CI
+- `cit check` finds images that are not uploaded or are missing on the CDN, old local files and damaged data
 - Your own connectors: `cdn` accepts a path to a JavaScript module
 - API keys from environment variables: `apiKeyEnv`
 - `originalUrlTemplate`: the URL for variants that are not sizes, such as `max`

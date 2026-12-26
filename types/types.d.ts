@@ -34,6 +34,27 @@ declare type SyncResult = {
   failed: number,
 };
 
+declare type CollectionSyncResult = SyncResult & {
+  name: string,
+  error?: string,
+};
+
+declare type CollectionReport = {
+  name: string,
+  /** The sync data can not be read, nothing else is checked */
+  error?: string,
+  imagesCount: number,
+  /** This is normal: files are downloaded only when they are needed */
+  withoutLocalFile: number,
+  /** New and changed local files */
+  notUploaded: string[],
+  /** Local files that are older than the image on the CDN */
+  outdated: string[],
+  missingOnCdn: string[],
+  /** Number of images by the reason */
+  notChecked: Record<string, number>,
+};
+
 declare type CdnUploadSource = {
   bytes: Uint8Array<ArrayBuffer>,
   fileName: string,
@@ -98,7 +119,7 @@ declare type Collection = {
 
 declare type CITRawConfig = CITConfig | CITConfig[];
 
-declare type WsCmdType = 'HELLO' | 'FETCH' | 'REMOVE' | 'UPDATE' | 'EDIT' | 'TEXT' | 'SAVE_IMS' | 'PUB_DATA_IMG' | 'DELETE_IMS' | 'UPDATE_IMS' | 'SAVE_CONFIG' | 'RELOAD';
+declare type WsCmdType = 'HELLO' | 'FETCH' | 'REMOVE' | 'UPDATE' | 'EDIT' | 'TEXT' | 'SAVE_IMS' | 'PUB_DATA_IMG' | 'DELETE_IMS' | 'UPDATE_IMS' | 'SAVE_CONFIG' | 'RELOAD' | 'SYNC' | 'SYNC_RESULT';
 
 declare type WsMsg = {
   cmd: WsCmdType,

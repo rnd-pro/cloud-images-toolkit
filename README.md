@@ -55,7 +55,7 @@ Run without installing:
 npx cloud-images-toolkit
 ```
 
-If no config file is found, CIT will offer to create one from the reference template.
+If no config file is found, CIT will offer to create one. See [Command line](#command-line) for the other commands.
 
 ## Installation
 
@@ -88,9 +88,31 @@ Then:
 npm run cit
 ```
 
+## Command line
+
+- `cit` opens the dashboard and uploads new and changed images while it is running.
+- `cit init` creates the config, the image folder and the `.gitignore` entries. Existing files keep their content. You can name the CDN, for example `cit init cloudinary`.
+- `cit sync` uploads new and changed images and exits.
+- `cit check` finds problems without changing anything: images that are not uploaded, images that are missing on the CDN, old local files and a damaged sync data file. It requests every image from the CDN, use `cit check --offline` to skip this.
+
+`cit sync` and `cit check` exit with code 1 if something is wrong, so they can stop a commit or a CI job. Without installation, use `npx cloud-images-toolkit` instead of `cit`, for example `npx cloud-images-toolkit init`.
+
+If the dashboard is open, `cit sync` passes the work to it, so images are not uploaded twice.
+
+### Git hook
+
+This `.git/hooks/pre-commit` file uploads new images and adds the updated sync data to the commit. If an upload fails, the commit is stopped:
+
+```sh
+#!/bin/sh
+npx --no cit sync && git add cit-sync-data.json
+```
+
+CIT has to be installed in the project. `--no` stops `npx` from downloading another package with the name `cit`. With a global installation, use `cit sync`.
+
 ## Configuration
 
-Create a `cit-config.json` file in your project root. A reference template is included in the package as [`cit-config_REFERENCE.json`](./cit-config_REFERENCE.json):
+Run `cit init`, or create a `cit-config.json` file in your project root. A reference template is included in the package as [`cit-config_REFERENCE.json`](./cit-config_REFERENCE.json):
 
 ```json
 {
@@ -129,12 +151,13 @@ The key is read from the file in `apiKeyPath`. To take it from an environment va
 
 If both fields are set, the variable is used first, and the file when the variable is empty. The format of the key is the same in both cases and depends on the connector.
 
-> **Important**: Add your image folder and API key file to `.gitignore`:
+> **Important**: Add your image folder and API key file to `.gitignore`. `cit init` does it for you:
 > ```
 > cit-store/
 > CIT_API_KEY
-> cit-config.json
 > ```
+>
+> `cit-config.json` contains no API key. Keep it in git if your team or a CI server uses CIT, or ignore it too if you do not want to share your CDN account ID.
 
 ### URL Template Syntax
 
@@ -327,7 +350,7 @@ Names such as `max` or `public` are not sizes. With Cloudflare Images and custom
 ## Troubleshooting
 
 ### Config not found
-CIT looks for `cit-config.json` in the current working directory. Make sure you're running the command from your project root. When run without a config, CIT will offer to create one from the reference template.
+CIT looks for `cit-config.json` in the current working directory. Make sure you're running the command from your project root. Run `cit init` to create one.
 
 ### API key errors
 Ensure your API key file path in `cit-config.json` points to a valid file. The file format depends on your CDN connector — see the [CDN Connectors](#cdn-connectors) section for details.

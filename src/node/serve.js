@@ -10,6 +10,7 @@ import ImsSync from './ImsSync.js';
 import { getBrowserFile, updateBrowserFiles } from './browserFiles.js';
 import { createCommands } from './createCommands.js';
 import { isLocalRequest } from './isLocalRequest.js';
+import { saveDashboardAddress } from './openDashboard.js';
 
 /** Only these values go to the browser: a connector can keep secrets in the config */
 const BROWSER_FIELDS = [
@@ -113,6 +114,10 @@ async function handleRequest(req, res) {
   if (isGet && /^\/(sync|ims)-data\/\d+\.json$/.test(pathname)) {
     let data = getCollectionData(pathname);
     reply(res, data ? 'application/json' : 'text/plain', data ?? 'Collection not found', data ? 200 : 404);
+  } else if (isGet && pathname === '/status.json') {
+    reply(res, 'application/json', JSON.stringify({
+      folder: process.cwd(),
+    }));
   } else if (isGet && pathname === '/collections.json') {
     reply(res, 'application/json', JSON.stringify(configs.map(({ name, imgSrcFolder }, index) => ({
       index,
@@ -200,6 +205,7 @@ httpServer.listen(port, host, () => {
   process.send?.({
     port: usedPort,
   });
+  saveDashboardAddress(host, usedPort);
   for (let cfg of configs) {
     console.log(`✅ [${cfg.name}] Watching: ${cfg.imgSrcFolder}`);
   }

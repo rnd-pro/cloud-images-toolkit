@@ -1,0 +1,122 @@
+import fs from 'fs';
+import path from 'path';
+import { parseArgs } from 'util';
+import { CONFIG_FILE, readProfiles } from '../config.js';
+import { BUILT_IN_CDNS, resolveConnector } from '../connectors/index.js';
+import { writeFileSafely } from '../files.js';
+import { getPath } from '../getPath.js';
+import { ask } from './ask.js';
+
+const DEFAULT_CDN = 'cloudflare';
+const CLOUDFLARE_FIELDS = {
+  projectId: '<ACCOUNT_ID>',
+  imgUrlTemplate: 'https://imagedelivery.net/<ACCOUNT_HASH>/{UID}/{VARIANT}',
+};
+
+/** @param {string} cdn */
+function createConfig(cdn) {
+  let {
+    syncDataPath,
+    imsDataFolder,
+    imsDataMinify,
+    imgSrcFolder,
+    apiKeyPath,
+    variants,
+    imgTypes,
+  } = JSON.parse(fs.readFileSync(getPath('./cit-config_REFERENCE.json'), 'utf8'));
+  let config = {
+    name: path.basename(process.cwd()),
+    cdn,
+    ...(cdn === 'cloudflare' && CLOUDFLARE_FIELDS),
+    syncDataPath,
+    imsDataFolder,
+    imsDataMinify,
+    imgSrcFolder,
+    apiKeyPath,
+    variants,
+    imgTypes,
+  };
+  writeFileSafely(CONFIG_FILE, `${JSON.stringify(config, null, 2)}\n`);
+}
+
+/**
+ * @param {string} line
+ * @returns {string}
+ */
+function normalizeIgnoreLine(line) {
+  return line.trim().replace(/^\.?\//, '').replace(/\/$/, '');
+}
+
+/**
+ * @param {string[]} filePaths
+ * @returns {string[]} added lines
+ */
+function addToGitignore(filePaths) {
+  let content = fs.existsSync('.gitignore') ? fs.readFileSync('.gitignore', 'utf8') : '';
+  let ignored = new Set(content.split('\n').map(normalizeIgnoreLine));
+  let lines = [...new Set(filePaths)].map((filePath) => {
+    let relative = path.relative('.', filePath).replaceAll(path.sep, '/');
+    return filePath.endsWith('/') ? `${relative}/` : relative;
+  }).filter((line) => {
+    return !line.startsWith('..') && !path.isAbsolute(line) && !ignored.has(normalizeIgnoreLine(line));
+  });
+  if (lines.length) {
+    let separator = !content || content.endsWith('\n') ? '' : '\n';
+    writeFileSafely('.gitignore', `${content}${separator}${lines.join('\n')}\n`);
+  }
+  return lines;
+}
+
+/**
+ * Creates only what is missing, existing files keep their content
+ * @param {string[]} args
+ * @returns {Promise<number>}
+ */
+export async function init(args) {
+  let { positionals: [cdnArgument] } = parseArgs({
+    args,
+    allowPositionals: true,
+  });
+  let isNew = !fs.existsSync(CONFIG_FILE);
+  if (isNew) {
+    let cdn = cdnArgument || await ask(`CDN (${BUILT_IN_CDNS.join(', ')} or a path to your connector) [${DEFAULT_CDN}]: `, DEFAULT_CDN);
+    await resolveConnector({
+      cdn,
+    });
+    createConfig(cdn);
+    console.log(`✅ Created ${CONFIG_FILE}`);
+  } else {
+    console.log(`🟡 ${CONFIG_FILE} already exists, it is not changed`);
+  }
+
+  let profiles = readProfiles();
+  let folders = profiles.map(({ imgSrcFolder }) => imgSrcFolder).filter((folder) => folder && !fs.existsSync(folder));
+  new Set(folders).forEach((folder) => {
+    fs.mkdirSync(folder, {
+      recursive: true,
+    });
+    console.log(`✅ Created ${folder}`);
+  });
+
+  let ignoredLines = addToGitignore(profiles.flatMap(({ imgSrcFolder, apiKeyPath }) => [
+    imgSrcFolder && `${imgSrcFolder.replace(/\/+$/, '')}/`,
+    apiKeyPath,
+  ]).filter(Boolean));
+  if (ignoredLines.length) {
+    console.log(`✅ Added to .gitignore: ${ignoredLines.join(', ')}`);
+  }
+
+  if (isNew) {
+    let [{ cdn, apiKeyPath }] = profiles;
+    console.log([
+      '',
+      'Next steps:',
+      `- Save the API key of your CDN to ${apiKeyPath}. Its format is described in the README: https://github.com/rnd-pro/cloud-images-toolkit#cdn-connectors`,
+      ...(cdn === 'cloudflare' ? [`- Replace <ACCOUNT_ID> and <ACCOUNT_HASH> in ${CONFIG_FILE} with the values from the Cloudflare Images dashboard`] : []),
+      '- Run "cit" to open the dashboard',
+    ].join('\n'));
+  }
+  return 0;
+}
+
+export default init;

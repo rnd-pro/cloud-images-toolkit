@@ -1,224 +1,10 @@
-import { describe, it, before, after } from 'node:test';
+import { describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'child_process';
-import { once } from 'events';
 import fs from 'fs';
-import http from 'http';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { createImage, PROJECT_ROOT, testProject, waitUntil } from './TestProject.js';
 
-const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../');
 const TMP_DIR = path.resolve(PROJECT_ROOT, 'TMP/test-sync-engine');
-const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
-
-/** Runs in a separate process: commands come as code, because the config is read from the working folder */
-const HOST_SCRIPT = `
-import { FolderSync } from '${path.join(PROJECT_ROOT, 'src/node/FolderSync.js')}';
-process.on('message', async ({ method, args }) => {
-  try {
-    process.send({ result: await FolderSync[method](...args) ?? null });
-  } catch (error) {
-    process.send({ error: error.message });
-  }
-});
-FolderSync.startAll();
-process.send({ result: 'ready' });
-`;
-
-/**
- * @param {string} text
- * @returns {Buffer} an image of the same size with other content
- */
-function createImage(text) {
-  return Buffer.concat([PNG, Buffer.from(text)]);
-}
-
-/** A temporary project with its own simulated CDN, so tests can run at the same time */
-class TestProject {
-
-  /** Images stored by the CDN: content by ID
-   * @type {Map<string, Buffer>} */
-  stored = new Map();
-  uploadsCount = 0;
-  maxActiveRequests = 0;
-  /** Pauses in seconds, one for each refused request
-   * @type {number[]} */
-  busyResponses = [];
-  output = '';
-  #activeRequests = 0;
-  /** @type {import('child_process').ChildProcess | null} */
-  #cit = null;
-  #cdn = http.createServer((req, res) => this.#respond(req, res));
-
-  /** @param {string} name */
-  constructor(name) {
-    this.folder = path.join(TMP_DIR, name);
-    this.syncDataPath = path.join(this.folder, 'sync-data.json');
-  }
-
-  async create() {
-    fs.mkdirSync(path.join(this.folder, 'store'), {
-      recursive: true,
-    });
-    this.#cdn.listen(0, '127.0.0.1');
-    await once(this.#cdn, 'listening');
-    let cdnUrl = `http://127.0.0.1:${/** @type {import('net').AddressInfo} */ (this.#cdn.address()).port}`;
-    fs.writeFileSync(path.join(this.folder, 'cit-config.json'), JSON.stringify({
-      name: 'test',
-      syncDataPath: './sync-data.json',
-      imgSrcFolder: './store/',
-      apiKeyPath: './API_KEY',
-      projectId: 'test',
-      imgUrlTemplate: 'https://example.com/{UID}/{VARIANT}',
-      uploadUrlTemplate: `${cdnUrl}/upload`,
-      fetchUrlTemplate: `${cdnUrl}/{UID}`,
-      removeUrlTemplate: `${cdnUrl}/{UID}`,
-      variants: ['320'],
-      imgTypes: ['png'],
-    }));
-    fs.writeFileSync(path.join(this.folder, 'API_KEY'), 'key');
-  }
-
-  async destroy() {
-    await this.stop();
-    this.#cdn.close();
-    this.#cdn.closeAllConnections();
-  }
-
-  /**
-   * @param {http.IncomingMessage} req
-   * @param {http.ServerResponse} res
-   */
-  async #respond(req, res) {
-    let body = Buffer.concat(await Array.fromAsync(req));
-    if (this.busyResponses.length) {
-      res.writeHead(429, {
-        'Retry-After': String(this.busyResponses.shift()),
-      });
-      res.end();
-      return;
-    }
-    this.maxActiveRequests = Math.max(this.maxActiveRequests, ++this.#activeRequests);
-    await new Promise((resolve) => setTimeout(resolve, 30));
-    this.#activeRequests--;
-
-    let id = req.url.slice(1);
-    if (req.method === 'POST') {
-      id = `id-${++this.uploadsCount}`;
-      let start = body.indexOf(PNG);
-      this.stored.set(id, body.subarray(start, body.indexOf('\r\n--', start + PNG.length)));
-      res.end(JSON.stringify({
-        result: {
-          id,
-          uploaded: '2026-01-01',
-        },
-      }));
-    } else if (!this.stored.has(id)) {
-      res.writeHead(404);
-      res.end();
-    } else if (req.method === 'DELETE') {
-      this.stored.delete(id);
-      res.end();
-    } else {
-      res.end(this.stored.get(id));
-    }
-  }
-
-  async start() {
-    this.output = '';
-    this.#cit = spawn('node', ['--input-type=module', '-e', HOST_SCRIPT], {
-      cwd: this.folder,
-      stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
-    });
-    [this.#cit.stdout, this.#cit.stderr].forEach((stream) => stream.on('data', (data) => {
-      this.output += data;
-    }));
-    await once(this.#cit, 'message');
-  }
-
-  async stop() {
-    if (this.#cit?.exitCode === null && !this.#cit.signalCode) {
-      this.#cit.kill();
-      await once(this.#cit, 'exit');
-    }
-    this.#cit = null;
-  }
-
-  /**
-   * Calls a method of FolderSync
-   * @param {string} method
-   * @param {...any} args
-   */
-  async call(method, ...args) {
-    let reply = once(this.#cit, 'message');
-    this.#cit.send({
-      method,
-      args,
-    });
-    let [{ result, error }] = await reply;
-    if (error) {
-      throw new Error(error);
-    }
-    return result;
-  }
-
-  /** @param {string} name */
-  getImagePath(name) {
-    return path.join(this.folder, 'store', name);
-  }
-
-  /**
-   * @param {string} name
-   * @param {string} text
-   */
-  writeImage(name, text) {
-    fs.writeFileSync(this.getImagePath(name), createImage(text));
-  }
-
-  /** @returns {Object<string, CloudImageDescriptor>} */
-  readSyncData() {
-    return fs.existsSync(this.syncDataPath) ? JSON.parse(fs.readFileSync(this.syncDataPath, 'utf8')) : {};
-  }
-
-  /** @param {Object<string, any>} images */
-  writeSyncData(images) {
-    fs.writeFileSync(this.syncDataPath, JSON.stringify(Object.fromEntries(Object.entries(images).map(([name, image]) => [
-      `./store/${name}`,
-      {
-        alt: '',
-        width: '1',
-        height: '1',
-        ...image,
-      },
-    ]))));
-  }
-
-}
-
-/**
- * @param {string} name
- * @param {(project: TestProject) => Promise<void>} run
- */
-function testProject(name, run) {
-  it(name, async () => {
-    let project = new TestProject(name.replaceAll(' ', '-'));
-    try {
-      await project.create();
-      await run(project);
-    } finally {
-      await project.destroy();
-    }
-  });
-}
-
-/** @param {() => boolean} condition */
-async function waitUntil(condition) {
-  let deadline = Date.now() + 10000;
-  while (!condition()) {
-    assert.ok(Date.now() < deadline, 'Timeout');
-    await new Promise((resolve) => setTimeout(resolve, 50));
-  }
-}
 
 describe('sync engine', {
   concurrency: 4,
@@ -230,7 +16,7 @@ describe('sync engine', {
   before(removeFolder);
   after(removeFolder);
 
-  testProject('converts sync data of CIT 1.x without uploads and keeps a backup', async (project) => {
+  testProject(TMP_DIR, 'converts sync data of CIT 1.x without uploads and keeps a backup', async (project) => {
     let backupPath = `${project.syncDataPath}.v1-backup`;
     project.writeImage('b.png', 'b');
     project.writeSyncData({
@@ -257,7 +43,7 @@ describe('sync engine', {
     assert.equal(project.uploadsCount, 0);
   });
 
-  testProject('uploads a changed image, keeps the old CDN copy and deletes both with the image', async (project) => {
+  testProject(TMP_DIR, 'uploads a changed image, keeps the old CDN copy and deletes both with the image', async (project) => {
     project.writeImage('a.png', 'first');
     await project.start();
     await waitUntil(() => fs.existsSync(project.syncDataPath));
@@ -288,7 +74,7 @@ describe('sync engine', {
     assert.equal(project.stored.size, 0);
   });
 
-  testProject('does not replace a new version from another computer with an old local file', async (project) => {
+  testProject(TMP_DIR, 'does not replace a new version from another computer with an old local file', async (project) => {
     project.writeImage('a.png', 'first');
     await project.start();
     await waitUntil(() => fs.existsSync(project.syncDataPath));
@@ -306,7 +92,7 @@ describe('sync engine', {
     assert.equal(project.uploadsCount, 2);
   });
 
-  testProject('keeps the CDN image, description and tags of a moved file', async (project) => {
+  testProject(TMP_DIR, 'keeps the CDN image, description and tags of a moved file', async (project) => {
     project.writeImage('a.png', 'a');
     project.writeImage('b.png', 'b');
     await project.start();
@@ -330,7 +116,7 @@ describe('sync engine', {
     assert.equal(project.uploadsCount, 2);
   });
 
-  testProject('uploads the same content once and deletes it with the last image', async (project) => {
+  testProject(TMP_DIR, 'uploads the same content once and deletes it with the last image', async (project) => {
     project.writeImage('a.png', 'same');
     project.writeImage('b.png', 'same');
     project.writeImage('c.png', 'same');
@@ -344,7 +130,7 @@ describe('sync engine', {
     assert.equal(project.stored.size, 0);
   });
 
-  testProject('does not take an image without a local file for a moved one', async (project) => {
+  testProject(TMP_DIR, 'does not take an image without a local file for a moved one', async (project) => {
     project.writeImage('a.png', 'a');
     await project.start();
     await waitUntil(() => fs.existsSync(project.syncDataPath));
@@ -356,7 +142,7 @@ describe('sync engine', {
     assert.deepEqual(Object.keys(project.readSyncData()), ['./store/a.png', './store/b.png']);
   });
 
-  testProject('does not upload a downloaded image, also when the CDN returns another file', async (project) => {
+  testProject(TMP_DIR, 'does not upload a downloaded image, also when the CDN returns another file', async (project) => {
     project.stored.set('remote', createImage('remote'));
     project.writeSyncData({
       'a.png': {
@@ -373,7 +159,7 @@ describe('sync engine', {
     assert.equal(project.uploadsCount, 0);
   });
 
-  testProject('limits parallel requests and waits when the CDN is busy', async (project) => {
+  testProject(TMP_DIR, 'limits parallel requests and waits when the CDN is busy', async (project) => {
     project.busyResponses = [1];
     for (let i = 0; i < 12; i++) {
       project.writeImage(`${i}.png`, `image ${i}`);
@@ -386,7 +172,7 @@ describe('sync engine', {
     assert.ok(project.maxActiveRequests > 1 && project.maxActiveRequests <= 4, `Parallel requests: ${project.maxActiveRequests}`);
   });
 
-  testProject('does not touch a file with git conflicts', async (project) => {
+  testProject(TMP_DIR, 'does not touch a file with git conflicts', async (project) => {
     let content = '{\n<<<<<<< HEAD\n  "./store/a.png": {}\n=======\n>>>>>>> branch\n}';
     fs.writeFileSync(project.syncDataPath, content);
     project.writeImage('b.png', 'b');
@@ -401,7 +187,7 @@ describe('sync engine', {
     assert.equal(project.uploadsCount, 0);
   });
 
-  testProject('keeps changes made in the file by other programs', async (project) => {
+  testProject(TMP_DIR, 'keeps changes made in the file by other programs', async (project) => {
     project.writeImage('a.png', 'a');
     await project.start();
     await waitUntil(() => fs.existsSync(project.syncDataPath));
@@ -413,7 +199,7 @@ describe('sync engine', {
     assert.equal(project.readSyncData()['./store/a.png'].alt, 'from git');
   });
 
-  testProject('does not upload everything again when the sync data file disappears', async (project) => {
+  testProject(TMP_DIR, 'does not upload everything again when the sync data file disappears', async (project) => {
     project.writeImage('a.png', 'a');
     await project.start();
     await waitUntil(() => fs.existsSync(project.syncDataPath));

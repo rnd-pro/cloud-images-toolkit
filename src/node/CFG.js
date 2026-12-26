@@ -1,51 +1,12 @@
-import fs from 'fs';
-import path from 'path';
-
-import { getPath } from './getPath.js';
-import { createInterface } from 'readline';
+import { CONFIG_FILE, readProfiles } from './config.js';
 import { createCollection } from './createCollection.js';
 
-const CONFIG_FILE = 'cit-config.json';
-const configPath = path.resolve(process.cwd(), CONFIG_FILE);
-
-if (!fs.existsSync(configPath)) {
-  let refPath = getPath('./cit-config_REFERENCE.json');
-  if (fs.existsSync(refPath)) {
-    console.log(`🟡 CIT config not found: ${configPath}`);
-    let rl = createInterface({ input: process.stdin, output: process.stdout });
-    await /** @type {Promise<void>} */ (new Promise((resolve) => {
-      rl.question('   Create config from reference template? [Y/n] ', (answer) => {
-        rl.close();
-        if (!answer || answer.toLowerCase() === 'y') {
-          fs.copyFileSync(refPath, configPath);
-          console.log(`   ✅ Created ${CONFIG_FILE} — please edit it with your settings.`);
-          process.exit(0);
-        }
-        resolve();
-      });
-    }));
-  }
-  console.error(`🔴 CIT config not found: ${configPath}`);
-  console.error(`   Create a "${CONFIG_FILE}" in your project root.`);
-  process.exit(1);
-}
-
-let rawConfig;
+/** @type {CITConfig[]} */
+let profiles;
 try {
-  rawConfig = JSON.parse(fs.readFileSync(configPath, 'utf8'));
-} catch (err) {
-  console.error(`🔴 Failed to parse ${CONFIG_FILE}: ${err.message}`);
-  process.exit(1);
-}
-
-/**
- * Values from the config file, without defaults and API keys
- * @type {CITConfig[]}
- */
-let profiles = Array.isArray(rawConfig) ? rawConfig : [rawConfig];
-
-if (!profiles.length) {
-  console.error(`🔴 ${CONFIG_FILE} contains an empty array`);
+  profiles = readProfiles();
+} catch (error) {
+  console.error(`🔴 ${error.message}`);
   process.exit(1);
 }
 

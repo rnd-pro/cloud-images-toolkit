@@ -17,6 +17,8 @@ const connectors = {
   bunny,
 };
 
+export const BUILT_IN_CDNS = Object.keys(connectors);
+
 /**
  * @param {string} modulePath
  * @returns {Promise<CdnConnector>}
@@ -48,5 +50,5 @@ export async function resolveConnector({ cdn }) {
   if (/^\.{1,2}[\\/]/.test(cdn) || path.isAbsolute(cdn)) {
     return loadConnector(cdn);
   }
-  throw new Error(`Unknown CDN connector: "${cdn}". Supported: ${Object.keys(connectors).join(', ')}, or a path to a connector module, such as ./my-cdn.js`);
+  throw new Error(`Unknown CDN connector: "${cdn}". Supported: ${BUILT_IN_CDNS.join(', ')}, or a path to a connector module, such as ./my-cdn.js`);
 }

@@ -37,6 +37,9 @@ async function processImages(cfg, imgPaths, errorText, action) {
 
 export class FolderSync {
 
+  /** @type {CollectionSync[]} */
+  static #syncs = [];
+
   /** @param {(result: SyncResult) => void} [onUpdate] */
   static startAll(onUpdate) {
     configs.forEach((cfg, i) => {
@@ -48,6 +51,7 @@ export class FolderSync {
         cfg,
         connector: connectors[i],
       }, onUpdate);
+      FolderSync.#syncs.push(sync);
       /** @type {ReturnType<typeof setTimeout>} */
       let watchTimeout;
 
@@ -60,6 +64,18 @@ export class FolderSync {
         watchTimeout = setTimeout(() => sync.start(), 1000);
       });
     });
+  }
+
+  /**
+   * Uploads new and changed images of all collections once, without watching the folders
+   * @returns {Promise<CollectionSyncResult[]>}
+   */
+  static async syncAll() {
+    let syncs = FolderSync.#syncs.length ? FolderSync.#syncs : configs.map((cfg, i) => new CollectionSync({
+      cfg,
+      connector: connectors[i],
+    }));
+    return Promise.all(syncs.map((sync) => sync.start()));
   }
 
   /** @deprecated Use startAll() */
