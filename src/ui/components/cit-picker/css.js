@@ -1,7 +1,8 @@
 import { css } from '@symbiotejs/symbiote';
 
 export const styles = css`
-cit-image-picker {
+cit-image-picker,
+cit-widget-picker {
   position: absolute;
 
   dialog {

@@ -21,7 +21,7 @@ export class CollectionMenu extends Symbiote {
         this.$['^onSettingsOpen']();
       } else if (value === SHORTCUTS) {
         this.$['^onShortcutsOpen']();
-      } else if (await this.$['^canLeaveWidget']()) {
+      } else if (await this.$['^canLeave']()) {
         this.$['APP/collectionIndex'] = Number(value);
       }
     },

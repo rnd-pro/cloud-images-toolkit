@@ -210,7 +210,7 @@ export class CitSettings extends Symbiote {
   }
 
   async #save() {
-    if (!this.$.canSave || !await this.$['^canLeaveWidget']()) {
+    if (!this.$.canSave || !await this.$['^canLeave']()) {
       return;
     }
     this.$.canSave = false;
@@ -227,8 +227,9 @@ export class CitSettings extends Symbiote {
       this.#showError();
       return;
     }
-    // The page reloads, and the browser must not ask about the widget again
+    // The page reloads, and the browser must not ask about the changes again
     this.$['^isWidgetOpen'] = false;
+    this.$['^isStoryOpen'] = false;
     this.#isSaving = true;
     this.#update();
   }

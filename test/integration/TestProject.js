@@ -6,6 +6,7 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import WebSocket from 'ws';
 
 export const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../');
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
@@ -261,6 +262,31 @@ export function testProject(tmpDir, name, run) {
     } finally {
       await project.destroy();
     }
+  });
+}
+
+/**
+ * @param {string} port - of the dashboard
+ * @param {string} cmd
+ * @param {any} data
+ * @returns {Promise<{ data?: any, error?: string }>}
+ */
+export function sendCommand(port, cmd, data) {
+  return new Promise((resolve, reject) => {
+    let ws = new WebSocket(`ws://127.0.0.1:${port}`);
+    ws.on('open', () => ws.send(JSON.stringify({
+      cmd,
+      id: 1,
+      data,
+    })));
+    ws.on('message', (message) => {
+      let answer = JSON.parse(message.toString());
+      if (answer.cmd === 'RESULT') {
+        resolve(answer.data);
+        ws.close();
+      }
+    });
+    ws.on('error', reject);
   });
 }
 

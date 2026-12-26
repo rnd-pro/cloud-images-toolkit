@@ -1,10 +1,11 @@
 import Symbiote, { css } from '@symbiotejs/symbiote';
 import '../cit-chips/cit-chips.js';
+import '../cit-swatches/cit-swatches.js';
 
 /**
  * @typedef {Object} ControlSetting
  * @property {string} id
- * @property {'range' | 'number' | 'switch' | 'select' | 'text' | 'lines' | 'color' | 'chips'} control
+ * @property {'range' | 'number' | 'switch' | 'select' | 'text' | 'lines' | 'color' | 'swatches' | 'chips'} control
  * @property {any} [value]
  * @property {number} [min]
  * @property {number} [max]
@@ -97,6 +98,11 @@ const CONTROLS = {
     write: (el, value) => {
       el.value = value || '#000000';
     },
+  },
+  swatches: {
+    create: () => document.createElement('cit-swatches'),
+    read: (el) => el.value,
+    write: writeValue,
   },
   chips: {
     create: () => document.createElement('cit-chips'),

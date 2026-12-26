@@ -46,12 +46,12 @@ export const SHORTCUT_COLUMNS = [
       ],
     },
     {
-      name: 'Widget editor',
+      name: 'Widget and story editors',
       rows: [
         ['Save', [COMMAND, 'S']],
         ['Undo', [COMMAND, 'Z']],
         ['Redo', [SHIFT, COMMAND, 'Z']],
-        ['Remove the selected images', ['Delete']],
+        ['Remove the selected images or hotspot', ['Delete']],
         ['Close', ['Esc']],
       ],
     },

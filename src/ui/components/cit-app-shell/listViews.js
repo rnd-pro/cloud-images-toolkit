@@ -1,0 +1,70 @@
+import { getGridItems } from '../../getGridItems.js';
+import { withNewImages } from '../../newImages.js';
+import { getStoryItems } from '../../storyItems.js';
+import { getWidgetItems } from '../../widgetItems.js';
+
+/**
+ * @typedef {Object} ListView
+ * @property {import('../../getGridItems.js').GridItem[]} gridItems
+ * @property {string} name - of one item
+ * @property {boolean} isFiltered
+ * @property {string} emptyIcon
+ * @property {string} emptyText
+ */
+
+/**
+ * Lists of the views, they have the state of `cit-ui`
+ * @type {Record<string, (state: any, srcFolder: string) => ListView>}
+ */
+export const LIST_VIEWS = {
+  images: ({ images, tasks, folder, query, filterTags, withoutDescription, sortBy, isSortReversed }, srcFolder) => {
+    let isFiltered = Boolean(query || filterTags.length || withoutDescription);
+    return {
+      gridItems: getGridItems(withNewImages(images, tasks), {
+        srcFolder,
+        folder,
+        query,
+        tags: filterTags,
+        withoutDescription,
+        sortBy,
+        isSortReversed,
+      }),
+      name: 'image',
+      isFiltered,
+      emptyIcon: 'photo_library',
+      emptyText: isFiltered ? folder : `Drop images here, press Upload, or put files into ${folder}`,
+    };
+  },
+  ims: ({ widgets, pathsById, widgetQuery, widgetTypes, widgetSortBy, isWidgetSortReversed }, srcFolder) => {
+    let isFiltered = Boolean(widgetQuery || widgetTypes.length);
+    return {
+      gridItems: getWidgetItems(widgets, {
+        pathsById,
+        srcFolder,
+        query: widgetQuery,
+        types: widgetTypes,
+        sortBy: widgetSortBy,
+        isSortReversed: isWidgetSortReversed,
+      }),
+      name: 'widget',
+      isFiltered,
+      emptyIcon: 'animated_images',
+      emptyText: isFiltered ? '' : 'Press New widget, or select images and choose a type in Create widget',
+    };
+  },
+  stories: ({ stories, widgets, pathsById, storyQuery, storySortBy, isStorySortReversed }) => ({
+    gridItems: getStoryItems(stories, {
+      widgets,
+      pathsById,
+      query: storyQuery,
+      sortBy: storySortBy,
+      isSortReversed: isStorySortReversed,
+    }),
+    name: 'story',
+    isFiltered: Boolean(storyQuery),
+    emptyIcon: 'auto_stories',
+    emptyText: storyQuery ? '' : 'Press New story, or select widgets and press Create story',
+  }),
+};
+
+export default LIST_VIEWS;

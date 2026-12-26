@@ -13,6 +13,7 @@ import { createCommands } from './createCommands.js';
 import { isLocalRequest } from './isLocalRequest.js';
 import { handleLocalImage } from './localImages.js';
 import { saveDashboardAddress } from './openDashboard.js';
+import { StorySync } from './StorySync.js';
 
 /** Only these values go to the browser: a connector can keep secrets in the config */
 const BROWSER_FIELDS = [
@@ -76,6 +77,7 @@ const COLLECTION_DATA = {
   'sync-data': (collectionIndex) => FolderSync.getImages(collectionIndex),
   'ims-data': (collectionIndex) => ImsSync.getList(collectionIndex),
   'ims-files': (collectionIndex) => ImsSync.getFiles(collectionIndex),
+  'stories': (collectionIndex) => StorySync.getFolders(collectionIndex),
 };
 
 /**

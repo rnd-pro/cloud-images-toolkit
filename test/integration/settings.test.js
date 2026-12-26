@@ -2,8 +2,7 @@ import { after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'fs';
 import path from 'path';
-import WebSocket from 'ws';
-import { PROJECT_ROOT, testProject } from './TestProject.js';
+import { PROJECT_ROOT, sendCommand, testProject } from './TestProject.js';
 
 const TMP_DIR = path.resolve(PROJECT_ROOT, 'TMP/test-settings');
 
@@ -12,26 +11,9 @@ const TMP_DIR = path.resolve(PROJECT_ROOT, 'TMP/test-settings');
  * @param {Record<string, any>} profiles - changed settings by the indexes of the collections
  * @returns {Promise<{ data?: ProfileError[], error?: string }>}
  */
-function save(port, profiles) {
-  return new Promise((resolve, reject) => {
-    let ws = new WebSocket(`ws://127.0.0.1:${port}`);
-    ws.on('open', () => ws.send(JSON.stringify({
-      cmd: 'SAVE_CONFIG',
-      id: 1,
-      data: {
-        profiles,
-      },
-    })));
-    ws.on('message', (message) => {
-      let { cmd, data } = JSON.parse(message.toString());
-      if (cmd === 'RESULT') {
-        resolve(data);
-        ws.close();
-      }
-    });
-    ws.on('error', reject);
-  });
-}
+let save = (port, profiles) => sendCommand(port, 'SAVE_CONFIG', {
+  profiles,
+});
 
 /**
  * Two collections, the second one has a key in the config

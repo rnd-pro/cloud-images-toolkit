@@ -82,6 +82,7 @@ export function getWidgetState(ui) {
     history.reset(data);
     ui.$.widgetHash = '';
     ui.$.widgetImages = [];
+    ui.$.editedSceneId = '';
     show(data);
     ui.$.selection = [];
     ui.$.isWidgetOpen = true;
@@ -183,6 +184,11 @@ export function getWidgetState(ui) {
         return;
       }
       ui.$.isWidgetOpen = false;
+      if (ui.$.editedSceneId) {
+        ui.$.editedSceneId = '';
+        ui.$['APP/uiCtx'] = 'stories';
+        return;
+      }
       ui.ref.viewport.scrollTop = listTop;
       ui.$.selection = Object.hasOwn(ui.$.widgets, openedHash) ? [openedHash] : [];
       ui.ref.grid.showSelection();
@@ -222,10 +228,13 @@ export function getWidgetState(ui) {
           collectionIndex: ui.$['APP/collectionIndex'],
         },
       });
+      if (ui.$.editedSceneId) {
+        ui.$.onSceneWidgetSaved(widgetHash);
+      }
     },
 
     onWidgetsDelete: async () => {
-      let { selection, widgets, pathsById } = ui.$;
+      let { selection, widgets, pathsById, stories } = ui.$;
       let items = getWidgetItems(widgets, {
         pathsById,
         srcFolder: getSrcFolder(getCfg()),
@@ -237,6 +246,9 @@ export function getWidgetState(ui) {
       let isAgreed = await ui.$.ask(getWidgetsQuestion({
         names: items.map(({ name }) => name),
         pictures: items.flatMap(({ pictures }) => pictures.slice(0, 1)),
+        storyNames: Object.values(stories)
+          .filter(({ story }) => story?.scenes.some(({ widget }) => selection.includes(widget)))
+          .map(({ story }) => story.name),
       }));
       if (!isAgreed) {
         return;

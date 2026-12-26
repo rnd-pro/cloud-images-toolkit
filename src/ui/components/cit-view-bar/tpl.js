@@ -21,7 +21,7 @@ export const template = html`
   </div>
 
   <div tools>
-    <cit-menu stay-open icon="filter_list" caption="Filter" ${{'$.items': 'filterItems', '$.isActive': 'isFilterActive', '$.onSelect': 'onFilterSelect'}}></cit-menu>
+    <cit-menu stay-open icon="filter_list" caption="Filter" ${{'@hidden': '!hasFilter', '$.items': 'filterItems', '$.isActive': 'isFilterActive', '$.onSelect': 'onFilterSelect'}}></cit-menu>
     <cit-menu icon="sort" caption="Sort" ${{'$.items': 'sortItems', '$.onSelect': 'onSortSelect'}}></cit-menu>
     <button round title="Select all" ${{onclick: '^selectAll'}}>${icon('library_add_check')}</button>
   </div>
@@ -30,6 +30,8 @@ export const template = html`
 </div>
 
 <span zoom ${{'@hidden': '!^openedId', textContent: '^zoom'}}></span>
+
+<button test-run ${{'@hidden': '!canTestRun', '@current': '^isTestRun', onclick: '^onTestRun'}}><span class="material-symbols-outlined">{{runIcon}}</span>{{runText}}</button>
 
 <div grounds ${{onclick: 'onGroundClick'}}>
   <button ground="dark" title="Dark background"></button>

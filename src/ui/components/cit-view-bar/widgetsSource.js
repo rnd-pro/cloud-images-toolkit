@@ -6,10 +6,11 @@ export const WIDGETS_SOURCE = {
     'isWidgetOpen',
     'widgetName',
     'widgetStatus',
+    'editedSceneId',
   ],
   getPath: ($) => [
     {
-      name: 'Widgets',
+      name: $['^editedSceneId'] ? $['^story'].name : 'Widgets',
       path: 'widgets',
     },
     ...$['^isWidgetOpen'] ? [
@@ -20,7 +21,7 @@ export const WIDGETS_SOURCE = {
     ] : [],
   ],
   getStatus: ($) => $['^isWidgetOpen'] ? $['^widgetStatus'] : '',
-  getUpTitle: () => 'Back to the list',
+  getUpTitle: ($) => $['^editedSceneId'] ? 'Back to the story' : 'Back to the list',
   onPathClick: ($) => $['^isWidgetOpen'] && $['^onWidgetClose'](),
   onUp: ($) => $['^onWidgetClose'](),
 
@@ -35,25 +36,27 @@ export const WIDGETS_SOURCE = {
       'widgetSortBy',
       'isWidgetSortReversed',
     ],
-    filterFields: [
-      'widgets',
-      'widgetTypes',
-    ],
-    getFilterItems: ($) => {
-      /** @type {Record<string, WidgetFile>} */
-      let widgets = $['^widgets'];
-      let types = Object.values(widgets).map(({ data }) => data?.imsType);
-      return Object.entries(WIDGET_TYPES).map(([type, { name, icon }]) => ({
-        value: type,
-        name,
-        mark: $['^widgetTypes'].includes(type) ? 'check' : icon,
-        hint: types.filter((widgetType) => widgetType === type).length,
-        hasLine: false,
-      }));
-    },
-    onFilter: ($, value) => {
-      let types = $['^widgetTypes'];
-      $['^widgetTypes'] = types.includes(value) ? types.filter((type) => type !== value) : [...types, value];
+    filter: {
+      fields: [
+        'widgets',
+        'widgetTypes',
+      ],
+      getItems: ($) => {
+        /** @type {Record<string, WidgetFile>} */
+        let widgets = $['^widgets'];
+        let types = Object.values(widgets).map(({ data }) => data?.imsType);
+        return Object.entries(WIDGET_TYPES).map(([type, { name, icon }]) => ({
+          value: type,
+          name,
+          mark: $['^widgetTypes'].includes(type) ? 'check' : icon,
+          hint: types.filter((widgetType) => widgetType === type).length,
+          hasLine: false,
+        }));
+      },
+      onSelect: ($, value) => {
+        let types = $['^widgetTypes'];
+        $['^widgetTypes'] = types.includes(value) ? types.filter((type) => type !== value) : [...types, value];
+      },
     },
   },
 };

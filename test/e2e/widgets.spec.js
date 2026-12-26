@@ -12,7 +12,7 @@ async function getSaved(page) {
  * @param {string} name
  */
 function getSetting(page, name) {
-  return page.locator('cit-widget-setting').filter({
+  return page.locator('cit-widget-settings cit-setting-row').filter({
     hasText: name,
   }).locator('input');
 }
@@ -48,7 +48,7 @@ test.describe('Widgets', () => {
     await page.locator('cit-tile [tile]:not([folder])').click();
     await page.getByText('Create widget').click();
     await page.locator('cit-images-toolbar button[type="gallery"]').click();
-    let save = page.locator('[main-controls] button').filter({
+    let save = page.locator('[main-controls] button:visible').filter({
       hasText: 'Save',
     });
     await save.click();

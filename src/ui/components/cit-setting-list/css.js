@@ -1,9 +1,13 @@
 import { css } from '@symbiotejs/symbiote';
 
 export const styles = css`
-cit-widget-settings {
+cit-setting-list {
   display: block;
   font-size: var(--text-min);
+
+  &[hidden] {
+    display: none;
+  }
 
   > div {
     display: grid;
@@ -25,7 +29,9 @@ cit-widget-settings {
     }
 
     &[control='text'],
-    &[control='lines'] {
+    &[control='lines'],
+    &[control='swatches'],
+    &[wide] {
       grid-template-columns: minmax(0, 1fr);
       gap: 4px;
     }

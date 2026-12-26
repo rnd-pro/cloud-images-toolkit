@@ -49,6 +49,10 @@ CitMenu.rootStyles = css`
 cit-menu {
   display: contents;
 
+  &[hidden] {
+    display: none;
+  }
+
   [menu] {
     max-height: 60vh;
     overflow: auto;

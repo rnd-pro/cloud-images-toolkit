@@ -27,42 +27,11 @@ cit-widget-panel {
     }
   }
 
-  [block='widget-summary'] > cit-preview {
-    height: 200px;
-    background: var(--ground);
-    border-radius: var(--radius-min);
-    overflow: hidden;
-    cursor: zoom-in;
-
-    img {
-      background: none;
-    }
-  }
-
   label {
     display: flex;
     align-items: center;
     justify-content: space-between;
     font-size: var(--text-min);
-  }
-
-  pre {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    max-height: 130px;
-
-    &[pale] {
-      opacity: .5;
-    }
-  }
-
-  [note] {
-    font-size: var(--text-min);
-    color: var(--color-quiet);
-
-    &[hidden] {
-      display: none;
-    }
   }
 
   [data-image] {

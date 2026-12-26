@@ -32,7 +32,7 @@ export const template = html`
     Common viewer
     <input type="checkbox" switch ref="viewerSwitch" title="The code for ims-viewer, which loads any type of widget" ${{onchange: 'onViewerToggle'}}>
   </label>
-  <pre ${{'@pale': '!canCopyCode'}}><code>{{embedCode}}</code></pre>
+  <pre wrap ${{'@pale': '!canCopyCode'}}><code>{{embedCode}}</code></pre>
   <button ${{'@disabled': '!canCopyCode', onclick: 'onCodeCopy'}}>${icon('content_copy')}Copy embed code</button>
   <div note ${{'@hidden': 'canCopyCode'}}>Save the widget to use this code</div>
 </details>
@@ -42,6 +42,7 @@ export const template = html`
   <div controls grow>
     <button ${{'@hidden': '!canOpen', onclick: 'onOpen'}}>${icon('edit')}Edit</button>
     <button ${{'@hidden': '!canOpen', onclick: 'onJsonCopy'}}>${icon('data_object')}Copy JSON</button>
+    <button ${{'@disabled': '!canMakeStory', onclick: '^onStoryCreateFromWidgets'}}>${icon('auto_stories')}Create story</button>
     <button ${{onclick: '^onWidgetsDelete'}}>${icon('delete')}Delete</button>
   </div>
 </details>

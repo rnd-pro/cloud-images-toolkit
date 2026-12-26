@@ -19,7 +19,11 @@ const WS_STATUSES = {
 
 export class CitLeftPanel extends Symbiote {
   treeIcon = '';
+  sceneListIcon = '';
   hasFolders = false;
+  canAddSpot = false;
+  canUndo = false;
+  canRedo = false;
   wsStatus = 'connecting';
   wsStatusIcon = WS_STATUSES.connecting.icon;
   wsStatusColor = WS_STATUSES.connecting.color;
@@ -30,6 +34,18 @@ export class CitLeftPanel extends Symbiote {
     });
     this.sub('^isTreeFolded', (val) => {
       this.$.treeIcon = val ? 'left_panel_open' : 'left_panel_close';
+    });
+    ['sceneId', 'isTestRun', 'canUndoStory', 'canRedoStory'].forEach((name) => {
+      this.sub(`^${name}`, () => {
+        // The visitor does not edit
+        let isEditing = !this.$['^isTestRun'];
+        this.$.canAddSpot = isEditing && Boolean(this.$['^sceneId']);
+        this.$.canUndo = isEditing && this.$['^canUndoStory'];
+        this.$.canRedo = isEditing && this.$['^canRedoStory'];
+      });
+    });
+    this.sub('^areScenesFolded', (val) => {
+      this.$.sceneListIcon = val ? 'left_panel_open' : 'left_panel_close';
     });
     WsClient.onStatus((status) => {
       let { icon, color } = WS_STATUSES[status];
@@ -58,6 +74,11 @@ cit-left-panel {
   button[text] {
     padding: 0;
     font-size: var(--text-min);
+  }
+
+  button[round][current]:not(:disabled) {
+    background-color: rgba(255, 255, 255, .2);
+    color: inherit;
   }
 }
 `;
@@ -105,7 +126,26 @@ CitLeftPanel.template = html`
       ${{'@disabled': '!^hasWidgetContent', onclick: '^onWidgetTabOpen'}}
       title="Open in a New Tab">${icon('open_in_new')}</button>
   </div>
-  <div ui-ctx="images ims" ${{'@hidden': '!!^isItemOpen'}}>
+  <div ui-ctx="stories" ${{'@hidden': '!^isStoryOpen'}}>
+    <button round
+      ${{onclick: '^onSceneListToggle'}}
+      title="Scenes">
+      <span class="material-symbols-outlined">{{sceneListIcon}}</span>
+    </button>
+    <button round
+      ${{'@disabled': '!canAddSpot', '@current': '^isAddingSpot', onclick: '^onSpotToolClick'}}
+      title="Add Hotspot">${icon('add')}</button>
+    <button round
+      ${{'@disabled': '!canUndo', onclick: '^onStoryUndo'}}
+      title="Undo">${icon('undo')}</button>
+    <button round
+      ${{'@disabled': '!canRedo', onclick: '^onStoryRedo'}}
+      title="Redo">${icon('redo')}</button>
+    <button round
+      ${{'@disabled': '!^canRunStory', onclick: '^onStoryTabOpen'}}
+      title="Open in a New Tab">${icon('open_in_new')}</button>
+  </div>
+  <div ui-ctx="images ims stories" ${{'@hidden': '!!^isItemOpen'}}>
     <button round
       ${{onclick: '^scrollTop'}}
       title="Scroll to Top">${icon('arrow_upward')}</button>

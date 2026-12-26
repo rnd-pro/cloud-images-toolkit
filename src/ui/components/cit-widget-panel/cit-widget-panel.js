@@ -38,6 +38,7 @@ export class WidgetPanel extends Symbiote {
     /** @type {import('../../getFacts.js').Fact[]} */
     facts: [],
     canOpen: false,
+    canMakeStory: false,
     canDelete: false,
 
     hasData: false,
@@ -153,6 +154,7 @@ export class WidgetPanel extends Symbiote {
     this.$.pictures = isOne && files[0].data ? getWidgetPictures(files[0].data, pathsById) : [];
     this.$.hasPicture = this.$.pictures.length > 0;
     this.$.canOpen = isOne && Boolean(files[0].data);
+    this.$.canMakeStory = files.some(({ data }) => data);
     this.$.canDelete = files.length > 0;
     this.$.hasThumbs = files.length > 1;
     this.$.thumbs = files.length > 1 ? files.slice(0, MAX_THUMBS).map(({ data }) => ({

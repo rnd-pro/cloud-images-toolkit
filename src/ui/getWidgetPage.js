@@ -13,26 +13,55 @@ export function getWidgetUrlTemplate(version) {
 }
 
 /**
- * @param {WidgetData} data
  * @param {string} name
- * @returns {string} URL of a page that has only this widget
+ * @param {string} scriptUrl
+ * @param {(page: Document) => HTMLElement} createContent
+ * @returns {string} URL of the page
  */
-export function getWidgetPage(data, name) {
+function createPage(name, scriptUrl, createContent) {
   let page = document.implementation.createHTMLDocument(name);
   let style = page.createElement('style');
   style.textContent = 'body { margin: 0; font-family: sans-serif; } body > :not(script) { display: block; width: 100vw; height: 100vh; }';
   let script = page.createElement('script');
   script.type = 'module';
-  script.src = getWidgetUrlTemplate(data.version)
-    .replace('{{version}}', data.version || 'latest')
-    .replace('{{imsType}}', data.imsType);
-  let widget = page.createElement(`ims-${data.imsType}`);
-  widget.setAttribute('src-data', getDataUrl(data));
+  script.src = scriptUrl;
   page.head.append(style, script);
-  page.body.append(widget);
+  page.body.append(createContent(page));
   return URL.createObjectURL(new Blob([`<!DOCTYPE html>${page.documentElement.outerHTML}`], {
     type: 'text/html',
   }));
 }
 
-export default getWidgetPage;
+/**
+ * @param {WidgetData} data
+ * @param {string} name
+ * @returns {string} URL of a page that has only this widget
+ */
+export function getWidgetPage(data, name) {
+  let scriptUrl = getWidgetUrlTemplate(data.version)
+    .replace('{{version}}', data.version || 'latest')
+    .replace('{{imsType}}', data.imsType);
+  return createPage(name, scriptUrl, (page) => {
+    let widget = page.createElement(`ims-${data.imsType}`);
+    widget.setAttribute('src-data', getDataUrl(data));
+    return widget;
+  });
+}
+
+/**
+ * @param {Story} story
+ * @param {Record<string, WidgetData>} widgets - by their hashes
+ * @returns {string} URL of a page that has only this story
+ */
+export function getStoryPage(story, widgets) {
+  return createPage(story.name, `${window.location.origin}/assets/story.js`, (page) => {
+    let script = page.createElement('script');
+    script.type = 'application/json';
+    // The text must not close the element
+    script.textContent = JSON.stringify({
+      story,
+      widgets,
+    }).replaceAll('<', '\\u003c');
+    return script;
+  });
+}

@@ -28,12 +28,19 @@ export const CIT_UI_TPL = html`
           <div ui-ctx="ims" ${{'@hidden': '!isWidgetOpen'}}>
             <button accent ${{'@disabled': '!canSaveWidget', onclick: 'onWidgetSave'}}>${icon('save')}Save</button>
           </div>
+          <div ui-ctx="stories" ${{'@hidden': 'isStoryOpen'}}>
+            <button accent ${{onclick: 'onStoryCreate'}}>${icon('add')}New story</button>
+          </div>
+          <div ui-ctx="stories" ${{'@hidden': '!isStoryOpen'}}>
+            <button accent ${{'@disabled': '!canSaveStory', onclick: 'onStorySave'}}>${icon('save')}Save</button>
+          </div>
         </cit-ui-ctx>
       </div>
     </cit-tabs>
 
     <div view>
       <cit-folder-tree></cit-folder-tree>
+      <cit-scene-list></cit-scene-list>
       <div content>
         <cit-ui-ctx read-from="APP/uiCtx" process-inner-html="false">
           <div ui-ctx="images" ${{'@hidden': 'isProblemsOpen'}}>
@@ -45,12 +52,15 @@ export const CIT_UI_TPL = html`
           <div ui-ctx="ims">
             <cit-view-bar source="widgets"></cit-view-bar>
           </div>
+          <div ui-ctx="stories">
+            <cit-view-bar source="stories"></cit-view-bar>
+          </div>
         </cit-ui-ctx>
         <cit-dropzone process-inner-html="false">
           <div scroller ref="viewport" ${{'@hidden': '!isGridShown'}}>
             <cit-ui-ctx read-from="APP/uiCtx" process-inner-html="false">
 
-              <div ui-ctx="images ims">
+              <div ui-ctx="images ims stories">
                 <div empty-state ${{'@hidden': 'hasItems'}}>
                   <span class="material-symbols-outlined">{{emptyIcon}}</span>
                   <div title>{{emptyTitle}}</div>
@@ -60,14 +70,6 @@ export const CIT_UI_TPL = html`
                 <cit-image-grid ref="grid" ${{'@hidden': '!hasItems'}}></cit-image-grid>
               </div>
 
-              <div ui-ctx="stories" tiles>
-                <div empty-state>
-                  ${icon('auto_stories')}
-                  <div title>IMS Stories</div>
-                  <div sub>Coming soon...</div>
-                  <div>Give us a star on <a target="_blank" href="https://github.com/rnd-pro/cloud-images-toolkit">GitHub</a> to see it faster.</div>
-                </div>
-              </div>
               <div ui-ctx="video" tiles>
                 <div empty-state>
                   ${icon('play_circle')}
@@ -92,6 +94,7 @@ export const CIT_UI_TPL = html`
           </div>
           <cit-image-viewer ref="viewer" ${{'@hidden': '!openedId'}}></cit-image-viewer>
           <cit-widget-editor ref="widgetEditor" ${{'@hidden': '!isWidgetShown'}}></cit-widget-editor>
+          <cit-story-editor ${{'@hidden': '!isStoryShown'}}></cit-story-editor>
         </cit-dropzone>
         <cit-messages></cit-messages>
       </div>
@@ -102,7 +105,8 @@ export const CIT_UI_TPL = html`
   <cit-widget-strip ${{'@hidden': '!isWidgetShown'}}></cit-widget-strip>
 
   <div status>
-    <span>{{itemsInfo}}</span>
+    <span ${{'@hidden': 'isStoryShown'}}>{{itemsInfo}}</span>
+    <span ${{'@hidden': '!isStoryShown'}}>{{storyInfo}}</span>
     <span selected-size ${{'@hidden': '!hasSelection'}}>
       {{selectionSize}} selected
       <button round title="Deselect all" ${{'@hidden': '!!openedId', onclick: 'deselectAll'}}>${icon('close')}</button>
@@ -116,11 +120,13 @@ export const CIT_UI_TPL = html`
   <cit-ui-ctx read-from="APP/uiCtx" process-inner-html="false">
     <cit-images-toolbar></cit-images-toolbar>
     <cit-widget-panel></cit-widget-panel>
+    <cit-story-panel ref="storyPanel"></cit-story-panel>
   </cit-ui-ctx>
 </div>
 
 <cit-replace-dialog></cit-replace-dialog>
 <cit-image-picker ref="picker"></cit-image-picker>
+<cit-widget-picker ref="widgetPicker"></cit-widget-picker>
 <cit-settings ref="settings"></cit-settings>
 <cit-question ref="question"></cit-question>
 <cit-shortcuts ref="shortcuts"></cit-shortcuts>

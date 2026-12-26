@@ -28,6 +28,10 @@ cit-ui {
     &[column] {
       width: 10px;
     }
+
+    &[hidden] {
+      display: none;
+    }
   }
 
   [toolbar] {
@@ -68,9 +72,24 @@ cit-ui {
       box-shadow: inset 0 0 20px 0 rgba(0, 200, 255, .1);
       border: 1px solid rgba(0, 200, 255, .3);
 
+      &[wrap] {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        max-height: 130px;
+      }
+
+      &[pale] {
+        opacity: .5;
+      }
+
       code {
         outline: none;
       }
+    }
+
+    [note] {
+      font-size: var(--text-min);
+      color: var(--color-quiet);
     }
   }
 
@@ -217,6 +236,18 @@ cit-ui {
 
     > :not(summary, [hidden]) {
       margin-top: var(--gap-mid);
+    }
+
+    > cit-preview {
+      height: 200px;
+      background: var(--ground);
+      border-radius: var(--radius-min);
+      overflow: hidden;
+      cursor: zoom-in;
+
+      img {
+        background: none;
+      }
     }
   }
 

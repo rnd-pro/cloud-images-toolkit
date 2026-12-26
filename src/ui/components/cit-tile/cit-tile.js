@@ -82,7 +82,8 @@ cit-tile {
 
   [picture][empty] > [mark] {
     inset: 0;
-    margin: auto;
+    width: auto;
+    height: auto;
     background: none;
     color: var(--color-quiet);
     font-size: 48px;

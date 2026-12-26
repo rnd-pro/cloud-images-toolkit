@@ -4,6 +4,7 @@ import { getCollection } from './CFG.js';
 import FolderSync from './FolderSync.js';
 import ImsSync from './ImsSync.js';
 import { saveProfiles } from './saveProfiles.js';
+import { StorySync } from './StorySync.js';
 import { deleteVersions, restoreVersion } from './versionActions.js';
 
 /**
@@ -88,6 +89,16 @@ export function createCommands(send, sendToOthers, getPort) {
     DELETE_IMS: async (data) => {
       ImsSync.delete(typeof data === 'string' ? data : data?.hash, data?.collectionIndex);
       send('TEXT', 'Widget deleted.');
+      send('UPDATE_IMS');
+    },
+    SAVE_STORY: async (data) => {
+      StorySync.save(data.id, data.files, data.collectionIndex);
+      send('TEXT', 'Story saved.');
+      send('UPDATE_IMS');
+    },
+    DELETE_STORY: async (data) => {
+      StorySync.delete(data.id, data.collectionIndex);
+      send('TEXT', 'Story deleted.');
       send('UPDATE_IMS');
     },
     PUB_DATA_IMG: async (/** @type {WsMsgData} */ msgData) => {

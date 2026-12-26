@@ -196,7 +196,46 @@ declare type WidgetFile = {
   error?: string,
 };
 
-declare type WsCmdType = 'HELLO' | 'FETCH' | 'REMOVE' | 'UPDATE' | 'EDIT' | 'TEXT' | 'SAVE_IMS' | 'PUB_DATA_IMG' | 'DELETE_IMS' | 'UPDATE_IMS' | 'SAVE_CONFIG' | 'RELOAD' | 'SYNC' | 'RESULT' | 'ACTIVITY' | 'RETRY' | 'DISCARD' | 'CLEAR_ACTIVITY' | 'CHECK' | 'UPLOAD_AGAIN' | 'RESTORE_VERSION' | 'DELETE_VERSIONS';
+/** The other fields are described in the `hotspots` docs of IMS */
+declare type StorySpot = {
+  id: string,
+  label?: string,
+  color?: string,
+  /** Shares of the picture size */
+  x?: number,
+  y?: number,
+  /** ID of the scene that it opens. The addresses for `ims-viewer` are added at saving */
+  scene?: string,
+  url?: string,
+  action?: string,
+  [field: string]: any,
+};
+
+declare type StoryScene = {
+  /** Name of its hotspot file */
+  id: string,
+  name: string,
+  /** Hash of the widget */
+  widget: string,
+  spots: StorySpot[],
+};
+
+/** Widgets that open each other by hotspots. The first scene is the start */
+declare type Story = {
+  name: string,
+  scenes: StoryScene[],
+};
+
+declare type StoryFolder = {
+  /** Last saving */
+  date: string,
+  /** Content by the names of the files, see `storyFiles.js` */
+  files?: Record<string, any>,
+  /** The reason why the story can not be read */
+  error?: string,
+};
+
+declare type WsCmdType = 'HELLO' | 'FETCH' | 'REMOVE' | 'UPDATE' | 'EDIT' | 'TEXT' | 'SAVE_IMS' | 'PUB_DATA_IMG' | 'DELETE_IMS' | 'UPDATE_IMS' | 'SAVE_STORY' | 'DELETE_STORY' | 'SAVE_CONFIG' | 'RELOAD' | 'SYNC' | 'RESULT' | 'ACTIVITY' | 'RETRY' | 'DISCARD' | 'CLEAR_ACTIVITY' | 'CHECK' | 'UPLOAD_AGAIN' | 'RESTORE_VERSION' | 'DELETE_VERSIONS';
 
 declare type WsMsg = {
   cmd: WsCmdType,

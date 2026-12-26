@@ -1,41 +1,21 @@
-import Symbiote from '@symbiotejs/symbiote';
 import { configs } from '../../../node/CFG.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { getGridItems } from '../../getGridItems.js';
-import { runShortcut } from '../../shortcuts.js';
-import '../cit-image-grid/cit-image-grid.js';
-import '../cit-view-bar/cit-view-bar.js';
-import { styles } from './css.js';
-import { template } from './tpl.js';
+import { Picker } from '../cit-picker/Picker.js';
+import { getPickerTemplate } from '../cit-picker/tpl.js';
 
-/** @type {import('../../shortcuts.js').Shortcuts} */
-const KEYS = {
-  Backspace: (state) => state.onFolderUp(),
-  Enter: (state) => state.onAddClick(),
-  'Mod+a': (state) => state.selectAll(),
-};
+/** Folders of images, for adding images to a widget */
+export class ImagePicker extends Picker {
 
-/** The same folder view as in Images, for adding images to a widget. It has its own folder, search and selection */
-export class ImagePicker extends Symbiote {
-
-  #isOpen = false;
+  itemName = 'image';
 
   init$ = {
-    name: '',
-    addText: '',
-    hasSelection: false,
-    hasItems: true,
-
+    ...this.commonState,
     folder: '',
     query: '',
     /** @type {string[]} */
     filterTags: [],
     withoutDescription: false,
-    openedId: '',
-    /** @type {import('../../getGridItems.js').GridItem[]} */
-    gridItems: [],
-    /** @type {string[]} */
-    selection: [],
 
     onFolderOpen: (/** @type {string} */ path) => {
       this.$.folder = path;
@@ -48,37 +28,12 @@ export class ImagePicker extends Symbiote {
       }
     },
 
-    onItemOpen: (/** @type {import('../../getGridItems.js').GridItem} */ { id, isFolder, content }) => {
-      if (isFolder) {
-        this.$.folder = id;
+    onItemOpen: (/** @type {import('../../getGridItems.js').GridItem} */ item) => {
+      if (item.isFolder) {
+        this.$.folder = item.id;
       } else {
-        this.#add(content);
+        this.addItem(item);
       }
-    },
-
-    selectAll: () => {
-      this.$.selection = this.$.gridItems.flatMap(({ content }) => content);
-    },
-
-    onAddClick: () => {
-      // As they are in the grid, not in the order of clicks
-      let selected = new Set(this.$.selection);
-      if (!selected.size) {
-        return;
-      }
-      this.#add(this.$.gridItems.flatMap(({ content }) => content).filter((imgPath) => selected.has(imgPath)));
-    },
-
-    onKey: (/** @type {KeyboardEvent} */ e) => {
-      runShortcut(e, this.$, KEYS);
-    },
-
-    onCancel: () => {
-      this.ref.dialog.close();
-    },
-
-    onClose: () => {
-      this.#isOpen = this.ref.dialog.open;
     },
   };
 
@@ -87,17 +42,13 @@ export class ImagePicker extends Symbiote {
   }
 
   /** @param {string[]} imgPaths */
-  #add(imgPaths) {
-    this.ref.dialog.close();
+  onAdd(imgPaths) {
     this.$['^onWidgetImagesAdd'](imgPaths);
   }
 
-  #update = () => {
-    if (!this.#isOpen) {
-      return;
-    }
+  getItems() {
     let { folder, query, filterTags, withoutDescription } = this.$;
-    this.$.gridItems = getGridItems(this.$['^images'], {
+    return getGridItems(this.$['^images'], {
       srcFolder: this.#srcFolder,
       folder,
       query,
@@ -106,42 +57,28 @@ export class ImagePicker extends Symbiote {
       sortBy: this.$['^sortBy'],
       isSortReversed: this.$['^isSortReversed'],
     });
-    this.$.hasItems = this.$.gridItems.length > 0;
-  };
+  }
 
   /**
    * @param {string} name - of the widget
    * @param {string} folder
    */
   open(name, folder) {
-    this.#isOpen = true;
-    this.$.name = name;
     this.$.query = '';
     this.$.filterTags = [];
     this.$.withoutDescription = false;
-    this.ref.dialog.showModal();
     this.$.folder = folder;
+    this.show(name);
   }
 
   renderCallback() {
-    ['folder', 'query', 'filterTags', 'withoutDescription'].forEach((name) => {
-      this.sub(name, () => {
-        this.$.selection = [];
-        this.ref.scroller.scrollTop = 0;
-        this.#update();
-      }, false);
-    });
+    this.watch(['folder', 'query', 'filterTags', 'withoutDescription']);
     ['^images', '^sortBy', '^isSortReversed'].forEach((name) => {
-      this.sub(name, this.#update, false);
-    });
-    this.sub('selection', ({ length }) => {
-      this.$.hasSelection = length > 0;
-      this.$.addText = length ? `Add ${length} ${length === 1 ? 'image' : 'images'}` : 'Add images';
+      this.sub(name, this.update, false);
     });
   }
 }
 
-ImagePicker.rootStyles = styles;
-ImagePicker.template = template;
+ImagePicker.template = getPickerTemplate('Add images to', 'images');
 
 ImagePicker.reg('cit-image-picker');

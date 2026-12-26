@@ -23,6 +23,7 @@ A powerful toolkit for managing image collections directly in your codebase, wit
   - Panorama viewers
   - 360° object views
   - And more...
+- Interactive stories: widgets linked by hotspots, with one embed code for the whole story
 - Multi-CDN support with built-in connectors:
   - [Cloudflare Images](https://developers.cloudflare.com/images/)
   - [Cloudinary](https://cloudinary.com/)
@@ -35,7 +36,7 @@ A powerful toolkit for managing image collections directly in your codebase, wit
 ## Coming soon
 
 - Video publishing & video collections view
-- Advanced [IMS](https://github.com/rnd-pro/immersive-media-spots)-based hypermedia composer
+- Timeline of the hotspots and a map of the scenes for interactive stories
 - Built-in AI image generation support and prompt editor
 - Image modifications and transformations:
   - Watermarks
@@ -220,7 +221,7 @@ CIT uses specific macros in URL templates to dynamically construct paths. These 
 - `{UID}` — The unique identifier of the image (typically the CDN ID).
 - `{VARIANT}` — The specific variant string requested (e.g., `320`, `public`).
 - `{PROJECT}` — Your configured `projectId` (e.g., Cloudflare Account ID, Cloudinary Cloud Name). Works in all templates.
-- `{HASH}` — The hash of the widget data, used in the `imsUrlTemplate` to identify an Interactive Media Spot (IMS) descriptor file.
+- `{HASH}` — The hash of the widget data, used in the `imsUrlTemplate` to identify an Interactive Media Spot (IMS) descriptor file. For stories it is a path, such as `stories/my-story/start`, so publish the widget folder together with its subfolders.
 
 ## CDN Connectors
 

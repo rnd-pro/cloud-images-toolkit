@@ -54,6 +54,23 @@ const EDITOR_KEYS = {
   Backspace: (state) => state.onWidgetImagesRemove(),
 };
 
+/** @type {Shortcuts} */
+const STORY_KEYS = {
+  Escape: (state) => {
+    if (state.isTestRun) {
+      state.onTestRun();
+    } else if (state.isAddingSpot) {
+      state.isAddingSpot = false;
+    } else if (state.spotId) {
+      state.spotId = '';
+    } else {
+      state.onStoryClose();
+    }
+  },
+  Delete: (state) => state.onSpotRemove(),
+  Backspace: (state) => state.onSpotRemove(),
+};
+
 const FIELDS = 'input, textarea, select, [contenteditable="true"]';
 
 /** They have their own undo and use all keys */
@@ -80,12 +97,10 @@ let clickedControl = null;
  * @returns {Shortcuts} keys of the current view
  */
 function getViewKeys(state) {
-  if (state.isWidgetShown) {
-    return EDITOR_KEYS;
-  }
   let views = {
     images: state.openedId ? VIEWER_KEYS : GRID_KEYS,
-    ims: LIST_KEYS,
+    ims: state.isWidgetShown ? EDITOR_KEYS : LIST_KEYS,
+    stories: state.isStoryShown ? STORY_KEYS : LIST_KEYS,
   };
   return views[state['APP/uiCtx']] || {};
 }
@@ -111,6 +126,25 @@ export function runShortcut(e, state, shortcuts) {
 }
 
 /**
+ * @param {any} state
+ * @returns {{ save: () => void, undo: () => void, redo: () => void } | null} actions of the opened editor
+ */
+function getEditor(state) {
+  if (state.isWidgetShown) {
+    return {
+      save: state.onWidgetSave,
+      undo: state.onWidgetUndo,
+      redo: state.onWidgetRedo,
+    };
+  }
+  return state.isStoryShown && !state.isTestRun ? {
+    save: state.onStorySave,
+    undo: state.onStoryUndo,
+    redo: state.onStoryRedo,
+  } : null;
+}
+
+/**
  * @param {KeyboardEvent} e
  * @param {any} state - state of `cit-ui`
  */
@@ -119,20 +153,21 @@ function onKey(e, state) {
     return;
   }
   let hasCommand = e.ctrlKey || e.metaKey;
-  if (state.isWidgetShown && hasCommand && e.key === 's') {
+  let editor = getEditor(state);
+  if (editor && hasCommand && e.key === 's') {
     e.preventDefault();
-    state.onWidgetSave();
+    editor.save();
     return;
   }
 
   let isTyping = /** @type {HTMLElement} */ (e.target).closest(TEXT_FIELDS);
   let isUndo = hasCommand && e.key.toLowerCase() === 'z' && !isTyping;
-  if (state.isWidgetShown && isUndo) {
+  if (editor && isUndo) {
     e.preventDefault();
     if (e.shiftKey) {
-      state.onWidgetRedo();
+      editor.redo();
     } else {
-      state.onWidgetUndo();
+      editor.undo();
     }
     return;
   }

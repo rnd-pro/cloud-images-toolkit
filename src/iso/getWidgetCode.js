@@ -11,6 +11,17 @@ export function getDataUrl(data) {
 }
 
 /**
+ * @param {string} fileName - without the extension
+ * @param {string} [imsUrlTemplate]
+ * @returns {string} public address of the file
+ */
+export function getWidgetUrl(fileName, imsUrlTemplate) {
+  return fillTpl(imsUrlTemplate || '{HASH}.json', {
+    HASH: fileName,
+  });
+}
+
+/**
  * @param {string} tag
  * @param {string} hash
  * @param {string} dataUrl - is used when the public URL is not set
@@ -18,9 +29,7 @@ export function getDataUrl(data) {
  * @returns {string}
  */
 export function getWidgetCode(tag, hash, dataUrl, imsUrlTemplate) {
-  let url = imsUrlTemplate ? fillTpl(imsUrlTemplate, {
-    HASH: hash,
-  }) : dataUrl;
+  let url = imsUrlTemplate ? getWidgetUrl(hash, imsUrlTemplate) : dataUrl;
   return /*html*/ `<${tag} src-data="${url}"></${tag}>`;
 }
 

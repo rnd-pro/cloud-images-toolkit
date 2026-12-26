@@ -8,17 +8,39 @@ let watchTimeouts = {};
 
 /**
  * @param {CITConfig} cfg
- * @param {string} hash
+ * @param {string[]} names - folders and the name of the file without the extension
  * @returns {string}
  */
-function getDescriptorPath(cfg, hash) {
+export function getDescriptorPath(cfg, ...names) {
   if (!cfg.imsDataFolder) {
     throw new Error('Set "imsDataFolder" in cit-config.json to save widgets');
   }
-  if (!hash || path.basename(hash) !== hash) {
-    throw new Error(`Invalid IMS descriptor name: ${hash}`);
+  let wrongName = names.find((name) => !name || ['.', '..'].includes(name) || path.basename(name) !== name);
+  if (wrongName !== undefined) {
+    throw new Error(`Invalid IMS descriptor name: ${wrongName}`);
   }
-  return `${cfg.imsDataFolder}/${hash}.json`.replaceAll('//', '/');
+  return `${cfg.imsDataFolder}/${names.join('/')}.json`.replaceAll('//', '/');
+}
+
+/**
+ * @param {string} filePath
+ * @returns {any}
+ */
+export function readDescriptor(filePath) {
+  let data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  if (data?.constructor !== Object) {
+    throw new Error('It is not an object');
+  }
+  return data;
+}
+
+/**
+ * @param {CITConfig} cfg
+ * @param {string} filePath
+ * @param {any} data
+ */
+export function writeDescriptor(cfg, filePath, data) {
+  writeFileSafely(filePath, cfg.imsDataMinify === false ? JSON.stringify(data, null, 2) : JSON.stringify(data));
 }
 
 export class ImsSync {
@@ -42,11 +64,7 @@ export class ImsSync {
         date: fs.statSync(filePath).mtime.toISOString(),
       };
       try {
-        let data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-        if (data?.constructor !== Object) {
-          throw new Error('It is not an object');
-        }
-        widgetFile.data = data;
+        widgetFile.data = readDescriptor(filePath);
       } catch (err) {
         widgetFile.error = err.message;
       }
@@ -90,8 +108,9 @@ export class ImsSync {
       if (watchedFolders.has(folder)) continue;
       watchedFolders.add(folder);
 
+      // Stories are in subfolders
       fs.watch(folder, {
-        recursive: false,
+        recursive: true,
       }, (eventType, fileName) => {
         if (fileName && fileName.endsWith('.json')) {
           clearTimeout(watchTimeouts[folder]);
@@ -115,9 +134,7 @@ export class ImsSync {
    */
   static save(hash, data, collectionIndex = 0) {
     let { cfg } = getCollection(collectionIndex);
-    let descriptorPath = getDescriptorPath(cfg, hash);
-    let jsonStr = cfg.imsDataMinify === false ? JSON.stringify(data, null, 2) : JSON.stringify(data);
-    writeFileSafely(descriptorPath, jsonStr);
+    writeDescriptor(cfg, getDescriptorPath(cfg, hash), data);
   }
 
   /**

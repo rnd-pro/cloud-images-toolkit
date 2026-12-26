@@ -2,11 +2,14 @@
 
 const MAX_NAMES = 3;
 
+/** @type {(name: string) => string} */
+export let getPlural = (name) => name.endsWith('y') ? `${name.slice(0, -1)}ies` : `${name}s`;
+
 /**
  * @param {number} count
  * @param {string} name
  */
-export let getCountText = (count, name) => `${count} ${name}${count === 1 ? '' : 's'}`;
+export let getCountText = (count, name) => `${count} ${count === 1 ? name : getPlural(name)}`;
 
 /**
  * @param {string[]} names
@@ -19,14 +22,15 @@ function getNames(names) {
 
 /**
  * @param {string} subject
- * @param {string[]} widgetNames
+ * @param {string[]} userNames
+ * @param {'widget' | 'story'} [userType]
  * @returns {import('./components/cit-question/cit-question.js').QuestionFact[]}
  */
-function getUseFacts(subject, widgetNames) {
-  return widgetNames.length ? [
+function getUseFacts(subject, userNames, userType = 'widget') {
+  return userNames.length ? [
     {
       icon: 'error',
-      text: `${subject} used in ${getCountText(widgetNames.length, 'widget')}: ${getNames(widgetNames)}`,
+      text: `${subject} used in ${getCountText(userNames.length, userType)}: ${getNames(userNames)}`,
       isWarning: true,
     },
   ] : [];
@@ -94,23 +98,21 @@ export function getVersionsQuestion({ subject, pictures, widgetNames }) {
 }
 
 /**
- * @param {Object} options
- * @param {string[]} options.names
- * @param {string[]} options.pictures
+ * @param {string[]} names
+ * @param {string[]} pictures
+ * @param {string} type
+ * @param {import('./components/cit-question/cit-question.js').QuestionFact[]} facts
  * @returns {Question}
  */
-export function getWidgetsQuestion({ names, pictures }) {
+function getFilesQuestion(names, pictures, type, facts) {
   let isOne = names.length === 1;
-  let subject = isOne ? names[0] : getCountText(names.length, 'widget');
+  let subject = isOne ? names[0] : getCountText(names.length, type);
   return {
     title: 'Delete',
     subject,
     pictures,
     facts: [
-      {
-        icon: 'photo_library',
-        text: 'The images stay',
-      },
+      ...facts,
       {
         icon: 'link',
         text: `Pages that use ${isOne ? 'it' : 'them'} will not show ${isOne ? 'it' : 'them'} any more`,
@@ -119,6 +121,38 @@ export function getWidgetsQuestion({ names, pictures }) {
     actionText: isOne ? 'Delete' : `Delete ${subject}`,
     isDangerous: true,
   };
+}
+
+/**
+ * @param {Object} options
+ * @param {string[]} options.names
+ * @param {string[]} options.pictures
+ * @param {string[]} options.storyNames - stories that use the widgets
+ * @returns {Question}
+ */
+export function getWidgetsQuestion({ names, pictures, storyNames }) {
+  return getFilesQuestion(names, pictures, 'widget', [
+    {
+      icon: 'photo_library',
+      text: 'The images stay',
+    },
+    ...getUseFacts(names.length === 1 ? 'It is' : 'They are', storyNames, 'story'),
+  ]);
+}
+
+/**
+ * @param {Object} options
+ * @param {string[]} options.names
+ * @param {string[]} options.pictures
+ * @returns {Question}
+ */
+export function getStoriesQuestion({ names, pictures }) {
+  return getFilesQuestion(names, pictures, 'story', [
+    {
+      icon: 'animated_images',
+      text: 'The widgets stay',
+    },
+  ]);
 }
 
 /**

@@ -7,12 +7,16 @@ const DEFAULTS = {
   /** @type {import('./widgetItems.js').WidgetSortType} */
   widgetSortBy: 'date',
   isWidgetSortReversed: false,
+  /** @type {import('./storyItems.js').StorySortType} */
+  storySortBy: 'date',
+  isStorySortReversed: false,
   /** Embed code for `ims-viewer`, which loads the widget by its type */
   isCommonViewer: true,
   tileSize: 140,
   /** Background of the previews: dark, grey, checker or light */
   ground: 'dark',
   isTreeFolded: false,
+  areScenesFolded: false,
   /** Blocks of the panel at the right */
   foldedBlocks: ['widget', 'widget-image'],
 };

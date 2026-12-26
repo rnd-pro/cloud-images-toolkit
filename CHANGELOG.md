@@ -8,7 +8,7 @@ All notable changes to this project will be documented in this file.
 - The dashboard needs only one port. `wsPort` is not used any more and can be removed from the config
 - The dashboard works without other servers: Symbiote.js, IMS widgets, icons and the logo come from the installed packages
 - The settings of all collections are in one window: clear fields with short explanations, and JSON for the rest. It replaces the data editor from `x-boost`, and collections are switched only in the menu of the top row
-- The dashboard asks in its own windows. Before a deletion they show the images, where they are deleted from and the widgets that use them
+- The dashboard asks in its own windows. Before a deletion they show the images, where they are deleted from, and the widgets or stories that use them
 - Space plays and pauses the images of the folder when an image is opened. Escape or Backspace closes the image
 - Images in the sync data file are sorted by path, so changes in git stay small. The file is converted at the first start, and the original is saved with the `.v1-backup` ending. Keys and fields stay the same
 - Up to 4 images are uploaded, downloaded or deleted at the same time. Before, uploads went one by one, and downloads and deletions all at once
@@ -29,6 +29,7 @@ All notable changes to this project will be documented in this file.
 - `cit sync` uploads new and changed images and exits, for git hooks and CI
 - `cit check` finds images that are not uploaded or are missing on the CDN, old local files and damaged data
 - The dashboard shows the problems that `cit check` finds, and can upload missing images again or update old local files
+- IMS stories: put hotspots on your widgets that open the next ones, try the way of a visitor, and get one embed code. It stays the same when you change the story
 - Old versions of an image in the dashboard: compare them with the current one, go back to one of them, or delete them
 - `cit mcp`: an MCP server that lets AI agents find, describe and upload images, get the embed code and create widgets. Deletion is off until you set `allowAgentDelete` for a collection
 - An agent skill in `skills/cit`

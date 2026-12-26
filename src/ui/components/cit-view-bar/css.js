@@ -118,6 +118,16 @@ cit-view-bar {
     display: flex;
   }
 
+  [test-run] {
+    height: var(--ui-size-min);
+    background-color: var(--bg-panel);
+
+    &[current] {
+      background-color: var(--color-2);
+      color: var(--color-1);
+    }
+  }
+
   [grounds] {
     display: flex;
     gap: 6px;

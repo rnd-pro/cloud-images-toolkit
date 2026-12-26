@@ -44,6 +44,7 @@ async function buildFiles() {
   let { outputFiles } = await esbuild.build({
     entryPoints: {
       app: getPath('./src/ui/components/cit-app-shell/cit-ui.js'),
+      story: getPath('./src/ui/storyPage.js'),
       ...Object.fromEntries(IMS_TYPES.map((type) => {
         return [`ims/${type}`, `immersive-media-spots/wgt/${type}/index.js`];
       })),

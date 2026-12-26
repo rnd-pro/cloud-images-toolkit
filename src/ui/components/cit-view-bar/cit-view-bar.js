@@ -3,6 +3,7 @@ import '../cit-menu/cit-menu.js';
 import { styles } from './css.js';
 import { IMAGES_SOURCE } from './imagesSource.js';
 import { PROBLEMS_SOURCE } from './problemsSource.js';
+import { STORIES_SOURCE } from './storiesSource.js';
 import { template } from './tpl.js';
 import { WIDGETS_SOURCE } from './widgetsSource.js';
 
@@ -17,6 +18,7 @@ import { WIDGETS_SOURCE } from './widgetsSource.js';
  * @property {($: any) => string} getUpTitle
  * @property {($: any, path: string) => void} onPathClick
  * @property {($: any) => void} onUp
+ * @property {boolean} [hasTestRun]
  * @property {ListTools} [listTools] - without them the bar has only the path and the background
  */
 
@@ -25,9 +27,14 @@ import { WIDGETS_SOURCE } from './widgetsSource.js';
  * @property {string} queryName
  * @property {Record<string, string>} sortNames
  * @property {[string, string]} sortFields - the type and the direction
- * @property {string[]} filterFields
- * @property {($: any) => MenuItem[]} getFilterItems
- * @property {($: any, value: string) => void} onFilter
+ * @property {ListFilter} [filter]
+ */
+
+/**
+ * @typedef {Object} ListFilter
+ * @property {string[]} fields
+ * @property {($: any) => MenuItem[]} getItems
+ * @property {($: any, value: string) => void} onSelect
  */
 
 /** @type {Record<string, BarSource>} */
@@ -35,6 +42,7 @@ const SOURCES = {
   images: IMAGES_SOURCE,
   problems: PROBLEMS_SOURCE,
   widgets: WIDGETS_SOURCE,
+  stories: STORIES_SOURCE,
 };
 
 /** Path, search, filter and sorting of the view, tile size and background */
@@ -49,7 +57,11 @@ export class ViewBar extends Symbiote {
     isRoot: true,
     isItemOpen: false,
     canAddFolder: false,
+    canTestRun: false,
+    runIcon: '',
+    runText: '',
     upTitle: '',
+    hasFilter: false,
     /** @type {MenuItem[]} */
     filterItems: [],
     isFilterActive: false,
@@ -86,7 +98,7 @@ export class ViewBar extends Symbiote {
     },
 
     onFilterSelect: (/** @type {string} */ value) => {
-      this.#source.listTools.onFilter(this.$, value);
+      this.#source.listTools.filter.onSelect(this.$, value);
     },
 
     onSortSelect: (/** @type {string} */ value) => {
@@ -122,7 +134,7 @@ export class ViewBar extends Symbiote {
   };
 
   #updateFilter = () => {
-    this.$.filterItems = this.#source.listTools.getFilterItems(this.$);
+    this.$.filterItems = this.#source.listTools.filter.getItems(this.$);
     this.$.isFilterActive = this.$.filterItems.some(({ mark }) => mark === 'check');
   };
 
@@ -148,8 +160,11 @@ export class ViewBar extends Symbiote {
   }
 
   #initListTools() {
-    let { filterFields, sortFields, queryName } = this.#source.listTools;
-    this.#subscribe(filterFields, this.#updateFilter);
+    let { filter, sortFields, queryName } = this.#source.listTools;
+    this.$.hasFilter = Boolean(filter);
+    if (filter) {
+      this.#subscribe(filter.fields, this.#updateFilter);
+    }
     this.#subscribe(sortFields, this.#updateSorting);
     this.sub(`^${queryName}`, (query) => {
       // A space at the end of the text that is being typed stays
@@ -165,6 +180,14 @@ export class ViewBar extends Symbiote {
     this.#subscribe(this.#source.pathFields, this.#updatePath);
     if (this.#source.listTools) {
       this.#initListTools();
+    }
+    if (this.#source.hasTestRun) {
+      this.#subscribe(['isTestRun', 'isStoryOpen', 'canRunStory'], () => {
+        let isRunning = this.$['^isTestRun'];
+        this.$.canTestRun = this.$['^isStoryOpen'] && this.$['^canRunStory'];
+        this.$.runIcon = isRunning ? 'stop' : 'play_arrow';
+        this.$.runText = isRunning ? 'Stop test run' : 'Test run';
+      });
     }
     this.sub('^ground', (ground) => {
       this.querySelectorAll('[ground]').forEach((el) => {
