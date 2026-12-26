@@ -3,10 +3,6 @@ import { icon } from '../../icon.js';
 
 export default html`
 <div toolbar caption="Filtering & Selection">
-  <div controls grow>
-    <info-row caption="Filtered: " ${{textContent: '^filteredSize'}}></info-row>
-    <info-row caption="Selected: " ${{textContent: '^selectionSize'}}></info-row>
-  </div>
   <input 
     type="text"
     placeholder="Filter by path pattern"

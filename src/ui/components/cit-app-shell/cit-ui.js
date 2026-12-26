@@ -3,17 +3,22 @@ export { default as AppData } from '../../data/AppData.js';
 
 import '../exports.js';
 
+import { TOKENS_CSS } from '../../styles/tokens.js';
+import { CONTROLS_CSS } from '../../styles/controls.js';
 import { CIT_UI_CSS } from './css.js';
 import { CIT_UI_TPL } from './tpl.js';
 
 import { getImgCode } from '../../../iso/getImgCode.js';
 import { CFG, configs } from '../../../node/CFG.js';
 import { getImgUrl } from '../../../iso/getImgUrl.js';
+import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { WsClient } from '../../WsClient.js';
 import { sortBySubNumber } from '../../../iso/sortBySubNumber.js';
 import { getFilesAndFolders } from '../../getFilesAndFolders.js';
+import { getFolderTree } from '../../getFolderTree.js';
 import { getCloudImagesData } from '../../getCloudImagesData.js';
 import { getImsData } from '../../getImsData.js';
+import { uploadFiles } from '../../uploadFiles.js';
 
 
 /**
@@ -46,7 +51,7 @@ class CitUi extends Symbiote {
     selection: [],
     selectionSize: 0,
     hasSelection: false,
-    filteredSize: 0,
+    itemsInfo: '',
     current: null,
     embedCode: '...',
     filterSubstr: '',
@@ -58,6 +63,8 @@ class CitUi extends Symbiote {
     currentImsType: '',
     folderHistory: [],
     historyBackAvailable: false,
+    folderTree: null,
+    isTreeFolded: false,
     wsStatus: 'connecting',
     wsStatusIcon: 'sync',
     wsStatusColor: 'var(--color-4)',
@@ -144,8 +151,7 @@ class CitUi extends Symbiote {
     onVariantClick: (e) => {
       let variant = e.target.getAttribute('variant');
       if (variant) {
-        let activeCfg = configs[this.$['APP/collectionIndex']] || CFG;
-        window.open(getImgUrl(activeCfg, this.$.current.$.cdnId, variant), '_blank');
+        window.open(getImgUrl(this.#cfg, this.$.current.$.cdnId, variant), '_blank');
       }
     },
 
@@ -266,11 +272,39 @@ class CitUi extends Symbiote {
       }
     },
 
-    onHistoryBack: () => {
-      this.$.folderHistory.pop();
-      this.$.filterSubstr = this.$.folderHistory.length ? this.$.folderHistory.join('/') + '/' : '';
-      this.notify('folderHistory');
+    onFolderOpen: (/** @type {string} */ path) => {
+      this.$.folderHistory = path.split('/').filter(Boolean);
+      this.$.filterSubstr = this.#folderPath;
+      this.$.scrollTop();
     },
+
+    onHistoryBack: () => {
+      this.$.onFolderOpen(this.$.folderHistory.slice(0, -1).join('/'));
+    },
+
+    onTreeToggle: () => {
+      this.$.isTreeFolded = !this.$.isTreeFolded;
+    },
+
+    onUploadClick: () => {
+      this.ref.fileInput.accept = this.#cfg.imgTypes.map((type) => `.${type}`).join(',');
+      this.ref.fileInput.click();
+    },
+
+    onFilesDrop: (/** @type {FileList} */ files) => {
+      if (this.$['APP/uiCtx'] === 'images') {
+        this.#upload(files);
+      }
+    },
+
+    onFilesChosen: () => {
+      this.#upload(this.ref.fileInput.files);
+      this.ref.fileInput.value = '';
+    },
+  }
+
+  get #cfg() {
+    return configs[this.$['APP/collectionIndex']] || CFG;
   }
 
   get #folderPath() {
@@ -282,8 +316,23 @@ class CitUi extends Symbiote {
     if (!image) {
       return;
     }
-    let { imgUrlTemplate, variants, originalUrlTemplate } = configs[this.$['APP/collectionIndex']] || CFG;
+    let { imgUrlTemplate, variants, originalUrlTemplate } = this.#cfg;
     this.$.embedCode = getImgCode(image.cdnId, imgUrlTemplate, variants, image.alt, originalUrlTemplate);
+  }
+
+  /** @param {FileList} fileList */
+  #upload(fileList) {
+    let { imgTypes } = this.#cfg;
+    let files = [...fileList].filter((file) => imgTypes.includes(file.name.split('.').pop().toLowerCase()));
+    if (!files.length) {
+      this.$.message = `Supported image types: ${imgTypes.join(', ')}`;
+      return;
+    }
+    this.$.isLoading = true;
+    this.$.message = `Uploading ${files.length} image${s(files)}...`;
+    // A path typed by hand opens a new folder, any other filter is only a search pattern
+    let folder = this.$.filterSubstr.endsWith('/') ? this.$.filterSubstr : this.#folderPath;
+    uploadFiles(files, getSrcFolder(this.#cfg) + folder, this.$['APP/collectionIndex']);
   }
 
   renderCallback() {
@@ -297,6 +346,7 @@ class CitUi extends Symbiote {
     this.sub('APP/uiCtx', (val) => {
       this.$.selection = [];
       this.$.current = null;
+      this.$.itemsInfo = '';
       if (val === 'ims') {
         this.loadImsData();
       } else if (val === 'images') {
@@ -306,14 +356,14 @@ class CitUi extends Symbiote {
     
     const applyFilters = async () => {
       let requestId = ++this.#dataRequestId;
-      let activeCfg = configs[this.$['APP/collectionIndex']] || CFG;
+      let srcFolder = getSrcFolder(this.#cfg);
       let cloudImagesData = await getCloudImagesData(this.$['APP/collectionIndex'], (text) => this.$.message = text);
       if (requestId !== this.#dataRequestId) {
         return;
       }
       this.#cloudImagesData = cloudImagesData;
       let filter = this.$.filterSubstr;
-      let rData = getFilesAndFolders(cloudImagesData, activeCfg.imgSrcFolder, filter, this.$.tagFilterSubstr, filter === this.#folderPath);
+      let rData = getFilesAndFolders(cloudImagesData, srcFolder, filter, this.$.tagFilterSubstr, filter === this.#folderPath);
       this.$.filesRenderData = rData.files;
       this.$.foldersRenderData = rData.folders;
       this.$.hasItems = Object.keys(rData.files).length > 0 || Object.keys(rData.folders).length > 0;
@@ -322,7 +372,9 @@ class CitUi extends Symbiote {
       let totalFoldersContentSize = Object.keys(rData.folders).reduce((acc, folder) => {  
         return acc + Object.keys(rData.folders[folder].content).length;
       }, 0);
-      this.$.filteredSize = Object.keys(rData.files).length + totalFoldersContentSize;
+      let size = Object.keys(rData.files).length + totalFoldersContentSize;
+      this.$.itemsInfo = `${size} ${size === 1 ? 'image' : 'images'}`;
+      this.$.folderTree = getFolderTree(cloudImagesData, srcFolder);
     };
     
     this.sub('filterSubstr', applyFilters);
@@ -382,61 +434,6 @@ class CitUi extends Symbiote {
 
     WsClient.connect().catch(() => {});
 
-    // Drag and drop for image uploads
-    let dz = this.ref.dropzone;
-    
-    dz.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dz.setAttribute('drag-over', '');
-    });
-
-    dz.addEventListener('dragleave', (e) => {
-      e.preventDefault();
-      dz.removeAttribute('drag-over');
-    });
-
-    dz.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dz.removeAttribute('drag-over');
-      
-      if (this.$['APP/uiCtx'] !== 'images') return;
-
-      let activeCfg = configs[this.$['APP/collectionIndex']] || CFG;
-      let files = Array.from(e.dataTransfer.files).filter((file) => {
-        return activeCfg.imgTypes.includes(file.name.split('.').pop().toLowerCase());
-      });
-      if (!files.length) {
-        this.$.message = `Supported image types: ${activeCfg.imgTypes.join(', ')}`;
-        return;
-      }
-
-      let targetFolder = activeCfg.imgSrcFolder;
-      if (!targetFolder.endsWith('/')) targetFolder += '/';
-      // A path typed by hand opens a new folder, any other filter is only a search pattern
-      targetFolder += this.$.filterSubstr.endsWith('/') ? this.$.filterSubstr : this.#folderPath;
-      
-      this.$.isLoading = true;
-      this.$.message = `Uploading ${files.length} image${s(files)}...`;
-      
-      let uploads = files.map(file => {
-        return /** @type {Promise<void>} */ (new Promise((resolve) => {
-          let reader = new FileReader();
-          reader.onload = async (e) => {
-            let imgData = e.target.result;
-            let localPath = targetFolder + file.name;
-            await WsClient.send({
-              cmd: 'PUB_DATA_IMG',
-              data: { localPath, imgData, collectionIndex: this.$['APP/collectionIndex'] }
-            });
-            resolve();
-          };
-          reader.readAsDataURL(file);
-        }));
-      });
-      
-      Promise.all(uploads);
-    });
-
     // Handle global keyboard shortcuts
     window.addEventListener('keydown', (e) => {
       // Don't intercept if user is typing in an input or contenteditable
@@ -461,23 +458,14 @@ class CitUi extends Symbiote {
     let data = await getImsData(this.$['APP/collectionIndex']);
     let renderData = {};
     for (let hash in data) {
-      let previewUrl = '';
-      if (data[hash].imsType === 'diff') {
-        previewUrl = data[hash].img1 || data[hash].img2 || '';
-      } else if (data[hash].imsType === 'pano') {
-        previewUrl = data[hash].mapSrc || '';
-      } else if (data[hash].imsType === 'spinner') {
-        previewUrl = data[hash].srcTemplate?.replace('{num}', '1') || '';
-      } else if (data[hash].imsType === 'gallery') {
-        previewUrl = data[hash].images?.[0]?.src || '';
-      }
-      
       renderData[hash] = {
         imsData: data[hash],
       };
     }
     this.$.imsRenderData = renderData;
-    this.$.hasImsItems = Object.keys(renderData).length > 0;
+    let size = Object.keys(renderData).length;
+    this.$.hasImsItems = size > 0;
+    this.$.itemsInfo = `${size} ${size === 1 ? 'widget' : 'widgets'}`;
     this.$.isLoading = false;
   }
 
@@ -488,7 +476,9 @@ CitUi.bindAttributes({
   config: 'config',
 });
 
-CitUi.rootStyles = CIT_UI_CSS;
+CitUi.rootStyles = TOKENS_CSS;
+CitUi.addRootStyles(CONTROLS_CSS);
+CitUi.addRootStyles(CIT_UI_CSS);
 CitUi.template = CIT_UI_TPL;
 
 CitUi.reg('cit-ui');

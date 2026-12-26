@@ -9,7 +9,7 @@ export class CitUiCtx extends Symbiote {
       this.sub(readFrom, (val) => {
         ctxEls.forEach(el => {
           el.removeAttribute('active');
-          if (el.getAttribute('ui-ctx') === val) {
+          if (el.getAttribute('ui-ctx').split(' ').includes(val)) {
             el.setAttribute('active', '');
           }
         });

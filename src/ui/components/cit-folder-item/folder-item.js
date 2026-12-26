@@ -17,9 +17,7 @@ export class FolderItem extends Symbiote {
   }
 
   onDblClick = () => {
-    this.$['^folderHistory'] = this.$.path.split('/').filter(Boolean);
-    this.$['^filterSubstr'] = this.$['^folderHistory'].join('/') + '/';
-    this.$['^scrollTop']();
+    this.$['^onFolderOpen'](this.$.path);
   }
 
   renderCallback() {

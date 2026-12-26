@@ -1,0 +1,38 @@
+import Symbiote, { css } from '@symbiotejs/symbiote';
+
+export class CitDropzone extends Symbiote {
+
+  renderCallback() {
+    this.ondragover = (e) => {
+      e.preventDefault();
+      this.setAttribute('drag-over', '');
+    };
+
+    this.ondragleave = (e) => {
+      e.preventDefault();
+      this.removeAttribute('drag-over');
+    };
+
+    this.ondrop = (e) => {
+      e.preventDefault();
+      this.removeAttribute('drag-over');
+      this.$['^onFilesDrop'](e.dataTransfer.files);
+    };
+  }
+}
+
+CitDropzone.rootStyles = css`
+cit-dropzone {
+  display: grid;
+  min-height: 100%;
+
+  &[drag-over] {
+    opacity: .7;
+    background: rgba(0, 255, 255, .1);
+    outline: 2px dashed var(--color-accent);
+    outline-offset: -10px;
+  }
+}
+`;
+
+CitDropzone.reg('cit-dropzone');

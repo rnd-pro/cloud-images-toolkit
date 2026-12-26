@@ -1,5 +1,6 @@
 import { configs } from '../CFG.js';
 import { FolderSync } from '../FolderSync.js';
+import { getSrcFolder } from '../../iso/getSrcFolder.js';
 
 const COLLECTION_PROPERTY = {
   type: 'integer',
@@ -56,14 +57,6 @@ export function getImagesByPath(imgPaths, collectionIndex) {
     throw new Error(`Not in the collection: ${unknown.join(', ')}. Use the paths from cit_find_images. New files get there after cit_sync.`);
   }
   return imgPaths.map((imgPath) => [imgPath, images[imgPath]]);
-}
-
-/**
- * @param {CITConfig} cfg
- * @returns {string} the image folder in the form that image paths start with
- */
-export function getSrcFolder({ imgSrcFolder }) {
-  return `${imgSrcFolder}/`.replace(/\/+$/, '/');
 }
 
 /**

@@ -29,18 +29,18 @@ CitTabs.rootStyles = css`
 cit-tabs {
   display: flex;
   gap: var(--gap-min);
-  background-color: rgba(0, 0, 0, .2);
+  background-color: var(--bg-shade);
   border-bottom: 2px solid rgba(0, 0, 0, .3);
   margin-bottom: var(--gap-mid);
-  border-top-left-radius: 6px;
-  border-top-right-radius: 6px;
+  border-top-left-radius: var(--radius-mid);
+  border-top-right-radius: var(--radius-mid);
   padding-top: 2px;
   padding-left: 4px;
   padding-right: 4px;
   padding-bottom: 0;
 
-  button {
-    background-color: rgba(255, 255, 255, .1);
+  [tab] {
+    background-color: var(--bg-panel);
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
     transform: translateY(2px);

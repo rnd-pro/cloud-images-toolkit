@@ -28,10 +28,10 @@ test.describe('Second collection', () => {
 
   test('shows image and selection info', async ({ page }) => {
     await page.locator('cit-img-item').click();
+    await expect(page.locator('[status]')).toContainText('5 images');
+    await expect(page.locator('[status]')).toContainText('1 selected');
     let info = page.locator('cit-images-toolbar info-row');
     await expect(info).toHaveText([
-      '5',
-      '1',
       'cdn-root.png',
       './store-filled/root.png',
       '2026-01-01',

@@ -10,5 +10,8 @@ export {} from './cit-images-toolbar/cit-images-toolbar.js';
 export {} from './cit-ims-toolbar/cit-ims-toolbar.js';
 export {} from './cit-tabs/cit-tabs.js';
 export {} from './cit-left-panel/cit-left-panel.js';
+export {} from './cit-folder-tree/cit-folder-tree.js';
+export {} from './cit-dropzone/cit-dropzone.js';
+export {} from './cit-collection-menu/cit-collection-menu.js';
 export {} from './cit-collection-profiles/cit-collection-profiles.js';
 

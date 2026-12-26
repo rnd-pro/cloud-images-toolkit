@@ -1,6 +1,7 @@
 import fs from 'fs';
 import { findImages } from '../../iso/findImages.js';
 import { getImgCode } from '../../iso/getImgCode.js';
+import { getSrcFolder } from '../../iso/getSrcFolder.js';
 import { getDataUrl, getWidgetCode } from '../../iso/getWidgetCode.js';
 import { getFilesAndFolders } from '../../ui/getFilesAndFolders.js';
 import { configs, getCollection } from '../CFG.js';
@@ -9,7 +10,7 @@ import { FolderSync } from '../FolderSync.js';
 import { ImsSync } from '../ImsSync.js';
 import { findDashboard } from '../openDashboard.js';
 import { getErrorMessage } from '../request.js';
-import { createCollectionSchema, createPathsProperty, getFolderPath, getImagesByPath, getSrcFolder } from './collectionInput.js';
+import { createCollectionSchema, createPathsProperty, getFolderPath, getImagesByPath } from './collectionInput.js';
 import { getPreview } from './getPreview.js';
 
 const DEFAULT_PAGE_SIZE = 50;

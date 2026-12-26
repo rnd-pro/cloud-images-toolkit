@@ -57,6 +57,7 @@ fs.writeFileSync('cit-config.json', JSON.stringify([
     httpPort,
   }),
   createCollection('filled', {
+    imgSrcFolder: './store-filled',
     variants: ['200', '400', 'max'],
   }),
 ]));
