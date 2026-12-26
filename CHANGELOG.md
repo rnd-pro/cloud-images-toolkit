@@ -8,9 +8,18 @@ All notable changes to this project will be documented in this file.
 - The dashboard needs only one port. `wsPort` is not used any more and can be removed from the config
 - The dashboard works without other servers: Symbiote.js, IMS widgets, icons and the logo come from the installed packages
 - A new editor for collection profiles and widget data replaces the one from `x-boost`
+- Images in the sync data file are sorted by path, so changes in git stay small. The file is converted at the first start, and the original is saved with the `.v1-backup` ending. Keys and fields stay the same
+- Up to 4 images are uploaded, downloaded or deleted at the same time. Before, uploads went one by one, and downloads and deletions all at once
+- Error messages in the dashboard stay until they are closed
 
 ### Added
 - Changes are shown at once in all opened dashboards, and the selection is kept
+- Changed images are uploaded as a new version. The old CDN copy stays for published pages and is deleted together with the image
+- Moved and renamed files keep their CDN image, description and tags
+- The same content is uploaded only once
+- An old local file does not replace a new version that was uploaded on another computer. "Download remotes" updates such files
+- CIT waits when the CDN limits the number of requests
+- A clear message when the sync data file is damaged, missing or has git conflicts. CIT does not change it until it is fixed
 
 ### Security
 - Requests to a foreign domain name with a local address are refused
@@ -19,6 +28,8 @@ All notable changes to this project will be documented in this file.
 - Saving a collection profile after a change in a list, such as image variants, no longer replaces the whole profile with this list
 - Numbers in widget data keep their decimals, for example map coordinates
 - The data editor keeps the focus while typing
+- Deleting an image no longer breaks other images that use the same CDN copy
+- A stopped process does not leave half-written data, config or image files
 
 ## [Unreleased]
 

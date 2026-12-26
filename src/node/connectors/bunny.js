@@ -1,5 +1,6 @@
 import path from 'path';
 import { fillTpl } from '../../iso/fillTpl.js';
+import { getContentHash } from '../files.js';
 import { request } from '../request.js';
 
 /**
@@ -38,9 +39,14 @@ export const bunny = {
     cfg.previewUrlTemplate ??= cfg.imgUrlTemplate;
   },
 
-  async upload(imgBytes, fileName, cfg, imgPath) {
+  async upload(imgBytes, fileName, cfg, imgPath, isIdUsed) {
     let [storagePassword] = cfg.apiKey.split(':');
     let cdnId = getStoragePath(imgPath, cfg);
+    if (isIdUsed(cdnId)) {
+      // The same path would replace the image on published pages
+      let { dir, name, ext } = path.posix.parse(cdnId);
+      cdnId = path.posix.join(dir, `${name}-${getContentHash(imgBytes).slice(0, 8)}${ext}`);
+    }
 
     let uploadUrl = fillTpl(cfg.uploadUrlTemplate, {
       PROJECT: cfg.projectId,

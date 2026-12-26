@@ -14,9 +14,12 @@ export class PopMsg extends Symbiote {
       }
       if (msg) {
         this.setAttribute('active', '');
-        this.timeout = window.setTimeout(() => {
-          this.onClose();
-        }, 3000);
+        // Errors stay until they are closed
+        if (!msg.startsWith('🔴')) {
+          this.timeout = window.setTimeout(() => {
+            this.onClose();
+          }, 3000);
+        }
       } else {
         this.removeAttribute('active');
       }
@@ -40,6 +43,7 @@ PopMsg.rootStyles = css`
     border-radius: 10px;
     transition: .3s;
     min-width: 290px;
+    max-width: min(600px, calc(100vw - 80px));
     z-index: 10000;
 
     &:not([active]) {

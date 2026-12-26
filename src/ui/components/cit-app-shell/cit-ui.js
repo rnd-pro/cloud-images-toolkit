@@ -310,7 +310,7 @@ class CitUi extends Symbiote {
     const applyFilters = async () => {
       let requestId = ++this.#dataRequestId;
       let activeCfg = configs[this.$['APP/collectionIndex']] || CFG;
-      let cloudImagesData = await getCloudImagesData(this.$['APP/collectionIndex']);
+      let cloudImagesData = await getCloudImagesData(this.$['APP/collectionIndex'], (text) => this.$.message = text);
       if (requestId !== this.#dataRequestId) {
         return;
       }

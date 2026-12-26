@@ -4,7 +4,8 @@ import fs from 'fs';
 import http from 'http';
 import { configs, host, port } from './CFG.js';
 import indexHtml from '../ui/index.html.js';
-import FolderSync, { checkDir } from './FolderSync.js';
+import { writeFileSafely } from './files.js';
+import FolderSync from './FolderSync.js';
 import ImsSync from './ImsSync.js';
 import { getBrowserFile, updateBrowserFiles } from './browserFiles.js';
 import { createCommands } from './createCommands.js';
@@ -26,8 +27,7 @@ let browserConfigModule = [
 // Ensure sync data files exist for all collections
 for (let cfg of configs) {
   if (!fs.existsSync(cfg.syncDataPath)) {
-    checkDir(cfg.syncDataPath);
-    fs.writeFileSync(cfg.syncDataPath, '{}');
+    writeFileSafely(cfg.syncDataPath, '{}');
   }
 }
 
@@ -67,7 +67,7 @@ function getCollectionData(pathname) {
   if (!configs[idx]) {
     return null;
   }
-  return type === 'sync' ? fs.readFileSync(configs[idx].syncDataPath, 'utf8') : JSON.stringify(ImsSync.getList(Number(idx)));
+  return JSON.stringify(type === 'sync' ? FolderSync.getImages(Number(idx)) : ImsSync.getList(Number(idx)));
 }
 
 /**
@@ -113,7 +113,7 @@ async function handleRequest(req, res) {
     reply(res, 'application/json', JSON.stringify(ImsSync.getList(0)));
   } else if (isGet && pathname.endsWith('.json')) {
     // Legacy: return first collection's sync data
-    reply(res, 'application/json', fs.readFileSync(configs[0].syncDataPath, 'utf8'));
+    reply(res, 'application/json', JSON.stringify(FolderSync.getImages()));
   } else {
     reply(res, 'text/plain', '🔴 ERROR', 404);
   }
@@ -122,7 +122,7 @@ async function handleRequest(req, res) {
 const httpServer = http.createServer((req, res) => {
   handleRequest(req, res).catch((err) => {
     console.error('🔴 Request error:', err.message);
-    reply(res, 'text/plain', '🔴 ERROR', 500);
+    reply(res, 'text/plain', `🔴 ${err.message}`, 500);
   });
 });
 

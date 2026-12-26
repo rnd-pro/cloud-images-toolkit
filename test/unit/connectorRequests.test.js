@@ -26,7 +26,8 @@ let connectors = {
 function createConfig(name) {
   let cfg = /** @type {CITConfig} */ ({
     apiKey: API_KEYS[name],
-    projectId: 'project',
+    // ImageKit takes its URL from the key
+    projectId: name === 'imagekit' ? '' : 'project',
     imgSrcFolder: './store/',
   });
   connectors[name].applyDefaults(cfg);
@@ -62,7 +63,7 @@ describe('connector requests', () => {
       });
       let connector = connectors[name];
       let cfg = createConfig(name);
-      await assert.rejects(connector.upload(new Uint8Array(1), 'a.png', cfg, './store/a.png'), /HTTP 403/);
+      await assert.rejects(connector.upload(new Uint8Array(1), 'a.png', cfg, './store/a.png', () => false), /HTTP 403/);
       await assert.rejects(connector.fetchBlob('id', cfg), /HTTP 403/);
       await assert.rejects(connector.remove('id', cfg), /HTTP 403/);
     });
@@ -80,11 +81,20 @@ describe('connector requests', () => {
       status: 201,
     });
     let cfg = createConfig('bunny');
-    let first = await bunny.upload(new Uint8Array(1), '1.png', cfg, './store/shoe/1.png');
-    let second = await bunny.upload(new Uint8Array(1), '1.png', cfg, './store/my chair/1.png');
+    let first = await bunny.upload(new Uint8Array(1), '1.png', cfg, './store/shoe/1.png', () => false);
+    let second = await bunny.upload(new Uint8Array(1), '1.png', cfg, './store/my chair/1.png', () => false);
     assert.equal(first.cdnId, 'shoe/1.png');
     assert.equal(second.cdnId, 'my%20chair/1.png');
     assert.equal(calls[1].url, 'https://storage.bunnycdn.com/project/my%20chair/1.png');
+  });
+
+  it('bunny: a changed image does not replace the old one', async () => {
+    respond = () => new Response('', {
+      status: 201,
+    });
+    let isIdUsed = (id) => id === 'shoe/1.png';
+    let { cdnId } = await bunny.upload(new Uint8Array(1), '1.png', createConfig('bunny'), './store/shoe/1.png', isIdUsed);
+    assert.match(cdnId, /^shoe\/1-[0-9a-f]{8}\.png$/);
   });
 
   it('imagekit: uses the file path for URLs and the file ID for the API', async () => {
@@ -93,7 +103,7 @@ describe('connector requests', () => {
       filePath: '/a_1b2c.png',
       createdAt: '2026-01-01',
     });
-    let result = await imagekit.upload(new Uint8Array(1), 'a.png', createConfig('imagekit'), './store/a.png');
+    let result = await imagekit.upload(new Uint8Array(1), 'a.png', createConfig('imagekit'), './store/a.png', () => false);
     assert.equal(result.cdnId, 'a_1b2c.png');
     assert.equal(result.remoteId, 'file-id');
   });

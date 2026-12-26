@@ -269,10 +269,10 @@ describe('CIT in a clean project', () => {
     let storeFolder = path.join(TMP_DIR, 'cit-store');
     let names = ['1.png', '2.png', '3.png', '4.png', '5.png', '6.png'];
     names.slice(0, 5).forEach((name) => {
-      fs.writeFileSync(path.join(storeFolder, name), PNG);
+      fs.writeFileSync(path.join(storeFolder, name), Buffer.concat([PNG, Buffer.from(name)]));
     });
     await waitUntil(() => !!uploads['1.png']);
-    fs.writeFileSync(path.join(storeFolder, names[5]), PNG);
+    fs.writeFileSync(path.join(storeFolder, names[5]), Buffer.concat([PNG, Buffer.from(names[5])]));
     await send('EDIT', {
       update: {
         './cit-store/remote.png': {
@@ -285,5 +285,15 @@ describe('CIT in a clean project', () => {
     await new Promise((resolve) => setTimeout(resolve, 600));
     assert.deepEqual(uploads, Object.fromEntries(names.map((name) => [name, 1])));
     assert.equal(readSyncData()['./cit-store/remote.png'].alt, 'edited');
+  });
+
+  it('explains what is wrong with a damaged sync data file', async () => {
+    let content = fs.readFileSync(SYNC_DATA_PATH, 'utf8');
+    fs.writeFileSync(SYNC_DATA_PATH, content.slice(0, -10));
+    let response = await fetch(`${dashboardUrl}/sync-data/0.json`);
+    assert.equal(response.status, 500);
+    assert.match(await response.text(), /sync data file is damaged/);
+    fs.writeFileSync(SYNC_DATA_PATH, content);
+    assert.equal((await fetch(`${dashboardUrl}/sync-data/0.json`)).status, 200);
   });
 });

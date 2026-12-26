@@ -138,7 +138,7 @@ export const host = configs.find((c) => c.host)?.host || '127.0.0.1';
 
 /**
  * @param {number} [index=0]
- * @returns {{ cfg: CITConfig, connector: CdnConnector | null }}
+ * @returns {Collection}
  */
 export function getCollection(index = 0) {
   if (!configs[index]) {

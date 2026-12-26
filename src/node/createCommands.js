@@ -1,5 +1,6 @@
 import fs from 'fs';
 import { configs } from './CFG.js';
+import { writeFileSafely } from './files.js';
 import FolderSync from './FolderSync.js';
 import ImsSync from './ImsSync.js';
 
@@ -66,7 +67,7 @@ export function createCommands(send, sendToOthers) {
         // Fallback for single object configs
         rawCfg = newCfg;
       }
-      fs.writeFileSync('cit-config.json', JSON.stringify(rawCfg, null, 2));
+      writeFileSafely('cit-config.json', JSON.stringify(rawCfg, null, 2));
       send('TEXT', 'Collection profile saved! Restarting CIT server...');
       setTimeout(() => {
         send('RELOAD');

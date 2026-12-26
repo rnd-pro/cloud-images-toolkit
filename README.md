@@ -11,7 +11,7 @@ A powerful toolkit for managing image collections directly in your codebase, wit
 
 ## Features
 
-- Automatic synchronization between local images and CDN
+- Automatic synchronization between local images and CDN: new, changed and moved files
 - Git-based image collection data tracking and collaboration
 - Flat structured cloud data to local folders mapping
 - Automatic image sorting for ordered sequences
@@ -206,6 +206,29 @@ Omit the `cdn` field and provide all URL templates manually. CIT will use `Beare
 }
 ```
 
+## Synchronization
+
+CIT watches the image folder while it is running and checks it at each start. Files are compared by their content:
+
+- A new image is uploaded. If the CDN already has the same content, this copy is used and nothing is uploaded.
+- A changed image is uploaded as a new version, and its entry switches to the new CDN ID. The old copy stays on the CDN, because published pages can still use its URL. Rebuild the pages to show the new version.
+- A file that was moved or renamed while CIT is running keeps its CDN image, description and tags. If it was moved while CIT was not running, the new path uses the same CDN image, and the old path stays in the collection until you delete it.
+- An image without a local file stays in the collection. Use "Download remotes" in the dashboard to get the file.
+- Deleting an image in the dashboard deletes all its versions. A CDN copy that another image uses stays.
+
+### Sync data file
+
+The file from `syncDataPath` belongs to git: it lets the whole team use the same collection without storing images in the repository. Its keys are image paths, sorted alphabetically, so changes in git stay small. Besides the CDN ID, size, description and tags, an image can have:
+
+- `sha256` - hash of the uploaded file.
+- `oldVersions` - previous CDN copies of a changed image.
+
+If somebody else uploaded a new version of an image and you still have the old file, CIT does not replace the new version. It names such images in the server log. Select them in the dashboard and press "Download remotes" to update the files.
+
+### Update from CIT 1.x
+
+CIT converts the sync data file at the first start: it sorts the images and adds hashes for images with a local file. Other data does not change. The original file is saved next to it with the `.v1-backup` ending, delete it when you do not need it. All members of a team should update CIT at the same time, because CIT 1.x adds images without hashes and in another order.
+
 ## Variants
 
 Variants are very important part of the CIT workflow. They are necessary for the adaptive image embed code generation and image size control. CIT uses the convention of the variant names to generate the image URLs, based on the image width.
@@ -233,7 +256,10 @@ The dashboard can delete images and change the config, so it is available only o
 The dashboard itself does not load anything from other servers. The internet is needed only for the images of your CDN, for map tiles, and for the preview of widgets that were saved with another IMS version.
 
 ### Upload failures
-CIT automatically retries failed uploads up to 3 times. The CDN response is shown in the server log. Check your API key and network connection if uploads consistently fail.
+CIT automatically retries failed uploads up to 3 times. When the CDN limits the number of requests, CIT waits as long as the CDN asks for. The CDN response is shown in the server log. Check your API key and network connection if uploads consistently fail.
+
+### Sync data file is damaged or has git conflicts
+CIT shows the reason, and does not upload images or change the file until it is fixed. Resolve the conflicts or restore the file from git, then restart CIT.
 
 ### ImageKit images are not displayed
 Images uploaded to ImageKit before version 1.4.0 were saved with an ID that does not work in image URLs. If you still have the local files, remove these entries from the sync data file, and CIT uploads the images again. Delete the old copies in the ImageKit dashboard.

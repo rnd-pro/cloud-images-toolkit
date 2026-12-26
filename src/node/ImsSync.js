@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { configs, getCollection } from './CFG.js';
-import { checkDir } from './FolderSync.js';
+import { checkDir, writeFileSafely } from './files.js';
 
 /** @type {Record<string, ReturnType<typeof setTimeout>>} */
 let watchTimeouts = {};
@@ -97,9 +97,8 @@ export class ImsSync {
     let { cfg } = getCollection(collectionIndex);
     if (!cfg.imsDataFolder) return;
     let descriptorPath = getDescriptorPath(cfg, hash);
-    checkDir(descriptorPath);
     let jsonStr = cfg.imsDataMinify === false ? JSON.stringify(data, null, 2) : JSON.stringify(data);
-    fs.writeFileSync(descriptorPath, jsonStr);
+    writeFileSafely(descriptorPath, jsonStr);
   }
 
   /**
