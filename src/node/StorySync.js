@@ -34,10 +34,8 @@ export class StorySync {
       };
       try {
         let paths = getFileNames(storyPath).map((name) => /** @type {const} */ ([name, getDescriptorPath(cfg, STORIES_FOLDER, id, name)]));
-        // The files of the start are made again at saving, so a story can be opened without them
-        story.files = Object.fromEntries(paths.filter(([name, filePath]) => {
-          return !COMMON_FILES.includes(name) || fs.existsSync(filePath);
-        }).map(([name, filePath]) => [name, readDescriptor(filePath)]));
+        // The other files are made again at saving, so a story can be opened without them
+        story.files = Object.fromEntries(paths.filter(([, filePath]) => fs.existsSync(filePath)).map(([name, filePath]) => [name, readDescriptor(filePath)]));
       } catch (err) {
         story.error = err.message;
       }
@@ -60,7 +58,8 @@ export class StorySync {
     }
     // The list of the scenes changes only when all its files are ready
     writeDescriptor(cfg, paths[STORY_FILE], story);
-    StorySync.#deleteFiles(cfg, id, oldNames.filter((name) => !Object.hasOwn(files, name)));
+    let names = getFileNames(paths[STORY_FILE]);
+    StorySync.#deleteFiles(cfg, id, oldNames.filter((name) => !names.includes(name)));
   }
 
   /**

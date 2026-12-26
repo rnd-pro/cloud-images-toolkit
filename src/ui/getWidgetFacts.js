@@ -1,5 +1,6 @@
+import { getImageCount } from '../iso/widgetImageList.js';
 import { DIFFERENT, formatDate, getCommonValue } from './getFacts.js';
-import { getImageCount, getWidgetImages } from './widgetImages.js';
+import { getWidgetImages } from './widgetImages.js';
 import { getWidgetType, WIDGET_TYPES } from './widgetTypes.js';
 
 /** @typedef {import('./getFacts.js').Fact} Fact */

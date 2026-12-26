@@ -18,6 +18,7 @@ export {} from './cit-widget-picker/cit-widget-picker.js';
 export {} from './cit-scene-list/cit-scene-list.js';
 export {} from './cit-story-editor/cit-story-editor.js';
 export {} from './cit-story-panel/cit-story-panel.js';
+export {} from './cit-spot-timeline/cit-spot-timeline.js';
 export {} from './cit-tabs/cit-tabs.js';
 export {} from './cit-left-panel/cit-left-panel.js';
 export {} from './cit-folder-tree/cit-folder-tree.js';

@@ -1,6 +1,8 @@
 import { ImsViewer } from 'immersive-media-spots/wgt/viewer/index.js';
 import { NavGraph } from 'immersive-media-spots/wgt/viewer/NavGraph.js';
 import { getDataUrl } from '../iso/getWidgetCode.js';
+import { getSpotAxis } from '../iso/spotAxis.js';
+import { createImsSpots } from '../iso/spotTimeline.js';
 import { getWidgetUrlTemplate } from './getWidgetPage.js';
 
 /**
@@ -22,13 +24,17 @@ export function createStoryViewer({ scenes }, widgets, { startId = scenes[0].id,
     },
   ]));
   let getSceneId = (/** @type {string} */ url) => [...addresses.keys()].find((id) => addresses.get(id).targetSrcData === url);
-  let getHotspotsUrl = (/** @type {string} */ sceneId) => getDataUrl({
-    imsType: 'hotspots',
-    spots: scenes.find(({ id }) => id === sceneId).spots.map((spot) => ({
-      ...spot,
-      ...addresses.get(spot.scene),
-    })),
-  });
+  let getHotspotsUrl = (/** @type {string} */ sceneId) => {
+    let { widget, spots } = scenes.find(({ id }) => id === sceneId);
+    let axis = getSpotAxis(widgets[widget]);
+    return getDataUrl({
+      imsType: 'hotspots',
+      spots: spots.flatMap((spot) => createImsSpots(spot, axis).map((imsSpot) => ({
+        ...imsSpot,
+        ...addresses.get(spot.scene),
+      }))),
+    });
+  };
 
   let getUrlTemplate = (/** @type {string} */ sceneId) => {
     return getWidgetUrlTemplate(widgets[scenes.find(({ id }) => id === sceneId).widget].version);
@@ -51,7 +57,7 @@ export function createStoryViewer({ scenes }, widgets, { startId = scenes[0].id,
   let { onHotspotNavigate } = viewer.init$;
   viewer.init$.navGraph = navGraph;
   viewer.init$.urlTpl = getUrlTemplate(startId);
-  viewer.init$.onHotspotNavigate = (/** @type {StorySpot} */ spot) => onHotspotNavigate({
+  viewer.init$.onHotspotNavigate = (/** @type {{ targetSrcData: string }} */ spot) => onHotspotNavigate({
     ...spot,
     ...addresses.get(getSceneId(spot.targetSrcData)),
   });

@@ -1,4 +1,4 @@
-import { readStory } from '../iso/storyFiles.js';
+import { STORY_FILE } from '../iso/storyFiles.js';
 
 /** @typedef {StoryFolder & { story?: Story }} SavedStory */
 
@@ -14,7 +14,7 @@ export async function getStories(collectionIndex) {
     id,
     {
       ...folder,
-      story: folder.files && readStory(folder.files),
+      story: folder.files?.[STORY_FILE],
     },
   ]));
 }

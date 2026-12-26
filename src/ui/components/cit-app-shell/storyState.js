@@ -1,6 +1,7 @@
 import { configs } from '../../../node/CFG.js';
 import { addScenes, addSpot, countLinks, getScene, moveScene, removeScene, removeSpot, withScene, withSpot } from '../../../iso/editStory.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
+import { moveSpotsWithImages } from '../../../iso/moveSpotsWithImages.js';
 import { areFilesSaved, createId, createStoryFiles } from '../../../iso/storyFiles.js';
 import { getCountText, getStoriesQuestion } from '../../deleteQuestions.js';
 import { EditHistory } from '../../EditHistory.js';
@@ -8,6 +9,7 @@ import { getStoryPage } from '../../getWidgetPage.js';
 import { getStoryPictures } from '../../storyItems.js';
 import { getWidgetName } from '../../widgetItems.js';
 import { WsClient } from '../../WsClient.js';
+import { getTimelineState } from './timelineState.js';
 
 const NEW_STORY = 'New story';
 
@@ -28,7 +30,7 @@ export function getStoryState(ui) {
     let { story, storyId, widgets } = ui.$;
     return createStoryFiles(story, storyId, {
       imsUrlTemplate: getCfg().imsUrlTemplate,
-      startWidget: widgets[story.scenes[0]?.widget]?.data,
+      widgets,
     });
   };
 
@@ -60,9 +62,10 @@ export function getStoryState(ui) {
   /**
    * @param {Story} story
    * @param {string} [field] - quick changes of one field are one step
+   * @param {boolean} [isDrag] - all changes with this field are one step
    */
-  let change = (story, field) => {
-    history.add(story, field);
+  let change = (story, field, isDrag = false) => {
+    history.add(story, field, isDrag);
     show(story);
   };
 
@@ -118,6 +121,7 @@ export function getStoryState(ui) {
   });
 
   return {
+    ...getTimelineState(ui),
     /** @type {Record<string, import('../../getStories.js').SavedStory>} */
     stories: {},
     storyQuery: '',
@@ -334,10 +338,12 @@ export function getStoryState(ui) {
     },
 
     onSceneWidgetSaved: (/** @type {string} */ hash) => {
-      let { story, editedSceneId } = ui.$;
-      if (getScene(story, editedSceneId).widget !== hash) {
+      let { story, editedSceneId, widget, widgets } = ui.$;
+      let scene = getScene(story, editedSceneId);
+      if (scene.widget !== hash) {
         change(withScene(story, editedSceneId, {
           widget: hash,
+          spots: moveSpotsWithImages(scene.spots, widgets[scene.widget].data, widget),
         }));
       }
     },
@@ -358,9 +364,9 @@ export function getStoryState(ui) {
       ui.ref.storyPanel.editSpotText();
     },
 
-    onSpotChange: (/** @type {Partial<StorySpot>} */ changes) => {
+    onSpotChange: (/** @type {Partial<StorySpot>} */ changes, dragId = '') => {
       let { story, sceneId, spotId } = ui.$;
-      change(withSpot(story, sceneId, spotId, changes), `${sceneId}-${spotId}-${Object.keys(changes)}`);
+      change(withSpot(story, sceneId, spotId, changes), dragId || `${sceneId}-${spotId}-${Object.keys(changes)}`, Boolean(dragId));
     },
 
     onSpotRemove: () => {

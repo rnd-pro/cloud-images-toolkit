@@ -196,12 +196,36 @@ declare type WidgetFile = {
   error?: string,
 };
 
+/** First and last value */
+declare type SpotRange = [number, number];
+
+/** What the timeline of a widget shows: images, a share or seconds */
+declare type SpotAxis = {
+  /** State of the widget that the hotspots depend on, see the `hotspots` docs of IMS */
+  stateKey: 'frame' | 'image' | 'share' | 'time',
+  /** The last value, the first one is 0 */
+  max: number,
+  step: number,
+  /** Each value is an image */
+  hasImages: boolean,
+  /** The images are a full turn of an object */
+  isTurn: boolean,
+};
+
 /** The other fields are described in the `hotspots` docs of IMS */
 declare type StorySpot = {
   id: string,
   label?: string,
   color?: string,
-  /** Shares of the picture size */
+  /** Places by the values of the timeline, in shares of the picture size */
+  positions?: Record<string, { x: number, y: number }>,
+  /** When the hotspot is visible, always without it */
+  ranges?: SpotRange[],
+  /** Straight lines between the positions. Without it the hotspot turns with the object, if the widget shows a turn */
+  movement?: 'line',
+  /** The object in a panorama, on a 3D model or on a map that the hotspot stays on */
+  anchor?: Record<string, any>,
+  /** One place for widgets without a timeline and without anchors */
   x?: number,
   y?: number,
   /** ID of the scene that it opens. The addresses for `ims-viewer` are added at saving */
@@ -212,7 +236,7 @@ declare type StorySpot = {
 };
 
 declare type StoryScene = {
-  /** Name of its hotspot file */
+  /** Name of its file with the hotspots for IMS */
   id: string,
   name: string,
   /** Hash of the widget */

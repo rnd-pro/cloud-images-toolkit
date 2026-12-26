@@ -1,11 +1,8 @@
 import Symbiote from '@symbiotejs/symbiote';
+import { getFilm } from '../cit-film/cit-film.js';
 import { PREVIEW_SIZE } from '../cit-preview/cit-preview.js';
 import { styles } from './css.js';
 import { template } from './tpl.js';
-
-/** A few images look like usual thumbnails, a lot of them like a film */
-const THUMB_WIDTH = 72;
-const FRAME_WIDTH = 54;
 
 const FRAME_TIME = 80;
 const SLIDE_TIME = 1500;
@@ -25,14 +22,13 @@ export class Timeline extends Symbiote {
 
   init$ = {
     isHidden: true,
-    /** @type {{ content: string[], size: number }[]} */
+    /** @type {import('../cit-film/cit-film.js').FilmFrame[]} */
     frames: [],
     isFilm: false,
     current: '',
     total: 0,
-    /** @type {string[]} */
-    currentContent: [],
-    currentSize: PREVIEW_SIZE,
+    /** @type {import('../cit-film/cit-film.js').FilmFrame[]} */
+    currentFrames: [],
     playIcon: 'play_arrow',
 
     onStep: (e) => {
@@ -85,17 +81,12 @@ export class Timeline extends Symbiote {
     if (this.$.isHidden) {
       return;
     }
-    let maxCount = Math.max(1, Math.floor(this.ref.line.clientWidth / FRAME_WIDTH));
-    this.#frameCount = Math.min(length, maxCount);
-    this.ref.track.style.maxWidth = `${this.#frameCount * THUMB_WIDTH}px`;
+    let { frames, isFilm, width } = getFilm(this.#imgPaths, this.ref.line.clientWidth);
+    this.#frameCount = frames.length;
+    this.ref.track.style.maxWidth = `${width}px`;
     this.ref.track.style.setProperty('--frame-width', `${100 / this.#frameCount}%`);
-    this.$.isFilm = length > maxCount;
-    this.$.frames = Array.from({
-      length: this.#frameCount,
-    }, (_, index) => ({
-      content: [this.#imgPaths[Math.floor(index * length / this.#frameCount)]],
-      size: THUMB_WIDTH,
-    }));
+    this.$.isFilm = isFilm;
+    this.$.frames = frames;
   };
 
   #updateCurrent = () => {
@@ -103,7 +94,12 @@ export class Timeline extends Symbiote {
     let index = this.#imgPaths.indexOf(imgPath);
     this.$.current = index === -1 ? '' : index + 1;
     this.$.total = this.#imgPaths.length;
-    this.$.currentContent = index === -1 ? [] : [imgPath];
+    this.$.currentFrames = index === -1 ? [] : [
+      {
+        content: [imgPath],
+        size: PREVIEW_SIZE,
+      },
+    ];
     this.ref.track.style.setProperty('--position', String(index / (this.#imgPaths.length - 1)));
   };
 

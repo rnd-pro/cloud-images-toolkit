@@ -1,11 +1,14 @@
 import Symbiote, { html } from '@symbiotejs/symbiote';
-import { ImsHotspots } from 'immersive-media-spots/wgt/hotspots/index.js';
 import { ImsViewer } from 'immersive-media-spots/wgt/viewer/index.js';
 import { getScene, getSpotPlace } from '../../../iso/editStory.js';
 import { getDataUrl } from '../../../iso/getWidgetCode.js';
+import { getSpotAxis, toAxisValue } from '../../../iso/spotAxis.js';
+import { addPosition, getSpotId, getSpotPath, joinRanges } from '../../../iso/spotTimeline.js';
 import { getWidgetUrlTemplate } from '../../getWidgetPage.js';
+import { getDuration, getEditedWidget, pauseWidget, seekWidget } from '../../sceneWidget.js';
 import { createStoryViewer } from '../../storyViewer.js';
 import { styles } from './css.js';
+import { SpotLayers } from './SpotLayers.js';
 
 /** The widget must not move together with a hotspot */
 const START_EVENTS = [
@@ -28,22 +31,26 @@ export class StoryEditor extends Symbiote {
 
   /** The viewer makes a new widget for each scene */
   #observer = new MutationObserver(() => {
-    if (this.#widget && !this.#layers && !this.$['^isTestRun']) {
+    if (this.#widget && !this.#layers.isShown && !this.$['^isTestRun']) {
       this.#addLayers();
     }
   });
 
-  /**
-   * The selected hotspot has its own layer, so only it is drawn while it moves
-   * @type {{ others: HTMLElement, selected: HTMLElement } | null}
-   */
-  #layers = null;
+  #layers = new SpotLayers();
 
   /**
    * The dragged hotspot, it is not in the story yet
    * @type {StorySpot | null}
    */
   #draft = null;
+
+  /**
+   * What the drag changes in the hotspot
+   * @type {Partial<StorySpot> | null}
+   */
+  #changes = null;
+
+  #frameId = 0;
 
   /** From the pointer to the middle of the dragged hotspot, in pixels */
   #offset = {
@@ -63,11 +70,14 @@ export class StoryEditor extends Symbiote {
     },
 
     onPlaceClick: (/** @type {PointerEvent} */ e) => {
-      this.$['^onSpotAdd']({
-        label: 'Hotspot',
-        ...getSpotPlace(e, this.#picture),
-      });
-      this.$['^onSpotTextEdit']();
+      let place = this.#getNewPlace(e);
+      if (place) {
+        this.$['^onSpotAdd']({
+          label: 'Hotspot',
+          ...place,
+        });
+        this.$['^onSpotTextEdit']();
+      }
     },
   };
 
@@ -93,6 +103,21 @@ export class StoryEditor extends Symbiote {
     return widget.pictureRect || widget.getBoundingClientRect();
   }
 
+  /** @returns {SpotAxis | null} */
+  get #axis() {
+    return this.$['^sceneAxis'];
+  }
+
+  /** @returns {number} */
+  get #value() {
+    return this.$['^sceneValue'];
+  }
+
+  /** @returns {StorySpot | undefined} */
+  get #selectedSpot() {
+    return this.#draft || this.#scene?.spots.find(({ id }) => id === this.$['^spotId']);
+  }
+
   /** @param {Error} error */
   #showError(error) {
     this.$.hasPreview = false;
@@ -101,14 +126,11 @@ export class StoryEditor extends Symbiote {
     this.$.text = error.message;
   }
 
-  #removeLayers() {
-    Object.values(this.#layers || {}).forEach((layer) => layer.remove());
-    this.#layers = null;
-  }
-
   #removeViewer() {
+    cancelAnimationFrame(this.#frameId);
+    this.#frameId = 0;
     this.#observer.disconnect();
-    this.#removeLayers();
+    this.#layers.remove();
     this.#viewer?.remove();
     this.#viewer = null;
     this.#shownHash = '';
@@ -125,25 +147,58 @@ export class StoryEditor extends Symbiote {
   }
 
   #addLayers() {
-    this.#layers = {
-      others: new ImsHotspots(),
-      selected: new ImsHotspots(),
-    };
-    this.#layers.selected.toggleAttribute('selected', true);
+    this.#layers.add(this.#widget);
     this.#updateLayers();
-    this.#widget.append(...Object.values(this.#layers));
+    this.$['^canAnchorSpots'] = Boolean(this.#axis || this.#widget.getAnchor);
   }
 
   #updateLayers() {
-    let spotId = this.#draft?.id ?? this.$['^spotId'];
-    let spots = (this.#scene?.spots || []).filter(({ id }) => id !== this.#draft?.id).concat(this.#draft || []);
-    Object.entries(this.#layers || {}).forEach(([name, layer]) => {
-      layer.setAttribute('src-data', getDataUrl({
-        imsType: 'hotspots',
-        // A click selects a hotspot, so it must not open anything here
-        spots: spots.filter(({ id }) => (id === spotId) === (name === 'selected')).map(({ action, url, emit, targetSrcData, ...spot }) => spot),
-      }));
+    let selected = this.#selectedSpot;
+    this.#layers.update({
+      others: (this.#scene?.spots || []).filter(({ id }) => id !== selected?.id),
+      selected,
+      axis: this.#axis,
+      value: this.#value,
     });
+  }
+
+  /** @param {number} value */
+  #setValue(value) {
+    if (value !== this.#value) {
+      this.$['^positionValue'] = null;
+      this.$['^sceneValue'] = value;
+      this.#layers.setValue(value);
+    }
+  }
+
+  /** @param {number} [duration] */
+  #updateAxis(duration) {
+    let axis = getSpotAxis(this.#widgetData, duration);
+    if (JSON.stringify(axis) !== JSON.stringify(this.#axis)) {
+      this.$['^sceneAxis'] = axis;
+    }
+  }
+
+  /** The widget does not tell about each change of its state and its size */
+  #watchWidget = () => {
+    this.#frameId = requestAnimationFrame(this.#watchWidget);
+    let widget = this.#widget;
+    if (!widget || !this.#axis) {
+      return;
+    }
+    if (this.#axis.stateKey === 'time') {
+      this.#updateAxis(getDuration(widget) || undefined);
+    }
+    this.#setValue(toAxisValue(widget.hotspotState[this.#axis.stateKey] || 0, this.#axis));
+    this.#layers.placePath(this.#picture, widget.getBoundingClientRect());
+  };
+
+  /** @param {number} value - of the timeline */
+  seek(value) {
+    if (this.#widget) {
+      seekWidget(this.#widget, value);
+      this.#setValue(value);
+    }
   }
 
   /** @param {string} sceneId */
@@ -181,11 +236,13 @@ export class StoryEditor extends Symbiote {
         this.#showViewer(new ImsViewer());
       }
       // The hotspots must not be over the picture of the previous scene
-      this.#removeLayers();
+      this.#layers.remove();
       this.#shownHash = hash;
       this.#viewer.$.urlTpl = getWidgetUrlTemplate(data.version);
-      this.#viewer.setAttribute('src-data', getDataUrl(data));
+      this.#viewer.setAttribute('src-data', getDataUrl(getEditedWidget(data)));
+      this.#updateAxis();
     }
+    this.#frameId ||= requestAnimationFrame(this.#watchWidget);
     this.#updateLayers();
   }
 
@@ -208,46 +265,96 @@ export class StoryEditor extends Symbiote {
     }
   };
 
+  /**
+   * @param {Pick<MouseEvent, 'clientX' | 'clientY'>} point
+   * @param {StorySpot} [spot]
+   * @returns {Partial<StorySpot> | null} changes of the hotspot, null when there is nothing under the point that it could stay on
+   */
+  #getPlaceChanges(point, spot) {
+    let place = getSpotPlace(point, this.#picture);
+    if (this.#axis) {
+      return addPosition(spot || {
+        id: '',
+      }, this.#value, place, this.#axis);
+    }
+    if (!this.#widget?.getAnchor) {
+      return place;
+    }
+    let anchor = this.#widget.getAnchor(place);
+    return anchor && {
+      anchor,
+      x: undefined,
+      y: undefined,
+    };
+  }
+
+  /** @param {Pick<MouseEvent, 'clientX' | 'clientY'>} point */
+  #getNewPlace(point) {
+    let changes = this.#getPlaceChanges(point);
+    return changes && {
+      ...changes,
+      // Images of a gallery show different things
+      ...this.#axis?.stateKey === 'image' && {
+        ranges: joinRanges([[this.#value, this.#value]], this.#axis),
+      },
+    };
+  }
+
+  /**
+   * @param {StorySpot} spot
+   * @returns {{ x: number, y: number } | null}
+   */
+  #getCurrentPlace(spot) {
+    if (spot.anchor) {
+      return this.#widget.getAnchorPosition(spot.anchor);
+    }
+    return spot.positions ? getSpotPath(spot, this.#axis)(this.#value) : /** @type {{ x: number, y: number }} */ (spot);
+  }
+
   /** @param {Event} e */
   #getSpotId(e) {
     let el = /** @type {HTMLElement | undefined} */ (e.composedPath().find((target) => target instanceof HTMLElement && target.part.contains('spot')));
-    return el?.dataset.id;
+    return el && getSpotId(el.dataset.id);
   }
 
   /** @param {PointerEvent} e */
   #startMove(e) {
     let spotId = this.#getSpotId(e);
     this.$['^spotId'] = spotId;
-    this.#draft = this.#scene.spots.find(({ id }) => id === spotId);
+    pauseWidget(this.#widget);
+    let spot = this.#scene.spots.find(({ id }) => id === spotId);
+    let place = this.#getCurrentPlace(spot);
+    if (!place) {
+      return;
+    }
     let { x, y, width, height } = this.#picture;
+    this.#draft = spot;
     this.#offset = {
-      x: x + this.#draft.x * width - e.clientX,
-      y: y + this.#draft.y * height - e.clientY,
+      x: x + place.x * width - e.clientX,
+      y: y + place.y * height - e.clientY,
     };
     this.setPointerCapture(e.pointerId);
   }
 
   /** @param {PointerEvent} e */
   #move({ clientX, clientY }) {
+    this.#changes = this.#getPlaceChanges({
+      clientX: clientX + this.#offset.x,
+      clientY: clientY + this.#offset.y,
+    }, this.#draft) || this.#changes;
     this.#draft = {
       ...this.#draft,
-      ...getSpotPlace({
-        clientX: clientX + this.#offset.x,
-        clientY: clientY + this.#offset.y,
-      }, this.#picture),
+      ...this.#changes,
     };
     this.#updateLayers();
   }
 
   #finishMove() {
-    let draft = this.#draft;
+    let changes = this.#changes;
     this.#draft = null;
-    let spot = this.#scene?.spots.find(({ id }) => id === draft?.id);
-    if (spot && spot !== draft) {
-      this.$['^onSpotChange']({
-        x: draft.x,
-        y: draft.y,
-      });
+    this.#changes = null;
+    if (changes && this.#selectedSpot) {
+      this.$['^onSpotChange'](changes);
     }
   }
 
@@ -288,20 +395,24 @@ export class StoryEditor extends Symbiote {
 
     this.addEventListener('dragover', createHandler((e, { name }) => {
       e.dataTransfer.dropEffect = 'copy';
-      this.#draft = {
+      let place = this.#getNewPlace(e);
+      this.#draft = place && {
         id: '',
         label: name,
-        ...getSpotPlace(e, this.#picture),
+        ...place,
       };
       this.#updateLayers();
     }));
     this.addEventListener('drop', createHandler((e, { id, name }) => {
+      let place = this.#getNewPlace(e);
       this.#draft = null;
-      this.$['^onSpotAdd']({
-        label: name,
-        scene: id,
-        ...getSpotPlace(e, this.#picture),
-      });
+      if (place) {
+        this.$['^onSpotAdd']({
+          label: name,
+          scene: id,
+          ...place,
+        });
+      }
     }));
     this.addEventListener('dragleave', createHandler((e) => {
       if (!this.contains(/** @type {Node | null} */ (e.relatedTarget))) {
@@ -335,7 +446,12 @@ export class StoryEditor extends Symbiote {
     ['^story', '^sceneId', '^widgets'].forEach((name) => {
       this.sub(name, this.#update, false);
     });
-    this.sub('^spotId', () => this.#updateLayers(), false);
+    ['^spotId', '^sceneAxis'].forEach((name) => {
+      this.sub(name, () => this.#updateLayers(), false);
+    });
+    this.sub('^spotId', () => {
+      this.$['^positionValue'] = null;
+    }, false);
   }
 
   destroyCallback() {

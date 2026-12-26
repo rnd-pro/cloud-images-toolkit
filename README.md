@@ -23,7 +23,7 @@ A powerful toolkit for managing image collections directly in your codebase, wit
   - Panorama viewers
   - 360° object views
   - And more...
-- Interactive stories: widgets linked by hotspots, with one embed code for the whole story
+- Interactive stories: widgets linked by hotspots that follow the objects in the pictures, with one embed code for the whole story
 - Multi-CDN support with built-in connectors:
   - [Cloudflare Images](https://developers.cloudflare.com/images/)
   - [Cloudinary](https://cloudinary.com/)
@@ -36,7 +36,7 @@ A powerful toolkit for managing image collections directly in your codebase, wit
 ## Coming soon
 
 - Video publishing & video collections view
-- Timeline of the hotspots and a map of the scenes for interactive stories
+- Map of the scenes for interactive stories
 - Built-in AI image generation support and prompt editor
 - Image modifications and transformations:
   - Watermarks

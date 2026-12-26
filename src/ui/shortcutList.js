@@ -51,7 +51,7 @@ export const SHORTCUT_COLUMNS = [
         ['Save', [COMMAND, 'S']],
         ['Undo', [COMMAND, 'Z']],
         ['Redo', [SHIFT, COMMAND, 'Z']],
-        ['Remove the selected images or hotspot', ['Delete']],
+        ['Remove the selected images, hotspot or position', ['Delete']],
         ['Close', ['Esc']],
       ],
     },

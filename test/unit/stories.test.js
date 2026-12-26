@@ -1,13 +1,17 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { addScenes, addSpot, moveScene, removeScene } from '../../src/iso/editStory.js';
-import { areFilesSaved, createId, createStoryFiles, getStoryCode, readStory } from '../../src/iso/storyFiles.js';
+import { areFilesSaved, createId, createStoryFiles, getStoryCode } from '../../src/iso/storyFiles.js';
 
 const OPTIONS = {
   imsUrlTemplate: 'https://example.com/ims/{HASH}.json',
-  startWidget: {
-    imsType: 'spinner',
-  },
+  widgets: Object.fromEntries(['hash-pump', 'hash-heat'].map((hash) => [hash, {
+    date: '2026-01-01T00:00:00.000Z',
+    data: {
+      imsType: 'spinner',
+      cdnIdList: ['1', '2', '3', '4'],
+    },
+  }])),
 };
 
 /** Two scenes that open each other */
@@ -28,8 +32,12 @@ function createStory() {
   [['pump', 'heat'], ['heat', 'pump']].forEach(([from, to]) => {
     ({ story } = addSpot(story, from, {
       label: to,
-      x: .5,
-      y: .5,
+      positions: {
+        0: {
+          x: .5,
+          y: .5,
+        },
+      },
       scene: to,
     }));
   });
@@ -70,15 +78,31 @@ describe('files of a story', () => {
     assert.equal(files.heat.spots[0].targetHotspotsData, 'https://example.com/ims/stories/pump/start-hotspots.json');
   });
 
-  it('give the same story when they are read again', () => {
+  it('give the same files when the story is read again', () => {
     let story = createStory();
     let files = getSaved(createStoryFiles(story, 'pump', OPTIONS));
-    assert.deepEqual(readStory(files), story);
-    assert.equal(areFilesSaved(createStoryFiles(readStory(files), 'pump', OPTIONS), files), true);
+    assert.deepEqual(files.story, story);
+    assert.equal(areFilesSaved(createStoryFiles(files.story, 'pump', OPTIONS), files), true);
     assert.equal(areFilesSaved(createStoryFiles(story, 'pump', {
       ...OPTIONS,
       imsUrlTemplate: 'https://other.example.com/{HASH}.json',
     }), files), false);
+  });
+
+  it('have nothing that only CIT uses', () => {
+    let [spot] = createStoryFiles(createStory(), 'pump', OPTIONS).pump.spots;
+    assert.deepEqual(Object.keys(spot).sort(), ['id', 'label', 'targetHotspotsData', 'targetSrcData', 'x', 'y']);
+  });
+
+  it('of a scene stay as they are when its widget is deleted', () => {
+    let { 'hash-heat': heat } = OPTIONS.widgets;
+    let files = createStoryFiles(createStory(), 'pump', {
+      ...OPTIONS,
+      widgets: {
+        'hash-heat': heat,
+      },
+    });
+    assert.deepEqual(Object.keys(files).sort(), ['heat', 'story']);
   });
 
   it('change, but the embed code does not', () => {

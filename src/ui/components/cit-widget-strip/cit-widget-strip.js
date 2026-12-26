@@ -1,7 +1,8 @@
 import Symbiote from '@symbiotejs/symbiote';
 import { compareBySubNumber } from '../../../iso/sortBySubNumber.js';
+import { getImageCount } from '../../../iso/widgetImageList.js';
 import { getNextSelection } from '../../getNextSelection.js';
-import { getImageCount, getMovedOrder, getWidgetImages, orderImages, withCaption } from '../../widgetImages.js';
+import { getMovedOrder, getWidgetImages, orderImages, withCaption } from '../../widgetImages.js';
 import { getWidgetType } from '../../widgetTypes.js';
 import '../cit-preview/cit-preview.js';
 import { styles } from './css.js';

@@ -1,3 +1,6 @@
+import { MIN_TURN_POSITIONS } from '../iso/spotAxis.js';
+import { getPositions, isTurning } from '../iso/spotTimeline.js';
+
 /** @typedef {import('./components/cit-setting-list/cit-setting-list.js').ListSetting} ListSetting */
 
 /**
@@ -40,6 +43,8 @@ const ACTIONS = {
   },
 };
 
+const TURN = 'turn';
+
 const NOTHING = 'nothing';
 const PAGE = 'page';
 const OTHER = 'other';
@@ -81,9 +86,10 @@ function getTargetChanges(value) {
  * @param {Object} options
  * @param {StoryScene[]} options.scenes - scenes that it can open
  * @param {string} options.imsType - type of the widget that has the hotspot
+ * @param {SpotAxis | null} options.axis
  * @returns {ListSetting[]}
  */
-export function getSpotSettings(spot, { scenes, imsType }) {
+export function getSpotSettings(spot, { scenes, imsType, axis }) {
   let target = getTarget(spot);
   let actions = {
     ...ACTIONS[imsType],
@@ -133,7 +139,39 @@ export function getSpotSettings(spot, { scenes, imsType }) {
       control: 'swatches',
       value: spot.color,
     },
+    ...axis?.isTurn ? [
+      /** @type {ListSetting} */ ({
+        id: 'movement',
+        name: 'Movement',
+        control: 'select',
+        isWide: true,
+        options: {
+          [TURN]: 'Turns with the object',
+          line: 'Straight between positions',
+        },
+        value: spot.movement || TURN,
+      }),
+    ] : [],
   ];
+}
+
+/**
+ * @param {StorySpot} spot
+ * @param {SpotAxis | null} axis
+ * @param {boolean} canAnchor - the widget can attach hotspots to objects
+ * @returns {string} why the hotspot does not follow its object
+ */
+export function getSpotNote(spot, axis, canAnchor) {
+  if (!canAnchor) {
+    return 'Hotspots of this widget stay in one place of the view. Choose the latest IMS version in the widget settings to attach them to objects';
+  }
+  if (!axis && !spot.anchor) {
+    return 'Move the hotspot to attach it to an object';
+  }
+  if (axis?.isTurn && !spot.movement && !isTurning(spot, axis)) {
+    return `Set its place in ${MIN_TURN_POSITIONS} or more images, now it has ${getPositions(spot, axis).length}`;
+  }
+  return '';
 }
 
 /**
@@ -145,7 +183,8 @@ export function getSpotChanges(id, value) {
   if (id === 'target') {
     return getTargetChanges(value);
   }
+  // The defaults are not saved
   return {
-    [id]: id === 'color' && !value ? undefined : value,
+    [id]: id === 'color' && !value || value === TURN ? undefined : value,
   };
 }

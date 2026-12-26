@@ -1,5 +1,6 @@
 import { fillTpl } from '../iso/fillTpl.js';
 import { getVariantsNum } from '../iso/getVariantsNum.js';
+import { getImageCount, getImageListName } from '../iso/widgetImageList.js';
 import { getWidgetType } from './widgetTypes.js';
 
 const PICTURE_SIZE = 300;
@@ -9,17 +10,6 @@ const VALUE_LISTS = [
   'captions',
   'filters',
 ];
-
-/**
- * @param {WidgetData} data
- * @returns {'cdnIdList' | 'srcList'} the list that the widget takes its images from
- */
-export function getImageListName({ cdnIdList, srcList }) {
-  return !cdnIdList?.length && srcList?.length ? 'srcList' : 'cdnIdList';
-}
-
-/** @param {WidgetData} data */
-export let getImageCount = (data) => data[getImageListName(data)]?.length || 0;
 
 /**
  * @param {WidgetData} data

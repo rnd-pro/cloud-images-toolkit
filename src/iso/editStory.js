@@ -51,7 +51,7 @@ export function addScenes(story, added) {
 /**
  * @param {Story} story
  * @param {string} sceneId
- * @param {Partial<Pick<StoryScene, 'name' | 'widget'>>} changes
+ * @param {Partial<StoryScene>} changes
  * @returns {Story}
  */
 export let withScene = (story, sceneId, changes) => changeScene(story, sceneId, () => changes);

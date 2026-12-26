@@ -11,21 +11,8 @@ cit-widget-strip {
   [strip] {
     --card-width: 96px;
 
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--gap-min);
-    padding: var(--gap-min) var(--gap-mid) var(--gap-mid);
-    background-color: var(--bg-panel);
-    border-top: var(--edge-light);
-    border-bottom: var(--edge-dark);
-    border-radius: var(--radius-mid);
-
     &[captions] {
       --card-width: 132px;
-    }
-
-    &[hidden] {
-      display: none;
     }
 
     &:not([captions]) input {
@@ -36,8 +23,6 @@ cit-widget-strip {
   header {
     display: flex;
     align-items: center;
-    font-size: var(--text-min);
-    color: var(--color-quiet);
 
     > span {
       margin-right: auto;

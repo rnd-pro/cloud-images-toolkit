@@ -1,6 +1,7 @@
 import { createTextFilter } from '../iso/findImages.js';
 import { compareBySubNumber } from '../iso/sortBySubNumber.js';
-import { getImageCount, getWidgetImages, getWidgetPictures } from './widgetImages.js';
+import { getImageCount } from '../iso/widgetImageList.js';
+import { getWidgetImages, getWidgetPictures } from './widgetImages.js';
 import { getWidgetType } from './widgetTypes.js';
 
 /** @typedef {'date' | 'name' | 'type'} WidgetSortType */

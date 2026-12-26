@@ -67,8 +67,8 @@ const STORY_KEYS = {
       state.onStoryClose();
     }
   },
-  Delete: (state) => state.onSpotRemove(),
-  Backspace: (state) => state.onSpotRemove(),
+  Delete: (state) => state.onStorySelectionRemove(),
+  Backspace: (state) => state.onStorySelectionRemove(),
 };
 
 const FIELDS = 'input, textarea, select, [contenteditable="true"]';

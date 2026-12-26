@@ -33,9 +33,10 @@ export class EditHistory {
   /**
    * @param {State} state
    * @param {string} [field] - without it the change is always a new step
+   * @param {boolean} [isDrag] - the pointer can stop for any time and move again
    */
-  add(state, field = '') {
-    let isSameStep = field && field === this.#field && Date.now() - this.#time < STEP_TIME;
+  add(state, field = '', isDrag = false) {
+    let isSameStep = field && field === this.#field && (isDrag || Date.now() - this.#time < STEP_TIME);
     this.#index += isSameStep ? 0 : 1;
     this.#states.splice(this.#index, Infinity, state);
     this.#field = field;

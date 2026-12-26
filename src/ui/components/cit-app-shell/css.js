@@ -65,6 +65,23 @@ cit-ui {
     min-height: 0;
   }
 
+  [strip] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap-min);
+    padding: var(--gap-min) var(--gap-mid) var(--gap-mid);
+    background-color: var(--bg-panel);
+    border-top: var(--edge-light);
+    border-bottom: var(--edge-dark);
+    border-radius: var(--radius-mid);
+    color: var(--color-quiet);
+    font-size: var(--text-min);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
   [viewport] {
     display: grid;
     grid-template-rows: min-content minmax(0, 1fr);

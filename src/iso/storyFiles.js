@@ -1,9 +1,11 @@
 import { getWidgetUrl } from './getWidgetCode.js';
+import { getSpotAxis } from './spotAxis.js';
+import { createImsSpots } from './spotTimeline.js';
 
 /** Subfolder of the widget folder */
 export const STORIES_FOLDER = 'stories';
 
-/** Names, scenes and their order. Only CIT uses this file, the others are for `ims-viewer` */
+/** The whole story, only CIT reads it. The other files are made from it for `ims-viewer` */
 export const STORY_FILE = 'story';
 
 /** Copies of the first scene. The embed code has these names, so it stays the same when the scenes change */
@@ -50,10 +52,11 @@ function getStoryUrls(id, imsUrlTemplate) {
  * @param {string} id - name of its folder
  * @param {Object} options
  * @param {string} [options.imsUrlTemplate]
- * @param {WidgetData} [options.startWidget] - data of the first scene
- * @returns {Record<string, any>} content of the files by their names
+ * @param {Record<string, WidgetFile>} options.widgets - by their hashes
+ * @returns {Record<string, any>} content of the files by their names. A scene without a widget has only the old file
  */
-export function createStoryFiles({ name, scenes }, id, { imsUrlTemplate, startWidget }) {
+export function createStoryFiles(story, id, { imsUrlTemplate, widgets }) {
+  let { scenes } = story;
   let getStoryUrl = getStoryUrls(id, imsUrlTemplate);
   // The viewer knows an opened scene by its addresses, so links to the first one have the same as the embed code
   let targets = new Map(scenes.map((scene, index) => [
@@ -63,47 +66,25 @@ export function createStoryFiles({ name, scenes }, id, { imsUrlTemplate, startWi
       targetHotspotsData: getStoryUrl(index ? scene.id : START_HOTSPOTS_FILE),
     },
   ]));
-  let hotspots = Object.fromEntries(scenes.map(({ id: sceneId, spots }) => [
+  let hotspots = Object.fromEntries(scenes.filter(({ widget }) => widgets[widget]?.data).map(({ id: sceneId, widget, spots }) => [
     sceneId,
     {
       imsType: 'hotspots',
-      spots: spots.map((spot) => ({
-        ...spot,
+      spots: spots.flatMap((spot) => createImsSpots(spot, getSpotAxis(widgets[widget].data)).map((imsSpot) => ({
+        ...imsSpot,
         ...targets.get(spot.scene),
-      })),
+      }))),
     },
   ]));
+  let start = scenes[0];
   return {
-    [STORY_FILE]: {
-      name,
-      scenes: scenes.map(({ spots, ...scene }) => scene),
+    [STORY_FILE]: story,
+    ...hotspots[start?.id] && {
+      // The saved copy still works when this widget is deleted
+      [START_FILE]: widgets[start.widget].data,
+      [START_HOTSPOTS_FILE]: hotspots[start.id],
     },
-    // The saved copy still works when this widget is deleted
-    ...startWidget && {
-      [START_FILE]: startWidget,
-    },
-    [START_HOTSPOTS_FILE]: hotspots[scenes[0]?.id],
     ...hotspots,
-  };
-}
-
-/**
- * @param {Record<string, any>} files
- * @returns {Story}
- */
-export function readStory(files) {
-  let { name, scenes } = files[STORY_FILE];
-  let sceneIds = new Set(scenes.map(({ id }) => id));
-  return {
-    name,
-    scenes: scenes.map((scene) => ({
-      ...scene,
-      spots: (files[scene.id]?.spots || []).map((spot) => {
-        // The addresses are made again at each saving
-        let { targetSrcData, targetHotspotsData, ...rest } = spot;
-        return sceneIds.has(spot.scene) ? rest : spot;
-      }),
-    })),
   };
 }
 

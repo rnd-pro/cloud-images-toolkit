@@ -39,6 +39,10 @@ cit-story-editor {
     &[selected]::part(spot) {
       box-shadow: var(--shadow-selected);
     }
+
+    &[pale]::part(spot) {
+      opacity: .5;
+    }
   }
 
   [place] {

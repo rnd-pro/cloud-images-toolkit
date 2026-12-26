@@ -94,7 +94,7 @@ export const CIT_UI_TPL = html`
           </div>
           <cit-image-viewer ref="viewer" ${{'@hidden': '!openedId'}}></cit-image-viewer>
           <cit-widget-editor ref="widgetEditor" ${{'@hidden': '!isWidgetShown'}}></cit-widget-editor>
-          <cit-story-editor ${{'@hidden': '!isStoryShown'}}></cit-story-editor>
+          <cit-story-editor ref="storyEditor" ${{'@hidden': '!isStoryShown'}}></cit-story-editor>
         </cit-dropzone>
         <cit-messages></cit-messages>
       </div>
@@ -103,6 +103,7 @@ export const CIT_UI_TPL = html`
 
   <cit-timeline></cit-timeline>
   <cit-widget-strip ${{'@hidden': '!isWidgetShown'}}></cit-widget-strip>
+  <cit-spot-timeline></cit-spot-timeline>
 
   <div status>
     <span ${{'@hidden': 'isStoryShown'}}>{{itemsInfo}}</span>

@@ -1,6 +1,6 @@
 import { VERSION } from 'immersive-media-spots/lib/version.js';
 import { createWidgetData } from '../iso/createWidgetData.js';
-import { getImageCount } from './widgetImages.js';
+import { getImageCount } from '../iso/widgetImageList.js';
 import { WIDGET_TYPES } from './widgetTypes.js';
 
 /**

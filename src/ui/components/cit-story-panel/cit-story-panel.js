@@ -2,12 +2,13 @@ import Symbiote from '@symbiotejs/symbiote';
 import { configs } from '../../../node/CFG.js';
 import { countLinks, getScene, getSceneSources } from '../../../iso/editStory.js';
 import { areFilesSaved, createStoryFiles, getStoryCode } from '../../../iso/storyFiles.js';
+import { getPositions } from '../../../iso/spotTimeline.js';
+import { getImageCount } from '../../../iso/widgetImageList.js';
 import { getCountText } from '../../deleteQuestions.js';
 import { DIFFERENT, formatDate, getCommonValue } from '../../getFacts.js';
 import { initBlocks } from '../../initBlocks.js';
-import { getSpotChanges, getSpotSettings } from '../../spotSettings.js';
+import { getSpotChanges, getSpotNote, getSpotSettings } from '../../spotSettings.js';
 import { getStoryPictures } from '../../storyItems.js';
-import { getImageCount } from '../../widgetImages.js';
 import { getWidgetType } from '../../widgetTypes.js';
 import { PREVIEW_SIZE } from '../cit-preview/cit-preview.js';
 import '../cit-facts/cit-facts.js';
@@ -49,6 +50,8 @@ export class StoryPanel extends Symbiote {
     hasSpot: false,
     /** @type {ListSetting[]} */
     spotSettings: [],
+    spotNote: '',
+    canRemovePosition: false,
     hasScene: false,
     sceneName: '',
     /** @type {ListSetting[]} */
@@ -177,7 +180,7 @@ export class StoryPanel extends Symbiote {
       return;
     }
     let data = this.#getWidget(scene.widget);
-    let count = data ? getImageCount(data) : 0;
+    let count = data && getWidgetType(data.imsType).hasImages ? getImageCount(data) : 0;
     let sources = getSceneSources(story, scene.id).map(({ name }) => name).join(', ');
     this.$.canEditWidget = Boolean(data);
     this.$.sceneName = scene.name;
@@ -200,8 +203,20 @@ export class StoryPanel extends Symbiote {
     this.$.spotSettings = spot ? getSpotSettings(spot, {
       scenes: story.scenes.filter(({ id }) => id !== scene.id),
       imsType: data?.imsType,
+      axis: this.$['^sceneAxis'],
     }) : [];
+    this.#updatePosition();
   }
+
+  /** What depends on the current state of the widget */
+  #updatePosition = () => {
+    let story = this.$['^story'];
+    let spot = story && getScene(story, this.$['^sceneId'])?.spots.find(({ id }) => id === this.$['^spotId']);
+    let axis = this.$['^sceneAxis'];
+    let positions = spot && axis ? getPositions(spot, axis) : [];
+    this.$.spotNote = spot ? getSpotNote(spot, axis, this.$['^canAnchorSpots']) : '';
+    this.$.canRemovePosition = positions.length > 1 && positions.some(({ value }) => value === this.$['^sceneValue']);
+  };
 
   /** @param {Story} story */
   #updateStory(story) {
@@ -254,7 +269,7 @@ export class StoryPanel extends Symbiote {
         // The address of the widgets can be changed after the last saving
         this.#updateCode(id, story, areFilesSaved(createStoryFiles(story, id, {
           imsUrlTemplate: this.#imsUrlTemplate,
-          startWidget: this.#getWidget(story.scenes[0]?.widget),
+          widgets: this.$['^widgets'],
         }), files));
       }
       return;
@@ -273,8 +288,11 @@ export class StoryPanel extends Symbiote {
 
   renderCallback() {
     initBlocks(this);
-    ['selection', 'stories', 'widgets', 'isStoryOpen', 'story', 'sceneId', 'spotId', 'isTestRun', 'visitedIds', 'isStorySaved', 'storyId'].forEach((name) => {
+    ['selection', 'stories', 'widgets', 'isStoryOpen', 'story', 'sceneId', 'spotId', 'isTestRun', 'visitedIds', 'isStorySaved', 'storyId', 'sceneAxis'].forEach((name) => {
       this.sub(`^${name}`, this.#update, false);
+    });
+    ['sceneValue', 'canAnchorSpots'].forEach((name) => {
+      this.sub(`^${name}`, this.#updatePosition, false);
     });
     this.#update();
   }

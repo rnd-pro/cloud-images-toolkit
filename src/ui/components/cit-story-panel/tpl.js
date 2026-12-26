@@ -12,7 +12,9 @@ export const template = html`
 <details toolbar block="hotspot" ${{'@hidden': '!hasSpot'}}>
   <summary>Hotspot</summary>
   <cit-setting-list ref="spotSettings" ${{'$.settings': 'spotSettings', '$.onChange': 'onSpotSetting'}}></cit-setting-list>
+  <div note ${{'@hidden': '!spotNote'}}>{{spotNote}}</div>
   <div controls grow>
+    <button ${{'@hidden': '!canRemovePosition', onclick: '^onPositionRemove'}}>${icon('delete')}Delete position</button>
     <button ${{onclick: '^onSpotRemove'}}>${icon('delete')}Delete hotspot</button>
   </div>
 </details>

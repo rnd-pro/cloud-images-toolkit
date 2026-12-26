@@ -11,7 +11,7 @@ const HOTSPOTS = {
   spots: [],
 };
 
-/** @param {string[]} sceneIds */
+/** @type {(sceneIds: string[]) => Record<string, any>} */
 let createFiles = (sceneIds) => ({
   story: {
     name: 'Pump',
@@ -51,6 +51,14 @@ describe('stories', () => {
       await save(['pump', 'heat']);
       let { pump } = await getStories();
       assert.deepEqual(pump.files, createFiles(['pump', 'heat']));
+
+      // The widget of the second scene is deleted, so there are no new hotspots for it
+      let { heat, ...others } = createFiles(['pump', 'heat']);
+      await sendCommand(port, 'SAVE_STORY', {
+        id: 'pump',
+        files: others,
+      });
+      assert.deepEqual((await getStories()).pump.files.heat, heat);
 
       fs.writeFileSync(path.join(folder, 'notes.txt'), 'notes');
       await save(['pump']);
