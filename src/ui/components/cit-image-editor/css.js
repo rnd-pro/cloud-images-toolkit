@@ -4,6 +4,7 @@ export const styles = css`
 cit-image-editor {
   display: block;
   position: relative;
+  container-type: size;
   overflow: hidden;
   background-color: var(--bg-view);
   touch-action: none;
@@ -30,12 +31,45 @@ cit-image-editor {
     pointer-events: none;
   }
 
-  img {
+  [picture] {
+    --cut-left: var(--x);
+    --cut-right: calc(100cqw - var(--x) - var(--width));
+    clip-path: inset(var(--y) var(--cut-right) calc(100cqh - var(--y) - var(--height)) var(--cut-left));
+
+    > * {
+      position: absolute;
+      top: 0;
+      left: 0;
+      max-width: none;
+      background: var(--ground);
+    }
+  }
+
+  &:not([lit]) [result],
+  &[lit]:not([comparing]) [picture]:not([result]),
+  &:not([comparing]) cit-divider {
+    display: none;
+  }
+
+  &[lit][comparing] {
+    [result] {
+      --cut-left: max(var(--x), var(--divider));
+    }
+
+    [picture]:not([result]) {
+      --cut-right: max(100cqw - var(--x) - var(--width), 100cqw - var(--divider));
+    }
+  }
+
+  canvas {
     position: absolute;
     top: 0;
     left: 0;
-    max-width: none;
-    background: var(--ground);
+    transform-origin: 0 0;
+  }
+
+  &[cropping] [picture] {
+    clip-path: none;
   }
 
   path {

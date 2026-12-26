@@ -2,7 +2,7 @@ import { html } from '@symbiotejs/symbiote';
 import { icon } from '../../icon.js';
 
 export const template = html`
-<details toolbar block="crop" ${{'@inert': 'isLocked'}}>
+<details toolbar block="crop" ${{'@inert': 'isLocked', '@hidden': '!isCropping'}}>
   <summary>Crop and rotate</summary>
   <div ratios ${{onclick: 'onRatioClick'}}>
     <button ratio="">Free</button>
@@ -17,9 +17,24 @@ export const template = html`
     <button icon title="Rotate right" ${{onclick: 'onTurnRight'}}>${icon('rotate_right')}</button>
     <button ${{onclick: 'onMirror'}}>${icon('flip')}Mirror</button>
     <button icon title="Swap the sides of the frame" ${{onclick: 'onSidesSwap'}}>${icon('crop_rotate')}</button>
-    <button reset ${{'@disabled': '!canReset', onclick: 'onReset'}}>Reset</button>
+    <button reset ${{'@disabled': '!canResetCrop', onclick: 'onCropReset'}}>Reset</button>
   </div>
   <cit-facts ${{'$.facts': 'sizeFacts'}}></cit-facts>
+</details>
+
+<details toolbar block="light" ${{'@inert': 'isLocked', '@hidden': '!isLighting'}}>
+  <summary>Light and color</summary>
+  <cit-histogram ${{'$.levels': 'levels'}}></cit-histogram>
+  <h4>Light</h4>
+  <cit-setting-list ${{'$.settings': 'toneSettings', '$.onChange': 'onLightSetting'}}></cit-setting-list>
+  <h4>Color</h4>
+  <cit-setting-list ${{'$.settings': 'colorSettings', '$.onChange': 'onLightSetting'}}></cit-setting-list>
+  <h4>Detail</h4>
+  <cit-setting-list ${{'$.settings': 'detailSettings', '$.onChange': 'onLightSetting'}}></cit-setting-list>
+  <div controls>
+    <button ${{onclick: 'onAuto'}}>${icon('auto_fix_high')}Auto</button>
+    <button reset ${{'@disabled': '!canResetLight', onclick: 'onLightReset'}}>Reset</button>
+  </div>
 </details>
 
 <details toolbar block="edited-file" ${{'@inert': 'isLocked'}}>

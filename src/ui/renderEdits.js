@@ -1,4 +1,5 @@
-import { getResultArea, getTurnedSize } from './imageEdits.js';
+import { getResultArea, getTurnedSize, hasLight } from './imageEdits.js';
+import { renderLight } from './renderLight.js';
 
 /** @type {Record<string, string>} */
 const MIME_TYPES = {
@@ -34,29 +35,32 @@ export function canSaveType(type) {
 }
 
 /**
- * @param {HTMLImageElement} picture - the original
+ * Only the crop and the turns, without light and color
+ * @param {HTMLImageElement | HTMLCanvasElement} picture - all pixels of the original
  * @param {import('./imageEdits.js').FullEdits} edits
- * @param {string} type - of the new file
- * @returns {Promise<Blob>}
+ * @param {Object} [options]
+ * @param {number} [options.density] - pixels of the result for a pixel of the picture
+ * @param {string} [options.ground] - color under transparent parts
+ * @returns {HTMLCanvasElement}
  */
-export async function renderEdits(picture, edits, type) {
+export function drawEdits(picture, edits, { density = 1, ground = '' } = {}) {
   let source = {
-    width: picture.naturalWidth,
-    height: picture.naturalHeight,
+    width: picture instanceof HTMLImageElement ? picture.naturalWidth : picture.width,
+    height: picture instanceof HTMLImageElement ? picture.naturalHeight : picture.height,
   };
   let turned = getTurnedSize(edits, source);
   let { left, top, width, height } = getResultArea(edits, source);
   let canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = Math.max(1, Math.round(width * density));
+  canvas.height = Math.max(1, Math.round(height * density));
   let ctx = canvas.getContext('2d');
-  if (type === 'image/jpeg') {
-    // It has no transparency
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, width, height);
+  if (ground) {
+    ctx.fillStyle = ground;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
+  ctx.scale(density, density);
   ctx.translate(turned.width / 2 - left, turned.height / 2 - top);
-  if (edits.angle) {
+  if (edits.angle || density !== 1) {
     ctx.imageSmoothingQuality = 'high';
     ctx.rotate(edits.angle * Math.PI / 180);
   } else {
@@ -68,7 +72,20 @@ export async function renderEdits(picture, edits, type) {
   ctx.transform(cos, sin, -sin, cos, 0, 0);
   ctx.scale(edits.isMirrored ? -1 : 1, 1);
   ctx.drawImage(picture, -source.width / 2, -source.height / 2);
+  return canvas;
+}
 
+/**
+ * @param {HTMLImageElement} picture - the original
+ * @param {import('./imageEdits.js').FullEdits} edits
+ * @param {string} type - of the new file
+ * @returns {Promise<Blob>}
+ */
+export async function renderEdits(picture, edits, type) {
+  let canvas = drawEdits(hasLight(edits) ? renderLight(picture, edits.light) : picture, edits, {
+    // It has no transparency
+    ground: type === 'image/jpeg' ? '#fff' : '',
+  });
   /** @type {Blob | null} */
   let blob = await new Promise((resolve) => canvas.toBlob(resolve, type, edits.quality / 100));
   if (blob?.type !== type) {

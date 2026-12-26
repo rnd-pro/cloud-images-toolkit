@@ -23,8 +23,30 @@ export const NO_EDITS = {
   angle: 0,
   crop: WHOLE,
   ratio: '',
+  light: {},
   quality: 90,
 };
+
+/** Settings of the crop tool */
+export const NO_CROP = {
+  isMirrored: NO_EDITS.isMirrored,
+  turns: NO_EDITS.turns,
+  angle: NO_EDITS.angle,
+  crop: NO_EDITS.crop,
+  ratio: NO_EDITS.ratio,
+};
+
+/** The saved order, so equal settings have an equal text */
+const LIGHT_NAMES = [
+  'brightness',
+  'contrast',
+  'highlights',
+  'shadows',
+  'warmth',
+  'saturation',
+  'sharpness',
+  'blur',
+];
 
 export const MAX_ANGLE = 45;
 
@@ -62,6 +84,25 @@ export function getChangedEdits(edits) {
     crop,
   }).filter(([name, value]) => JSON.stringify(value) !== JSON.stringify(NO_EDITS[name])));
 }
+
+/**
+ * @param {FullEdits} edits
+ * @param {ImageLight} changes
+ * @returns {FullEdits}
+ */
+export function setLight(edits, changes) {
+  let light = {
+    ...edits.light,
+    ...changes,
+  };
+  return {
+    ...edits,
+    light: Object.fromEntries(LIGHT_NAMES.filter((name) => light[name]).map((name) => [name, light[name]])),
+  };
+}
+
+/** @param {FullEdits} edits */
+export let hasLight = ({ light }) => Object.keys(light).length > 0;
 
 /**
  * @param {FullEdits} edits

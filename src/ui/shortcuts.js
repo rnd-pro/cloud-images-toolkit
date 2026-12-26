@@ -42,6 +42,7 @@ const VIEWER_KEYS = {
   },
   Backspace: (state) => state.onImageClose(),
   c: (state) => state.onEditToolClick('crop'),
+  l: (state) => state.onEditToolClick('light'),
   ArrowLeft: (state) => state.onImageStep(-1),
   ArrowRight: (state) => state.onImageStep(1),
   ' ': (state) => state.onPlay(),
@@ -51,7 +52,9 @@ const VIEWER_KEYS = {
 const IMAGE_EDITOR_KEYS = {
   ...ZOOM_KEYS,
   Escape: (state) => {
-    if (state.editTool) {
+    if (state.isComparing && state.editTool !== 'crop') {
+      state.onCompareClick();
+    } else if (state.editTool) {
       state.onEditToolClose();
     } else {
       VIEWER_KEYS.Escape(state);
@@ -59,6 +62,8 @@ const IMAGE_EDITOR_KEYS = {
   },
   Enter: (state) => state.onEditToolClose(),
   c: VIEWER_KEYS.c,
+  l: VIEWER_KEYS.l,
+  o: (state) => state.onCompareClick(),
 };
 
 /** @type {Shortcuts} */
@@ -103,7 +108,9 @@ const FIELDS = 'input, textarea, select, [contenteditable="true"]';
 /** They have their own undo and use all keys */
 const TEXT_FIELDS = 'input:not([type="range"], [type="checkbox"], [type="color"]), textarea, [contenteditable="true"]';
 
-/** Sliders, switches and lists do not use these keys */
+const SLIDER_KEYS = /^(Arrow|Home|End|Page)/;
+
+/** Switches and lists do not use these keys */
 const FREE_KEYS = [
   'Escape',
   'Delete',
@@ -138,6 +145,15 @@ function getViewKeys(state) {
  */
 let getKey = ({ key, code }) => /^[^\x00-\x7f]$/.test(key) && code.startsWith('Key') ? code.at(-1).toLowerCase() : key;
 
+/** @param {KeyboardEvent} e */
+function isFieldKey({ target, key }) {
+  let field = /** @type {Element} */ (target).closest(FIELDS);
+  if (!field || field.matches(TEXT_FIELDS)) {
+    return Boolean(field);
+  }
+  return field.matches('[type="range"]') ? SLIDER_KEYS.test(key) : !FREE_KEYS.includes(key);
+}
+
 /**
  * @param {KeyboardEvent} e
  * @param {any} state
@@ -147,8 +163,7 @@ export function runShortcut(e, state, shortcuts) {
   let target = /** @type {HTMLElement} */ (e.target);
   let control = target.closest(CONTROLS);
   let isPressing = (e.key === 'Enter' || e.key === ' ') && control && control !== clickedControl;
-  let isFieldKey = target.closest(TEXT_FIELDS) || target.closest(FIELDS) && !FREE_KEYS.includes(e.key);
-  if (isFieldKey || isPressing || e.altKey) {
+  if (isFieldKey(e) || isPressing || e.altKey) {
     return;
   }
   let key = e.ctrlKey || e.metaKey ? `Mod+${getKey(e).toLowerCase()}` : getKey(e);

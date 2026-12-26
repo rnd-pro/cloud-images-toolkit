@@ -45,6 +45,18 @@ declare type ImageCrop = {
   height: number,
 };
 
+/** From -100 to 100, sharpness and blur from 0. Zeros are not saved */
+declare type ImageLight = {
+  brightness?: number,
+  contrast?: number,
+  highlights?: number,
+  shadows?: number,
+  warmth?: number,
+  saturation?: number,
+  sharpness?: number,
+  blur?: number,
+};
+
 /** Settings of the image editor. Default values are not saved */
 declare type ImageEdits = {
   /** CDN ID of the version that is edited */
@@ -57,6 +69,7 @@ declare type ImageEdits = {
   crop?: ImageCrop,
   /** Proportions that the crop keeps, such as "16:9" */
   ratio?: string,
+  light?: ImageLight,
   /** From 1 to 100, for formats that lose details */
   quality?: number,
 };

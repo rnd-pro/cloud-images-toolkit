@@ -31,16 +31,14 @@ A powerful toolkit for managing image collections directly in your codebase, wit
   - [Bunny.net](https://bunny.net/)
 - Custom CDN endpoints via URL templates, or your own connector module for any other storage
 - Data-to-image encoding for the uniform asset control workflow (store your widgets data directly in image CDN)
-- Image editing in the dashboard: crop, rotate, straighten and mirror. The original stays, and the edits can be changed later
+- Image editing in the dashboard: crop, rotate, straighten, light and color. The original stays, and the edits can be changed later
 - MCP server for AI agents: describe images, find them, get the embed code, create widgets and stories
 
 ## Coming soon
 
 - Video publishing & video collections view
 - Built-in AI image generation support and prompt editor
-- Image modifications and transformations:
-  - Watermarks
-  - Filters
+- Watermarks
 - Additional tag-based grouping and filtering
 
 ## Requirements
@@ -315,13 +313,20 @@ CIT watches the image folder while it is running and checks it at each start. Fi
 
 ### Image editing
 
-Open an image and choose the crop tool in the left strip, or press `C`.
+Open an image and choose a tool in the left strip:
+
+- "Crop and Rotate", or `C`: proportions, straighten, rotate and mirror.
+- "Light and Color", or `L`: a histogram and sliders for light, color, sharpness and blur. "Auto" sets the light sliders for you, and you can change them after it. A double click on a slider returns it to zero.
+- "Compare with the Original", or `O`: a line to drag between the original and the result. The sliders work at the same time.
+
+How the result is saved:
 
 - "Save" uploads the result as a new version in the format of the file, and the old version stays. A local file gets the same content.
-- The settings are saved too. Choose the tool again to change them: CIT starts from the original, so the quality does not get worse with each change. "Reset" and "Save" return the original. If you delete the original version, the next edit starts from the saved picture.
+- The settings are saved too. Choose a tool again to change them: CIT starts from the original, so the quality does not get worse with each change. "Reset" returns the settings of the opened tool. Without any edits, "Save" returns the original. If you delete the original version, the next edit starts from the saved picture.
 - "Save as new image" makes another image in the same folder, also in another format. The opened image does not change.
 - JPG and PNG files can be saved in any browser. Safari can not save WEBP files, and most browsers can not save AVIF files: there the result can only be saved as a new image. SVG and GIF files can not be edited.
 - An edited file has no camera data, such as the place of the photo.
+- Light and color need WebGL. All current browsers have it, but it can be turned off.
 
 ### Sync data file
 

@@ -1,7 +1,9 @@
 import Symbiote, { html } from '@symbiotejs/symbiote';
-import { canMoveFrame, getFrame, getOuterSize, getResultArea, getTurnedSize, moveFrame, resizeFrame, rotatePoint } from '../../imageEdits.js';
+import { canMoveFrame, getFrame, getOuterSize, getResultArea, getTurnedSize, hasLight, moveFrame, resizeFrame, rotatePoint } from '../../imageEdits.js';
 import { getZoomText } from '../../imageView.js';
+import { LightPreview } from '../../LightPreview.js';
 import { StageView } from '../../StageView.js';
+import '../cit-divider/cit-divider.js';
 import { styles } from './css.js';
 
 /** @typedef {import('../../imageEdits.js').FullEdits} FullEdits */
@@ -19,6 +21,9 @@ export class ImageEditor extends Symbiote {
 
   /** @type {StageView} */
   #stage;
+
+  /** @type {LightPreview} */
+  #light;
 
   /** @type {HTMLImageElement | null} */
   #picture = null;
@@ -73,28 +78,75 @@ export class ImageEditor extends Symbiote {
       y: view.y + (turned.height / 2 - area.top) * scale,
     };
     this.#showPicture(center, scale);
-    this.ref.picture.style.clipPath = this.#isCropping
-      ? ''
-      : `path('M${view.x} ${view.y}h${size.width * scale}v${size.height * scale}h${-size.width * scale}z')`;
+    this.#setPlace({
+      x: view.x,
+      y: view.y,
+      width: size.width * scale,
+      height: size.height * scale,
+    });
+    if (hasLight(this.#edits)) {
+      this.#light.planDetails(this.#getVisibleArea(center, scale), scale * window.devicePixelRatio);
+    }
     if (this.#isCropping) {
       this.#showFrame(center, scale);
     }
     this.$['^zoom'] = getZoomText(view);
   };
 
+  /** @param {Record<string, number>} place - pixels for the CSS variables of the result */
+  #setPlace(place) {
+    Object.entries(place).forEach(([name, value]) => {
+      this.style.setProperty(`--${name}`, `${value}px`);
+    });
+  }
+
   /**
    * @param {{ x: number, y: number }} center - of the picture in the stage
    * @param {number} scale
    */
   #showPicture(center, scale) {
+    this.#light.place(scale);
     let { angle, turns, isMirrored } = this.#edits;
     let width = this.#source.width * scale;
     let height = this.#source.height * scale;
-    Object.assign(this.#picture.style, {
-      width: `${width}px`,
-      height: `${height}px`,
-      transform: `translate(${center.x - width / 2}px, ${center.y - height / 2}px) rotate(${angle + turns * 90}deg) scaleX(${isMirrored ? -1 : 1})`,
+    [this.#picture, this.ref.light].forEach(({ style }) => {
+      Object.assign(style, {
+        width: `${width}px`,
+        height: `${height}px`,
+        transform: `translate(${center.x - width / 2}px, ${center.y - height / 2}px) rotate(${angle + turns * 90}deg) scaleX(${isMirrored ? -1 : 1})`,
+      });
     });
+  }
+
+  /**
+   * @param {{ x: number, y: number }} center - of the picture in the stage
+   * @param {number} scale
+   * @returns {import('../../renderLight.js').Area} the smallest part of the original with everything that is seen
+   */
+  #getVisibleArea(center, scale) {
+    let { view, size, stage } = this.#stage;
+    let { width, height } = this.#source;
+    let { angle, turns, isMirrored } = this.#edits;
+    let xs = [Math.max(0, view.x), Math.min(stage.width, view.x + size.width * scale)];
+    let ys = [Math.max(0, view.y), Math.min(stage.height, view.y + size.height * scale)];
+    let corners = xs.flatMap((x) => ys.map((y) => {
+      let point = rotatePoint({
+        x: (x - center.x) / scale,
+        y: (y - center.y) / scale,
+      }, -angle - turns * 90);
+      return {
+        x: Math.max(0, Math.min(width, width / 2 + (isMirrored ? -point.x : point.x))),
+        y: Math.max(0, Math.min(height, height / 2 + point.y)),
+      };
+    }));
+    let left = Math.min(...corners.map(({ x }) => x));
+    let top = Math.min(...corners.map(({ y }) => y));
+    return {
+      left,
+      top,
+      width: Math.max(...corners.map(({ x }) => x)) - left,
+      height: Math.max(...corners.map(({ y }) => y)) - top,
+    };
   }
 
   /**
@@ -151,6 +203,22 @@ export class ImageEditor extends Symbiote {
     }
   }
 
+  #updateLight() {
+    let isLit = Boolean(this.#picture) && hasLight(this.#edits);
+    this.toggleAttribute('lit', isLit);
+    if (isLit) {
+      this.#light.show(this.#picture, this.#edits.light);
+    }
+  }
+
+  #updateDivider = () => {
+    let isShown = this.$['^isComparing'] && !this.#isCropping;
+    if (isShown !== this.hasAttribute('comparing')) {
+      this.toggleAttribute('comparing', isShown);
+      this.ref.divider.reset();
+    }
+  };
+
   #update = () => {
     /** @type {HTMLImageElement | null} */
     let picture = this.$['^editPicture'];
@@ -163,11 +231,14 @@ export class ImageEditor extends Symbiote {
     if (!picture) {
       this.#drag = null;
       this.#stage.close();
-      this.ref.picture.replaceChildren();
+      this.#light.close();
+      this.ref.original.replaceChildren();
     } else if (isChanged) {
-      this.ref.picture.replaceChildren(picture);
+      this.ref.original.replaceChildren(picture);
       this.#stage.open(this.#getSize());
     }
+    this.#updateLight();
+    this.#updateDivider();
     if (isShown !== this.$['^isEditorShown']) {
       this.$['^isEditorShown'] = isShown;
     }
@@ -229,7 +300,10 @@ export class ImageEditor extends Symbiote {
       onChange: this.#showView,
       canMove: (e) => !this.#canDragFrame(e),
     });
+    this.#light = new LightPreview(this.ref.light);
+    this.ref.divider.area = this;
     this.#initDrag();
+    this.sub('^isComparing', this.#updateDivider);
     ['^editPicture', '^imageEdits', '^editTool', '^versionId'].forEach((name) => {
       this.sub(name, this.#update, false);
     });
@@ -237,15 +311,18 @@ export class ImageEditor extends Symbiote {
 
   destroyCallback() {
     this.#stage.destroy();
+    this.#light.close();
   }
 }
 
 ImageEditor.rootStyles = styles;
 
 ImageEditor.template = html`
-<div picture ref="picture"></div>
+<div picture ref="original"></div>
+<div picture result><div ref="light"></div></div>
 <svg><path ref="shade" fill-rule="evenodd"></path></svg>
 <div frame ref="frame">${HANDLES.map((side) => `<i handle="${side.join(' ')}"></i>`).join('')}</div>
+<cit-divider before="Original" after="Edited" ref="divider"></cit-divider>
 `;
 
 ImageEditor.reg('cit-image-editor');

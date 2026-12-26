@@ -25,6 +25,7 @@ export class CitLeftPanel extends Symbiote {
   canAddSpot = false;
   canUndo = false;
   canRedo = false;
+  canCompare = false;
   wsStatus = 'connecting';
   wsStatusIcon = WS_STATUSES.connecting.icon;
   wsStatusColor = WS_STATUSES.connecting.color;
@@ -54,9 +55,13 @@ export class CitLeftPanel extends Symbiote {
         this.$.canZoom = Boolean(this.$['^openedId']) || this.$['^isMapShown'];
       });
     });
-    this.sub('^editTool', (tool) => {
-      this.querySelectorAll('[tool]').forEach((el) => {
-        el.toggleAttribute('current', el.getAttribute('tool') === tool);
+    ['editTool', 'editPicture'].forEach((name) => {
+      this.sub(`^${name}`, () => {
+        let tool = this.$['^editTool'];
+        this.$.canCompare = Boolean(this.$['^editPicture']) && tool !== 'crop';
+        this.querySelectorAll('[tool]').forEach((el) => {
+          el.toggleAttribute('current', el.getAttribute('tool') === tool);
+        });
       });
     });
     this.sub('^areScenesFolded', (val) => {
@@ -124,6 +129,9 @@ CitLeftPanel.template = html`
     <button round tool="crop"
       ${{'@disabled': '!^canEditImage', onclick: 'onToolClick'}}
       title="Crop and Rotate">${icon('crop')}</button>
+    <button round tool="light"
+      ${{'@disabled': '!^canEditImage', onclick: 'onToolClick'}}
+      title="Light and Color">${icon('tune')}</button>
     <hr>
   </div>
   <div ui-ctx="images stories" ${{'@hidden': '!canZoom'}}>
@@ -148,6 +156,9 @@ CitLeftPanel.template = html`
     <button round
       ${{'@disabled': '!^canRedoEdits', onclick: '^onEditsRedo'}}
       title="Redo">${icon('redo')}</button>
+    <button round
+      ${{'@disabled': '!canCompare', '@current': '^isComparing', onclick: '^onCompareClick'}}
+      title="Compare with the Original">${icon('compare')}</button>
     <button round
       ${{onclick: '^onTabOpen'}}
       title="Open in a New Tab">${icon('open_in_new')}</button>

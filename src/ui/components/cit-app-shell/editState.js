@@ -1,12 +1,15 @@
 import { askLocalFile } from '../../askLocalFile.js';
 import { EditHistory } from '../../EditHistory.js';
 import { getLocalUrl } from '../../getLocalUrl.js';
-import { getChangedEdits, getFullEdits } from '../../imageEdits.js';
+import { getChangedEdits, getFullEdits, hasLight } from '../../imageEdits.js';
+import { canChangeLight } from '../../LightRenderer.js';
 import { canSaveType, getMimeType, renderEdits } from '../../renderEdits.js';
 import { requestFile, uploadFiles } from '../../uploadFiles.js';
 import { WsClient } from '../../WsClient.js';
 
 /** @typedef {import('../../imageEdits.js').FullEdits} FullEdits */
+
+/** @typedef {'' | 'crop' | 'light'} EditTool */
 
 /** The saved picture is shown a little later if the CDN is slow */
 const SHOW_LIMIT = 5000;
@@ -95,6 +98,7 @@ export function getEditState(ui) {
     session.loading.abort();
     session = null;
     ui.$.editTool = '';
+    ui.$.isComparing = false;
     ui.$.editPicture = null;
     ui.$.imageEdits = null;
     ui.$.canSaveEdits = false;
@@ -216,9 +220,11 @@ export function getEditState(ui) {
     canEditImage: false,
     /**
      * The chosen tool, its settings are in the right panel
-     * @type {'' | 'crop'}
+     * @type {EditTool}
      */
     editTool: '',
+    /** The original is at the left of a divider */
+    isComparing: false,
     isEditing: false,
     /** The editor covers the viewer */
     isEditorShown: false,
@@ -263,9 +269,12 @@ export function getEditState(ui) {
       return canLeave;
     },
 
-    onEditToolClick: (/** @type {'crop'} */ tool) => {
+    onEditToolClick: (/** @type {EditTool} */ tool) => {
+      let needsLight = tool === 'light' || hasLight(getFullEdits(ui.$.images[ui.$.openedId]?.edits));
       if (ui.$.editTool === tool) {
         ui.$.onEditToolClose();
+      } else if (needsLight && !canChangeLight()) {
+        ui.$.message = '🔴 Light and color need WebGL, and it is turned off in this browser.';
       } else if (ui.$.canEditImage) {
         ui.$.isPlaying = false;
         ui.$.versionId = '';
@@ -281,6 +290,13 @@ export function getEditState(ui) {
         ui.$.editTool = '';
       } else {
         stop();
+      }
+    },
+
+    /** The crop tool shows the whole original anyway */
+    onCompareClick: () => {
+      if (ui.$.editPicture && ui.$.editTool !== 'crop') {
+        ui.$.isComparing = !ui.$.isComparing;
       }
     },
 

@@ -179,6 +179,17 @@ test.describe('Second collection', () => {
     await expect(page.locator('[status]')).not.toContainText('1 selected');
   });
 
+  test('a folder is opened before its tile loads the pictures', async ({ page }) => {
+    let folder = page.getByTitle('./store-filled/shoe/');
+    await folder.hover();
+    // The tile waits a little longer after the pointer enters it
+    await page.waitForTimeout(80);
+    await folder.dblclick();
+    await expect(getImages(page)).toHaveCount(2);
+    await page.waitForTimeout(200);
+    expect(pageErrors).toEqual([]);
+  });
+
   test('opens an image and selects the last viewed one after it', async ({ page }) => {
     await page.getByTitle('./store-filled/shoe/').dblclick();
     await getImages(page).first().dblclick();

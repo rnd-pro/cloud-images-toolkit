@@ -52,6 +52,10 @@ export class CitPreview extends Symbiote {
   };
 
   #loadFrames() {
+    // A click can open the folder before the delay is over
+    if (!this.isConnected) {
+      return;
+    }
     let { content } = this.$;
     let count = Math.min(content.length, MAX_FRAMES);
     this.#frames = Array.from({

@@ -11,6 +11,7 @@ import {
   moveFrame,
   resizeFrame,
   rotatePoint,
+  setLight,
   setRatio,
   swapSides,
   turn,
@@ -59,6 +60,24 @@ function getOverflow(edits) {
 }
 
 describe('imageEdits', () => {
+  it('saves only the changed light and color', () => {
+    let edits = setLight(getFullEdits(), {
+      shadows: 20,
+      brightness: 10,
+      blur: 0,
+    });
+    assert.deepEqual(getChangedEdits(edits), {
+      light: {
+        brightness: 10,
+        shadows: 20,
+      },
+    });
+    assert.deepEqual(getChangedEdits(setLight(edits, {
+      brightness: 0,
+      shadows: 0,
+    })), {});
+  });
+
   it('saves only the changed settings', () => {
     assert.deepEqual(getChangedEdits(NO_EDITS), {});
     let edits = getEdits({

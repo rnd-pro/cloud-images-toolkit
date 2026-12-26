@@ -35,6 +35,7 @@ All notable changes to this project will be documented in this file.
 - The story editor shows what is not complete: scenes that nobody can open, deleted widgets, and hotspots without a place. A scene that has lost its widget can get another one, its hotspots stay
 - A story that is changed by an agent or by git is updated in the open editor. Your own changes that are not saved stay
 - Image editing in the dashboard: crop, rotate, straighten and mirror. The result is a new version or a new image. The original stays, and the edits can be changed later without a loss of quality
+- Light and color of an image: brightness, contrast, highlights, shadows, warmth, saturation, sharpness and blur, with a histogram and an "Auto" button. A line to drag compares the result with the original
 - Old versions of an image in the dashboard: compare them with the current one, go back to one of them, or delete them
 - `cit mcp`: an MCP server that lets AI agents find, describe and upload images, get the embed code, create widgets and stories. Deletion is off until you set `allowAgentDelete` for a collection
 - An agent skill in `skills/cit`

@@ -52,6 +52,8 @@ export const SHORTCUT_COLUMNS = [
         ['Whole image', ['0']],
         ['Actual size', ['1']],
         ['Crop and rotate', ['C']],
+        ['Light and color', ['L']],
+        ['Compare the changes with the original', ['O']],
         ['Close', ['Esc'], ['Backspace']],
       ],
     },
