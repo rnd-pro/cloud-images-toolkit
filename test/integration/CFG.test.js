@@ -82,7 +82,6 @@ describe('CFG', () => {
       removeUrlTemplate: 'https://api.example.com/{PROJECT}/{UID}',
       variants: ['320', '640', 'max'],
       imgTypes: ['png', 'jpg'],
-      wsPort: 19080,
       httpPort: 19081,
     };
     fs.writeFileSync(path.join(TMP_DIR, 'cit-config.json'), JSON.stringify(config));

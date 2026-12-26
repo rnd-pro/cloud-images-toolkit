@@ -12,7 +12,6 @@
     "previewUrlTemplate": "https://<YOUR_DOMAIN>/images/{UID}/{VARIANT}",
     "variants": ["120", "320", "640", "860", "1024", "1200", "2048", "max"],
     "imgTypes": ["png", "jpg", "jpeg", "webp", "gif", "svg"],
-    "wsPort": 8080,
     "httpPort": 8081
   },
   {

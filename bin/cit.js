@@ -10,8 +10,7 @@ const scriptPath = resolve(__dirname, '../src/node/serve.js');
 
 let child;
 
-/** @type {{ ws?: number, http?: number }} */
-let ports = {};
+let port = 0;
 
 function startServer() {
   child = spawn(process.execPath, [scriptPath], {
@@ -19,15 +18,14 @@ function startServer() {
     env: {
       ...process.env,
       // The opened dashboard reloads after a restart and expects the same address
-      ...(ports.http && {
-        CIT_WS_PORT: String(ports.ws),
-        CIT_HTTP_PORT: String(ports.http),
+      ...(port && {
+        CIT_HTTP_PORT: String(port),
       }),
     },
   });
 
   child.on('message', (message) => {
-    ports = message;
+    port = message.port;
   });
 
   child.on('error', (err) => {

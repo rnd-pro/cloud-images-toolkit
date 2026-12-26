@@ -1,10 +1,3 @@
-import version from 'immersive-media-spots/lib/version.js';
-import fs from 'fs';
-import { findPackageJSON } from 'node:module';
-
-let imsVersion = version;
-let symbioteVersion = JSON.parse(fs.readFileSync(findPackageJSON('@symbiotejs/symbiote', import.meta.url)).toString()).version;
-
 export default /*html*/ `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -12,23 +5,18 @@ export default /*html*/ `<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cloud Images Toolkit</title>
   <style>
+    @font-face {
+      font-family: 'Material Symbols Outlined';
+      font-weight: 300;
+      font-display: block;
+      src: url('/static/icons.woff2') format('woff2');
+    }
     body {
       background-color: #000;
     }
   </style>
-  <link href="https://rnd-pro.com/svg/cit/index.svg" rel="icon">
-  <script type="importmap">
-    {
-      "imports": {
-        "@symbiotejs/symbiote": "https://cdn.jsdelivr.net/npm/@symbiotejs/symbiote@${symbioteVersion}/+esm",
-        "immersive-media-spots/wgt/viewer/index.js": "https://cdn.jsdelivr.net/npm/immersive-media-spots@${imsVersion}/wgt/viewer/index.js/+esm",
-        "immersive-media-spots/lib/dataToImage.js": "https://cdn.jsdelivr.net/npm/immersive-media-spots@${imsVersion}/lib/dataToImage.js/+esm",
-        "immersive-media-spots/lib/imageToData.js": "https://cdn.jsdelivr.net/npm/immersive-media-spots@${imsVersion}/lib/imageToData.js/+esm"
-      }
-    }
-  </script>
-  <script src="https://cdn.jsdelivr.net/npm/x-boost@0.1.1/tags/x-cfg.js/+esm" type="module"></script>
-  {{SCRIPT}}
+  <link href="/static/logo.svg" rel="icon">
+  <script src="/assets/app.js" type="module"></script>
 </head>
 <body>
   <cit-ui></cit-ui>

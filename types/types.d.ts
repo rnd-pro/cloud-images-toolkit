@@ -53,6 +53,7 @@ declare type CITConfig = {
   imsUrlTemplate?: string,
   variants: string[],
   imgTypes: string[],
+  /** @deprecated The dashboard uses only `httpPort` */
   wsPort?: number,
   httpPort?: number,
   /** Network address of the dashboard, 127.0.0.1 by default */

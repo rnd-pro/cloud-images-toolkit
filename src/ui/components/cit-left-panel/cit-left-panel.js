@@ -34,7 +34,7 @@ cit-left-panel {
 
 CitLeftPanel.template = html`
 <img 
-  src="https://rnd-pro.com/svg/cit/index.svg"
+  src="/static/logo.svg"
   ${{onclick: 'selectProfilePopup'}}
   title="Select Collection Profile"
   width="32" height="32">

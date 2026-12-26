@@ -65,12 +65,12 @@ cit-collection-profiles {
       justify-content: space-between;
     }
 
-    x-cfg {
+    cit-data-editor {
       margin-top: var(--gap-mid);
     }
 
     &:not(.unfold) {
-      x-cfg {
+      cit-data-editor {
         display: none;
       }
     }

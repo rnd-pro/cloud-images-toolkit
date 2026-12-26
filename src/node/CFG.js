@@ -4,7 +4,6 @@ import path from 'path';
 import { getPath } from './getPath.js';
 import { createInterface } from 'readline';
 import { resolveConnector } from './connectors/index.js';
-import { getFreePorts } from './getFreePorts.js';
 
 const CONFIG_FILE = 'cit-config.json';
 const configPath = path.resolve(process.cwd(), CONFIG_FILE);
@@ -125,25 +124,14 @@ for (let i = 0; i < configArray.length; i++) {
   connectors.push(connector);
 }
 
-// Resolve ports: first config that defines them wins, then the ports used before a restart, else auto-discover
-let wsPort = configs.find((c) => c.wsPort)?.wsPort || Number(process.env.CIT_WS_PORT);
-let httpPort = configs.find((c) => c.httpPort)?.httpPort || Number(process.env.CIT_HTTP_PORT);
-
-if (!wsPort || !httpPort) {
-  let needed = (!wsPort ? 1 : 0) + (!httpPort ? 1 : 0);
-  let freePorts = await getFreePorts(needed);
-  let idx = 0;
-  if (!wsPort) wsPort = freePorts[idx++];
-  if (!httpPort) httpPort = freePorts[idx++];
+if (configs.some((cfg) => cfg.wsPort)) {
+  console.log(`🟡 "wsPort" is not used any more, the dashboard needs only "httpPort". You can remove it from ${CONFIG_FILE}.`);
 }
 
 export { configs, connectors };
 
-/** @type {{ ws: number, http: number }} */
-export const ports = {
-  ws: wsPort,
-  http: httpPort,
-};
+/** The first config that defines the port wins, then the port used before a restart. 0 means any free port */
+export const port = configs.find((cfg) => cfg.httpPort)?.httpPort || Number(process.env.CIT_HTTP_PORT) || 0;
 
 /** The dashboard can delete images and change files, so it is not visible to the network by default */
 export const host = configs.find((c) => c.host)?.host || '127.0.0.1';

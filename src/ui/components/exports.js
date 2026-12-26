@@ -1,4 +1,5 @@
 export {} from './cit-pop-msg/pop-msg.js';
+export {} from './cit-data-editor/cit-data-editor.js';
 export {} from './cit-ims-composer/ims-composer.js';
 export {} from './cit-img-item/img-item.js';
 export {} from './cit-folder-item/folder-item.js';

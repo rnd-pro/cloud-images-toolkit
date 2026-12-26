@@ -1,0 +1,13 @@
+# Static files of the dashboard
+
+`icons.woff2` is a part of [Material Symbols Outlined](https://developers.google.com/fonts/docs/material_symbols), licensed under Apache-2.0 in `ICONS_LICENSE.txt`. It contains only the icons that the dashboard uses, so an icon that is not in the file is shown as its name.
+
+To add an icon, request a new file with all used names, sorted alphabetically, and replace `icons.woff2`:
+
+```
+https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,300,0,0&icon_names=<NAMES_SEPARATED_BY_COMMAS>
+```
+
+The response is CSS. The font file is at the address in its `src`. Open the address in a current browser, because old browsers get another format.
+
+Names: `icon('...')` calls in `src/ui`, the icon list in `cit-ims-item`, and the connection status icons in `cit-app-shell`.

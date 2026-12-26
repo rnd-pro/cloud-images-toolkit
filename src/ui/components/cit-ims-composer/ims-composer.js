@@ -11,6 +11,7 @@ import { ImsModelData } from 'immersive-media-spots/wgt/model/ImsModelData.js';
 import { ImsVideoData } from 'immersive-media-spots/wgt/video/ImsVideoData.js';
 import { ImsAudioData } from 'immersive-media-spots/wgt/audio/ImsAudioData.js';
 import { ImsMapData } from 'immersive-media-spots/wgt/map/ImsMapData.js';
+import { VERSION } from 'immersive-media-spots/lib/version.js';
 import { dataToImage } from 'immersive-media-spots/lib/dataToImage.js';
 import { sortBySubNumber } from '../../../iso/sortBySubNumber.js';
 // import imageToData from 'immersive-media-spots/lib/imageToData.js';
@@ -21,6 +22,9 @@ import { getCloudImagesData } from '../../getCloudImagesData.js';
 export class ImsComposer extends Symbiote {
 
   #jsonEditTimeout;
+
+  /** @type {string} */
+  #publicWidgetUrl;
 
   get srcData() {
     return JSON.parse(this.ref.jsonEditor.textContent);
@@ -165,6 +169,9 @@ export class ImsComposer extends Symbiote {
     // `btoa` accepts only single-byte characters, captions can be in any language
     let binaryString = Array.from(new TextEncoder().encode(srcDataString), (byte) => String.fromCharCode(byte)).join('');
     let url = 'data:application/json;base64,' + btoa(binaryString);
+    this.#publicWidgetUrl ??= this.ref.viewer.$.urlTpl;
+    // Other versions come from the CDN, so the preview looks the same as the published page
+    this.ref.viewer.$.urlTpl = srcData.version === VERSION ? '/assets/ims/{{imsType}}.js' : this.#publicWidgetUrl;
     this.$.imsDataUrl = url;
     this.$.dataImageSrc = await dataToImage(srcData);
     this.$.imsType = srcData.imsType;

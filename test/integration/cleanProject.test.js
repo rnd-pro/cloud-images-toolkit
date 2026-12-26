@@ -56,7 +56,6 @@ describe('CIT in a clean project', () => {
   /** @type {import('child_process').ChildProcess} */
   let cit;
   let dashboardUrl = '';
-  let wsPort = 0;
 
   /**
    * @param {string} [origin]
@@ -64,7 +63,7 @@ describe('CIT in a clean project', () => {
    */
   function connect(origin) {
     return new Promise((resolve, reject) => {
-      let ws = new WebSocket(`ws://127.0.0.1:${wsPort}`, origin ? {
+      let ws = new WebSocket(dashboardUrl.replace('http', 'ws'), origin ? {
         origin,
       } : {});
       ws.on('open', () => resolve(ws));
@@ -151,8 +150,6 @@ describe('CIT in a clean project', () => {
       });
       cit.on('exit', () => reject(new Error(`CIT stopped: ${output}`)));
     });
-    let configModule = await (await fetch(`${dashboardUrl}/CFG.js`)).text();
-    wsPort = Number(configModule.match(/ports = \{"ws":(\d+)/)?.[1]);
   });
 
   after(() => {
@@ -165,14 +162,46 @@ describe('CIT in a clean project', () => {
     });
   });
 
-  it('starts and gives the browser the discovered port', async () => {
-    assert.ok(wsPort > 0);
+  it('starts and uses one address for the page and the connection', async () => {
     (await connect(dashboardUrl)).close();
     assert.equal((await fetch(dashboardUrl)).status, 200);
   });
 
   it('refuses connections from other websites', async () => {
     await assert.rejects(connect('https://other.example'), /401/);
+  });
+
+  it('refuses requests to a foreign domain with a local address', async () => {
+    let status = await new Promise((resolve, reject) => {
+      http.get(dashboardUrl, {
+        headers: {
+          host: `other.example:${new URL(dashboardUrl).port}`,
+        },
+      }, (res) => {
+        res.resume();
+        resolve(res.statusCode);
+      }).on('error', reject);
+    });
+    assert.equal(status, 403);
+  });
+
+  it('serves only its own static files', async () => {
+    assert.equal((await fetch(`${dashboardUrl}/static/logo.svg`)).status, 200);
+    let { status } = await fetch(`${dashboardUrl}/static/..%2f..%2f..%2fpackage.txt`);
+    assert.equal(status, 404);
+    assert.equal((await fetch(`${dashboardUrl}/assets/constructor`)).status, 404);
+  });
+
+  it('notifies the other dashboards about a change', async () => {
+    let other = await connect();
+    let notification = new Promise((resolve) => {
+      other.on('message', (message) => resolve(JSON.parse(message.toString()).cmd));
+    });
+    await send('EDIT', {
+      update: {},
+    });
+    assert.equal(await notification, 'UPDATE');
+    other.close();
   });
 
   it('writes files only to the image folder', async () => {

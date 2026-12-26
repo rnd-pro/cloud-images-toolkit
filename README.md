@@ -107,7 +107,6 @@ Create a `cit-config.json` file in your project root. A reference template is in
   "imsUrlTemplate": "https://<YOUR_DOMAIN>/ims/{HASH}.json",
   "variants": ["120", "320", "640", "860", "1024", "1200", "2048", "max"],
   "imgTypes": ["png", "jpg", "jpeg", "webp", "gif", "svg"],
-  "wsPort": 8080,
   "httpPort": 8081
 }
 ```
@@ -226,10 +225,12 @@ CIT looks for `cit-config.json` in the current working directory. Make sure you'
 Ensure your API key file path in `cit-config.json` points to a valid file. The file format depends on your CDN connector — see the [CDN Connectors](#cdn-connectors) section for details.
 
 ### Port conflicts
-If manually pre-configured ports (like `8080` or `8081`) are already in use by other applications, update `wsPort` and `httpPort` in your config file to use different ports. Alternatively, you can omit these properties from your configuration, and CIT will automatically discover and bind to available network ports.
+The dashboard uses one port. If `httpPort` from your config is already in use, set another one or remove it, and CIT will use any free port. The `wsPort` option of older versions is not used any more.
 
 ### Network access
-The dashboard can delete images and change the config, so it is available only on your own computer (`127.0.0.1`). To run CIT in a container, set `"host": "0.0.0.0"` in the config and publish both ports with the same numbers. Do not open these ports to a public network.
+The dashboard can delete images and change the config, so it is available only on your own computer (`127.0.0.1`). To run CIT in a container, set `"host": "0.0.0.0"` in the config and publish the port only for your computer, for example `-p 127.0.0.1:8081:8081`.
+
+The dashboard itself does not load anything from other servers. The internet is needed only for the images of your CDN, for map tiles, and for the preview of widgets that were saved with another IMS version.
 
 ### Upload failures
 CIT automatically retries failed uploads up to 3 times. The CDN response is shown in the server log. Check your API key and network connection if uploads consistently fail.

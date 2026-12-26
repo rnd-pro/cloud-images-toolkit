@@ -17,7 +17,7 @@ export const template = html`
             <button accent ${{onclick: '^onActivate'}} title="Activate Profile">${icon('check')} Set Profile</button>
           </div>
         </div>
-        <x-cfg ${{'$.data': 'cfg', onchange: '^onCfgChange'}} editable></x-cfg>
+        <cit-data-editor ${{'$.data': 'cfg', oninput: '^onCfgChange', onchange: '^onCfgChange'}}></cit-data-editor>
       </template>
     </div>
   </div>

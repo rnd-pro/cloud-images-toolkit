@@ -1,5 +1,3 @@
-import { ports } from '../node/CFG.js';
-
 export class WsClient {
 
   /**
@@ -13,7 +11,7 @@ export class WsClient {
 
   /** @returns {Promise<void>} */
   static #open() {
-    this.ws = new WebSocket(`ws://${window.location.hostname}:${ports.ws}`);
+    this.ws = new WebSocket(`ws://${window.location.host}`);
     let connectionTimeout = window.setTimeout(() => {
       console.log('WS connection timeout');
       this.ws.close();

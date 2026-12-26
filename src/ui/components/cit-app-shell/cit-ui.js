@@ -356,7 +356,9 @@ class CitUi extends Symbiote {
       this.$.isLoading = false;
       this.$.message = `Update processed.`;
       if (this.$['APP/uiCtx'] === 'images') {
-        applyFilters();
+        let selection = this.$.selection;
+        await applyFilters();
+        this.$.selection = selection.filter((key) => Object.hasOwn(this.#cloudImagesData, key));
       } else if (this.$['APP/uiCtx'] === 'ims') {
         this.loadImsData();
       }

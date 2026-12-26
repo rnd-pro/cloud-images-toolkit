@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 
 const TMP_DIR = path.resolve('./TMP/test-e2e');
-let [wsPort, httpPort] = process.argv.slice(2).map(Number);
+let httpPort = Number(process.argv[2]);
 
 /**
  * @param {string} name
@@ -54,7 +54,6 @@ process.chdir(TMP_DIR);
 fs.writeFileSync('cit-config.json', JSON.stringify([
   createCollection('empty', {
     variants: ['320', '640', '1024', 'max'],
-    wsPort,
     httpPort,
   }),
   createCollection('filled', {

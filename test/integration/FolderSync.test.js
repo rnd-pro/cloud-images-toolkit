@@ -48,7 +48,6 @@ describe('FolderSync', () => {
       removeUrlTemplate: 'https://api.example.com/{PROJECT}/{UID}',
       variants: ['320', '640', 'max'],
       imgTypes: ['png', 'jpg'],
-      wsPort: 19280,
       httpPort: 19281,
     };
     // Write config and API key to TMP_DIR — CWD will be TMP_DIR

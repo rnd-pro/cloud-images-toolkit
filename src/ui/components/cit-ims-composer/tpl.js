@@ -10,7 +10,7 @@ export const IMS_COMPOSER_TPL = html`
   <div p-content>
     <div layout>
       <div column>
-        <ims-viewer ${{'@src-data': 'imsDataUrl'}}></ims-viewer>
+        <ims-viewer ref="viewer" ${{'@src-data': 'imsDataUrl'}}></ims-viewer>
         <div toolbar caption="Source data object">
           <div controls>
             <button accent ${{onclick: 'onSaveDataLocally', disabled: '!ableToSave'}}>${icon('save')}Save to IMS collection</button>
@@ -61,7 +61,7 @@ export const IMS_COMPOSER_TPL = html`
               }}></code></pre>
           </div>
           <div ui-ctx="object-ui">
-            <x-cfg ref="object_editor" ${{'$.data': 'imsData', oninput: 'onObjectUiChange', onchange: 'onObjectUiChange'}} editable></x-cfg>
+            <cit-data-editor ref="object_editor" ${{'$.data': 'imsData', oninput: 'onObjectUiChange', onchange: 'onObjectUiChange'}}></cit-data-editor>
           </div>
         </cit-ui-ctx>
       </div>

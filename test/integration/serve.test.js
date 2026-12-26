@@ -8,7 +8,6 @@ import { fileURLToPath } from 'url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../../');
 const TMP_DIR = path.resolve(PROJECT_ROOT, 'TMP/test-serve');
-const WS_PORT = 19180;
 const HTTP_PORT = 19181;
 
 describe('serve', () => {
@@ -34,7 +33,6 @@ describe('serve', () => {
       removeUrlTemplate: 'https://api.example.com/{PROJECT}/{UID}',
       variants: ['320', '640', 'max'],
       imgTypes: ['png', 'jpg'],
-      wsPort: WS_PORT,
       httpPort: HTTP_PORT,
     };
     fs.writeFileSync(path.join(TMP_DIR, 'cit-config.json'), JSON.stringify(config));
@@ -50,7 +48,7 @@ describe('serve', () => {
         reject(new Error('Server start timeout'));
       }, 15000);
       serverProcess.stdout.on('data', (data) => {
-        if (data.toString().includes('HTTP server started')) {
+        if (data.toString().includes('dashboard is available')) {
           clearTimeout(startTimeout);
           resolve(undefined);
         }
@@ -74,14 +72,16 @@ describe('serve', () => {
     }
   });
 
-  it('GET / returns HTML with bundled script', async () => {
+  it('GET / returns HTML with the application script', async () => {
     let res = await fetch(`http://localhost:${HTTP_PORT}/`);
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), 'text/html');
     let body = await res.text();
     assert.ok(body.includes('<!DOCTYPE html>'));
     assert.ok(body.includes('<cit-ui>'));
-    assert.ok(body.includes('<script type="module">'));
+    let script = await fetch(`http://localhost:${HTTP_PORT}${body.match(/<script src="([^"]+)"/)[1]}`);
+    assert.equal(script.status, 200);
+    assert.equal(script.headers.get('content-type'), 'text/javascript');
   });
 
   it('GET /CFG.js returns JS module', async () => {
@@ -115,7 +115,7 @@ describe('serve', () => {
 
   it('WebSocket connection works and handles messages', async () => {
     let { default: WebSocket } = await import('ws');
-    let ws = new WebSocket(`ws://localhost:${WS_PORT}`);
+    let ws = new WebSocket(`ws://localhost:${HTTP_PORT}`);
 
     await new Promise((resolve, reject) => {
       ws.on('open', resolve);

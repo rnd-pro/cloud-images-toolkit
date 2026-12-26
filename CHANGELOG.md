@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.0] - in progress
+
+### Changed
+- The dashboard needs only one port. `wsPort` is not used any more and can be removed from the config
+- The dashboard works without other servers: Symbiote.js, IMS widgets, icons and the logo come from the installed packages
+- A new editor for collection profiles and widget data replaces the one from `x-boost`
+
+### Added
+- Changes are shown at once in all opened dashboards, and the selection is kept
+
+### Security
+- Requests to a foreign domain name with a local address are refused
+
+### Fixed
+- Saving a collection profile after a change in a list, such as image variants, no longer replaces the whole profile with this list
+- Numbers in widget data keep their decimals, for example map coordinates
+- The data editor keeps the focus while typing
+
 ## [Unreleased]
 
 ### Changed

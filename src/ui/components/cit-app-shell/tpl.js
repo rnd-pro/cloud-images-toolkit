@@ -3,10 +3,6 @@ import { icon } from '../../icon.js';
 export { BackBtn } from '../cit-back-btn/back-btn.js';
 
 export const CIT_UI_TPL = html`
-<link 
-  href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,300,0,0&display=block" 
-  rel="stylesheet" />
-
 <div panel column>
   <cit-left-panel></cit-left-panel>
 </div>

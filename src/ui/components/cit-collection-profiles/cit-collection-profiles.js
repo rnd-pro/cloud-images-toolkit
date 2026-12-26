@@ -21,10 +21,8 @@ export class CitCollectionProfiles extends Symbiote {
       let itemComponent = e.target.closest('cit-collection-item');
       if (itemComponent) {
         itemComponent.$.modified = true;
-        let xCfg = e.target.closest('x-cfg');
-        if (xCfg) {
-          itemComponent.$.cfg = xCfg.value;
-        }
+        // The event can come from a nested editor, the first one has the whole config
+        itemComponent.$.cfg = itemComponent.querySelector('cit-data-editor').value;
       }
     },
 
