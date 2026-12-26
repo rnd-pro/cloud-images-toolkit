@@ -1,5 +1,5 @@
 import { parseArgs } from 'util';
-import { findDashboard, syncInDashboard } from '../openDashboard.js';
+import { findDashboard, runDashboardCommand } from '../openDashboard.js';
 
 /**
  * @param {string[]} args
@@ -9,18 +9,18 @@ export async function sync(args) {
   parseArgs({
     args,
   });
-  /** @type {CollectionSyncResult[]} */
-  let results;
-  let address = await findDashboard();
-  if (address) {
-    console.log(`The dashboard is open at http://${address}, it uploads the images`);
-    results = await syncInDashboard(address);
-  } else {
-    let { FolderSync } = await import('../FolderSync.js');
-    results = await FolderSync.syncAll();
+  let dashboard = await findDashboard();
+  if (dashboard) {
+    console.log(`The dashboard is open at http://${dashboard.address}, it uploads the images`);
   }
+  /** @type {CollectionSyncResult[]} */
+  let results = await runDashboardCommand(dashboard, 'SYNC');
 
-  results.forEach(({ name, done, failed, error }) => {
+  results.forEach(({ name, done, failed, errors, error }) => {
+    if (dashboard) {
+      // Without the dashboard they are already in the output
+      errors.forEach((text) => console.error(`🔴 [${name}] ${text}`));
+    }
     if (error) {
       console.error(`🔴 [${name}] ${error}`);
     } else {

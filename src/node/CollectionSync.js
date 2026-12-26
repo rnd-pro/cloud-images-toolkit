@@ -5,7 +5,7 @@ import { compareImages, getLocalHashes } from './compareImages.js';
 import { getContentHash } from './files.js';
 import { getFileInfo } from './getFileInfo.js';
 import { findVersion, getCurrentVersion, getUsedIds, setVersion } from './imageVersions.js';
-import { waitFor } from './request.js';
+import { getErrorMessage, waitFor } from './request.js';
 import { runLimited } from './runLimited.js';
 import { SyncData } from './SyncData.js';
 
@@ -71,6 +71,7 @@ export class CollectionSync {
       name: this.#collection.cfg.name,
       done: 0,
       failed: 0,
+      errors: [],
     };
     try {
       while (this.#isQueued) {
@@ -78,6 +79,7 @@ export class CollectionSync {
         let result = await this.#runWithRetries();
         total.done += result.done;
         total.failed = result.failed;
+        total.errors = result.errors;
         if (result.done || result.failed) {
           this.#log(result.failed ? 'Uploading finished with errors' : 'Uploading finished successfully');
           this.#onUpdate?.(result);
@@ -101,34 +103,37 @@ export class CollectionSync {
    * @param {Error} error
    */
   #logError(text, error) {
-    console.error(`🔴 [${this.#collection.cfg.name}] ${text}:`, error.message || error);
+    console.error(`🔴 [${this.#collection.cfg.name}] ${text}:`, getErrorMessage(error));
   }
 
   /** @returns {Promise<SyncResult>} */
   async #runWithRetries() {
     let done = 0;
-    let failed = 0;
+    /** @type {string[]} */
+    let errors = [];
     for (let attempt = 0; attempt <= UPLOAD_RETRIES; attempt++) {
       if (attempt) {
         await waitFor(2000);
       }
       let result = await this.#run();
       done += result.done;
-      failed = result.failed;
-      if (!failed) {
+      errors = result.errors;
+      if (!errors.length) {
         break;
       }
     }
     return {
       done,
-      failed,
+      failed: errors.length,
+      errors,
     };
   }
 
   /** @returns {Promise<SyncResult>} */
   async #run() {
     let done = 0;
-    let failed = 0;
+    /** @type {string[]} */
+    let errors = [];
 
     /**
      * @param {string} imgPath
@@ -138,7 +143,7 @@ export class CollectionSync {
       // The file can be deleted in the meantime
       if (error.code !== 'ENOENT') {
         this.#logError(`Error uploading image "${imgPath}"`, error);
-        failed++;
+        errors.push(`${imgPath}: ${getErrorMessage(error)}`);
       }
     };
 
@@ -167,7 +172,8 @@ export class CollectionSync {
     this.#syncData.save();
     return {
       done,
-      failed,
+      failed: errors.length,
+      errors,
     };
   }
 

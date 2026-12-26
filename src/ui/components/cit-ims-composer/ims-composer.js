@@ -3,16 +3,10 @@ import { IMS_COMPOSER_CSS } from './css.js';
 import { IMS_COMPOSER_TPL } from './tpl.js';
 import { CFG, configs } from '../../../node/CFG.js';
 export { ImsViewer } from 'immersive-media-spots/wgt/viewer/index.js';
-import { ImsDiffData } from 'immersive-media-spots/wgt/diff/ImsDiffData.js';
-import { ImsGalleryData } from 'immersive-media-spots/wgt/gallery/ImsGalleryData.js';
-import { ImsPanoData } from 'immersive-media-spots/wgt/pano/ImsPanoData.js';
-import { ImsSpinnerData } from 'immersive-media-spots/wgt/spinner/ImsSpinnerData.js';
-import { ImsModelData } from 'immersive-media-spots/wgt/model/ImsModelData.js';
-import { ImsVideoData } from 'immersive-media-spots/wgt/video/ImsVideoData.js';
-import { ImsAudioData } from 'immersive-media-spots/wgt/audio/ImsAudioData.js';
-import { ImsMapData } from 'immersive-media-spots/wgt/map/ImsMapData.js';
 import { VERSION } from 'immersive-media-spots/lib/version.js';
 import { dataToImage } from 'immersive-media-spots/lib/dataToImage.js';
+import { createWidgetData } from '../../../iso/createWidgetData.js';
+import { getDataUrl, getWidgetCode } from '../../../iso/getWidgetCode.js';
 import { sortBySubNumber } from '../../../iso/sortBySubNumber.js';
 // import imageToData from 'immersive-media-spots/lib/imageToData.js';
 import { getHash } from 'jsda-kit/iso/getHash.js';
@@ -159,20 +153,16 @@ export class ImsComposer extends Symbiote {
 
   get htmlEmbedCode() {
     let activeCfg = configs[this.$['APP/collectionIndex']] || CFG;
-    let url = activeCfg.imsUrlTemplate ? activeCfg.imsUrlTemplate.replace('{HASH}', this.$.currentHash) : this.$.imsDataUrl;
     let tag = this.$.useCommonViewer ? 'ims-viewer' : `ims-${this.$.imsType}`;
-    return /*html*/ `<${tag} src-data="${url}"></${tag}>`;
+    return getWidgetCode(tag, this.$.currentHash, this.$.imsDataUrl, activeCfg.imsUrlTemplate);
   }
 
   async #applyData(srcData) {
     let srcDataString = JSON.stringify(srcData);
-    // `btoa` accepts only single-byte characters, captions can be in any language
-    let binaryString = Array.from(new TextEncoder().encode(srcDataString), (byte) => String.fromCharCode(byte)).join('');
-    let url = 'data:application/json;base64,' + btoa(binaryString);
     this.#publicWidgetUrl ??= this.ref.viewer.$.urlTpl;
     // Other versions come from the CDN, so the preview looks the same as the published page
     this.ref.viewer.$.urlTpl = srcData.version === VERSION ? '/assets/ims/{{imsType}}.js' : this.#publicWidgetUrl;
-    this.$.imsDataUrl = url;
+    this.$.imsDataUrl = getDataUrl(srcData);
     this.$.dataImageSrc = await dataToImage(srcData);
     this.$.imsType = srcData.imsType;
     this.$.currentHash = await getHash(srcDataString);
@@ -198,40 +188,10 @@ export class ImsComposer extends Symbiote {
 
       let selection = [...sortBySubNumber(this.$['^selection'])];
 
-      let typeMap = {
-        diff: ImsDiffData,
-        gallery: ImsGalleryData,
-        pano: ImsPanoData,
-        spinner: ImsSpinnerData,
-        model: ImsModelData,
-        video: ImsVideoData,
-        audio: ImsAudioData,
-        map: ImsMapData,
-      };
-
-      let typeData = typeMap[val];
-      let srcData = new typeData();
-
-      let activeCfg = configs[this.$['APP/collectionIndex']] || CFG;
-
-      if (Object.hasOwn(srcData, 'urlTemplate')) {
-        srcData.urlTemplate = activeCfg.imgUrlTemplate;
-      }
-
-      if (Object.hasOwn(srcData, 'variants')) {
-        srcData.variants = activeCfg.variants.filter((vnt) => {
-          return !Number.isNaN(parseFloat(vnt));
-        });
-      }
-
-      if (Object.hasOwn(srcData, 'cdnIdList')) {
-        let imgData = await getCloudImagesData(this.$['APP/collectionIndex']);
-        for (let uid of selection) {
-          if (imgData[uid] && imgData[uid].cdnId) {
-            srcData.cdnIdList.push(imgData[uid].cdnId);
-          }
-        }
-      }
+      let collectionIndex = this.$['APP/collectionIndex'];
+      let images = await getCloudImagesData(collectionIndex);
+      let cdnIds = selection.map((imgPath) => images[imgPath]?.cdnId).filter(Boolean);
+      let srcData = createWidgetData(val, configs[collectionIndex] || CFG, cdnIds);
 
       this.$.imsData = srcData;
       this.$.srcData = JSON.stringify(srcData, undefined, 2);

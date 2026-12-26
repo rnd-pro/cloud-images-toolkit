@@ -30,6 +30,7 @@ A powerful toolkit for managing image collections directly in your codebase, wit
   - [Bunny.net](https://bunny.net/)
 - Custom CDN endpoints via URL templates, or your own connector module for any other storage
 - Data-to-image encoding for the uniform asset control workflow (store your widgets data directly in image CDN)
+- MCP server for AI agents: describe images, find them, get the embed code and create widgets
 
 ## Coming soon
 
@@ -93,6 +94,7 @@ npm run cit
 - `cit` opens the dashboard and uploads new and changed images while it is running.
 - `cit init` creates the config, the image folder and the `.gitignore` entries. Existing files keep their content. You can name the CDN, for example `cit init cloudinary`.
 - `cit sync` uploads new and changed images and exits.
+- `cit mcp` gives an AI agent access to the collections, see [AI agents](#ai-agents).
 - `cit check` finds problems without changing anything: images that are not uploaded, images that are missing on the CDN, old local files and a damaged sync data file. It requests every image from the CDN, use `cit check --offline` to skip this.
 
 `cit sync` and `cit check` exit with code 1 if something is wrong, so they can stop a commit or a CI job. Without installation, use `npx cloud-images-toolkit` instead of `cit`, for example `npx cloud-images-toolkit init`.
@@ -109,6 +111,56 @@ npx --no cit sync && git add cit-sync-data.json
 ```
 
 CIT has to be installed in the project. `--no` stops `npx` from downloading another package with the name `cit`. With a global installation, use `cit sync`.
+
+## AI agents
+
+`cit mcp` is an [MCP](https://modelcontextprotocol.io/) server for agents such as Claude Code, Codex or Cursor. For example, you can ask:
+
+> Describe all images in the "team" folder and add tags.
+
+> Find the photo of the red car and insert it into the page.
+
+> Make a gallery from the images of the last trip.
+
+Add the server to your agent. This is the usual format of the settings, the names of the fields can differ:
+
+```json
+{
+  "mcpServers": {
+    "cit": {
+      "command": "npx",
+      "args": ["--no", "cit", "mcp"]
+    }
+  }
+}
+```
+
+For Claude Code, run this command in the project folder: `claude mcp add cit -- npx --no cit mcp`.
+
+- The example needs CIT installed in the project. With a global installation, the command is `cit` with the argument `mcp`.
+- Some agents do not start the server in the project folder. Then use a global installation and add the path of the project as the last argument: `cit mcp /path/to/project`.
+- If the API key comes from an environment variable (`apiKeyEnv`), add this variable to the settings of the server. Many agents do not pass their environment on.
+- Restart the server after a change in `cit-config.json`.
+
+The [CIT skill](./skills/cit/SKILL.md) teaches the agent how to work with collections:
+
+```sh
+npx skills add rnd-pro/cloud-images-toolkit --skill cit
+```
+
+### What an agent can do
+
+- Read: collections, folders and tags, image search, previews, embed code, widgets, and the report of `cit check`.
+- Change: descriptions and tags, uploads of new files from the image folder, downloads, new widgets. The changes of the data file are visible in git, so you can review or revert them.
+- Delete: only if you allow it. A deleted image is gone from the CDN, and pages that use it break. To turn it on for a collection, add this to its config:
+
+```json
+{ "allowAgentDelete": true }
+```
+
+The agent does not get API keys from CIT, and its tools write only to the image folder, the widget folder and the data file. This does not limit an agent that can read your files or run commands in other ways.
+
+The dashboard does not have to be open. If it is, it does the work, so images are not uploaded twice and the page shows changes at once.
 
 ## Configuration
 
@@ -166,7 +218,7 @@ CIT uses specific macros in URL templates to dynamically construct paths. These 
 - `{UID}` — The unique identifier of the image (typically the CDN ID).
 - `{VARIANT}` — The specific variant string requested (e.g., `320`, `public`).
 - `{PROJECT}` — Your configured `projectId` (e.g., Cloudflare Account ID, Cloudinary Cloud Name). Works in all templates.
-- `{HASH}` — The MD5 hash used in the `imsUrlTemplate` to identify an Interactive Media Spot (IMS) descriptor file.
+- `{HASH}` — The hash of the widget data, used in the `imsUrlTemplate` to identify an Interactive Media Spot (IMS) descriptor file.
 
 ## CDN Connectors
 

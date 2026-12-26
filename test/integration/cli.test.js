@@ -1,34 +1,10 @@
 import { describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'child_process';
-import { once } from 'events';
 import fs from 'fs';
 import path from 'path';
-import { createImage, PROJECT_ROOT, testProject, waitUntil } from './TestProject.js';
+import { createImage, PROJECT_ROOT, testProject } from './TestProject.js';
 
 const TMP_DIR = path.resolve(PROJECT_ROOT, 'TMP/test-cli');
-
-/**
- * @param {import('./TestProject.js').TestProject} project
- * @param {(url: string) => Promise<void>} run
- */
-async function withDashboard(project, run) {
-  let cit = spawn('node', [path.join(PROJECT_ROOT, 'bin/cit.js')], {
-    cwd: project.folder,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  let output = '';
-  [cit.stdout, cit.stderr].forEach((stream) => stream.on('data', (data) => {
-    output += data;
-  }));
-  try {
-    await waitUntil(() => /available at (http:\S+)/.test(output));
-    await run(output.match(/available at http:\/\/localhost(:\d+)/)[1]);
-  } finally {
-    cit.kill();
-    await once(cit, 'close');
-  }
-}
 
 /** @param {string} folder */
 function readFolder(folder) {
@@ -95,12 +71,12 @@ describe('command line', {
   });
 
   testProject(TMP_DIR, 'sync does not upload twice when the dashboard is open', async (project) => {
-    await withDashboard(project, async (port) => {
+    await project.withDashboard(async (port) => {
       let names = ['a.png', 'b.png', 'c.png'];
       names.forEach((name) => project.writeImage(name, name));
       let { code, output } = await project.runCit('sync');
       assert.equal(code, 0, output);
-      assert.match(output, new RegExp(`dashboard is open at http://127.0.0.1${port}`));
+      assert.match(output, new RegExp(`dashboard is open at http://127.0.0.1:${port}`));
       assert.match(output, /Updated images: 3, failed: 0/);
       // The images are in the sync data when the command ends, so a git hook can commit them
       assert.equal(Object.keys(project.readSyncData()).length, 3);
@@ -108,7 +84,7 @@ describe('command line', {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       assert.equal(project.uploadsCount, 3);
 
-      assert.match((await project.runCit()).output, new RegExp(`already open at http://127.0.0.1${port}`));
+      assert.match((await project.runCit()).output, new RegExp(`already open at http://127.0.0.1:${port}`));
     });
     assert.doesNotMatch((await project.runCit('sync')).output, /dashboard is open/);
   });

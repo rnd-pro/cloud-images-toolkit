@@ -1,4 +1,4 @@
-import { CONFIG_FILE, readProfiles } from './config.js';
+import { CONFIG_FILE, getConfigHash, readProfiles } from './config.js';
 import { createCollection } from './createCollection.js';
 
 /** @type {CITConfig[]} */
@@ -35,6 +35,9 @@ if (configs.some((cfg) => cfg.wsPort)) {
 }
 
 export { configs, connectors, profiles };
+
+/** Settings of this process belong to this version of the config */
+export const configHash = getConfigHash();
 
 /** The first config that defines the port wins, then the port used before a restart. 0 means any free port */
 export const port = configs.find((cfg) => cfg.httpPort)?.httpPort || Number(process.env.CIT_HTTP_PORT) || 0;

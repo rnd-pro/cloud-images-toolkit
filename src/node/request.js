@@ -19,6 +19,15 @@ export function waitFor(ms) {
 }
 
 /**
+ * @param {Error} error
+ * @returns {string} the reason of a failed request, `fetch` itself says only "fetch failed"
+ */
+export function getErrorMessage(error) {
+  let cause = /** @type {NodeJS.ErrnoException | undefined} */ (error.cause);
+  return cause?.message || cause?.code || error.message || String(error);
+}
+
+/**
  * @param {Response} response
  * @returns {number} milliseconds
  */

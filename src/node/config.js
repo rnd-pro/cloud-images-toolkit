@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { getContentHash } from './files.js';
 
 export const CONFIG_FILE = 'cit-config.json';
 
@@ -22,4 +23,9 @@ export function readProfiles() {
     throw new Error(`${CONFIG_FILE} contains an empty array`);
   }
   return profiles;
+}
+
+/** @returns {string} shows if the config was changed after the start */
+export function getConfigHash() {
+  return getContentHash(fs.readFileSync(CONFIG_FILE));
 }

@@ -4,7 +4,7 @@ import { CDN_REQUESTS_LIMIT } from './cdn.js';
 import { CollectionSync } from './CollectionSync.js';
 import { checkDir, getContentHash, getFileHash, isInsideFolder, writeFileSafely } from './files.js';
 import { getCurrentVersion, getUsedIds, getVersions, isOldVersion } from './imageVersions.js';
-import { request } from './request.js';
+import { getErrorMessage, request } from './request.js';
 import { runLimited } from './runLimited.js';
 import { SyncData } from './SyncData.js';
 
@@ -19,19 +19,22 @@ export { checkDir };
  * @returns {Promise<SyncResult>}
  */
 async function processImages(cfg, imgPaths, errorText, action) {
-  let failed = 0;
+  /** @type {string[]} */
+  let errors = [];
   await runLimited(imgPaths, CDN_REQUESTS_LIMIT, async (imgPath) => {
     try {
       await action(imgPath);
     } catch (error) {
-      console.error(`🔴 [${cfg.name}] ${errorText} "${imgPath}":`, error.message || error);
-      failed++;
+      let message = getErrorMessage(error);
+      console.error(`🔴 [${cfg.name}] ${errorText} "${imgPath}":`, message);
+      errors.push(`${imgPath}: ${message}`);
     }
   });
   SyncData.get(cfg).save();
   return {
-    done: imgPaths.length - failed,
-    failed,
+    done: imgPaths.length - errors.length,
+    failed: errors.length,
+    errors,
   };
 }
 
@@ -40,18 +43,30 @@ export class FolderSync {
   /** @type {CollectionSync[]} */
   static #syncs = [];
 
+  /**
+   * Every caller gets the same objects, because only one of them can work with a collection at a time
+   * @param {(result: SyncResult) => void} [onUpdate]
+   * @returns {CollectionSync[]}
+   */
+  static #getSyncs(onUpdate) {
+    if (!FolderSync.#syncs.length) {
+      FolderSync.#syncs = configs.map((cfg, i) => new CollectionSync({
+        cfg,
+        connector: connectors[i],
+      }, onUpdate));
+    }
+    return FolderSync.#syncs;
+  }
+
   /** @param {(result: SyncResult) => void} [onUpdate] */
   static startAll(onUpdate) {
+    let syncs = FolderSync.#getSyncs(onUpdate);
     configs.forEach((cfg, i) => {
       fs.mkdirSync(cfg.imgSrcFolder, {
         recursive: true,
       });
 
-      let sync = new CollectionSync({
-        cfg,
-        connector: connectors[i],
-      }, onUpdate);
-      FolderSync.#syncs.push(sync);
+      let sync = syncs[i];
       /** @type {ReturnType<typeof setTimeout>} */
       let watchTimeout;
 
@@ -71,11 +86,7 @@ export class FolderSync {
    * @returns {Promise<CollectionSyncResult[]>}
    */
   static async syncAll() {
-    let syncs = FolderSync.#syncs.length ? FolderSync.#syncs : configs.map((cfg, i) => new CollectionSync({
-      cfg,
-      connector: connectors[i],
-    }));
-    return Promise.all(syncs.map((sync) => sync.start()));
+    return Promise.all(FolderSync.#getSyncs().map((sync) => sync.start()));
   }
 
   /** @deprecated Use startAll() */

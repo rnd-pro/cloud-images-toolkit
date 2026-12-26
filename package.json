@@ -38,6 +38,7 @@
     "image-management",
     "media collection management",
     "git based collaboration",
+    "mcp",
     "immersive-media-spots",
     "interactive widgets",
     "hypermedia",
@@ -52,6 +53,7 @@
   },
   "files": [
     "bin/",
+    "skills/",
     "src/",
     "types/",
     "cit-config_REFERENCE.json",
@@ -63,6 +65,7 @@
     "cloud-images-toolkit": "./bin/cit.js"
   },
   "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
     "@symbiotejs/symbiote": "^3.13.2",
     "esbuild": "^0.28.2",
     "image-size": "^2.4.0",
@@ -71,6 +74,7 @@
     "ws": "^8.23.4"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "typescript": "^7.1.2"

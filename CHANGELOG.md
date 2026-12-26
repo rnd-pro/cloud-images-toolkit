@@ -26,6 +26,9 @@ All notable changes to this project will be documented in this file.
 - `cit init` creates the config, the image folder and the `.gitignore` entries
 - `cit sync` uploads new and changed images and exits, for git hooks and CI
 - `cit check` finds images that are not uploaded or are missing on the CDN, old local files and damaged data
+- `cit mcp`: an MCP server that lets AI agents find, describe and upload images, get the embed code and create widgets. Deletion is off until you set `allowAgentDelete` for a collection
+- An agent skill in `skills/cit`
+- `cit sync` shows the reasons of failed uploads also when the dashboard does the work
 - Your own connectors: `cdn` accepts a path to a JavaScript module
 - API keys from environment variables: `apiKeyEnv`
 - `originalUrlTemplate`: the URL for variants that are not sizes, such as `max`
@@ -44,6 +47,8 @@ All notable changes to this project will be documented in this file.
 - Cloudinary, ImageKit, Bunny.net: variants such as `max` get a valid URL
 - Cloudflare: a message explains that the default URL needs the account hash
 - Collections that have only named variants, such as `public`, are displayed
+- Panorama widgets work in collections without the `max` variant, and with the default URLs of Cloudinary, ImageKit and Bunny.net
+- Saving a widget without `imsDataFolder` in the config shows an error. Before, the dashboard reported success and saved nothing
 - Deleting an image no longer breaks other images that use the same CDN copy
 - A stopped process does not leave half-written data, config or image files
 

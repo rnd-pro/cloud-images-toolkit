@@ -10,11 +10,11 @@ export default class ImgItem extends Symbiote {
   }
 
   /**
-   * @param {boolean} [isLarge]
+   * @param {number} [minSize]
    * @returns {string}
    */
-  #getImgUrl(isLarge) {
-    return getPreviewUrl(configs[this.$['APP/collectionIndex']] || CFG, this.$.cdnId, isLarge);
+  #getImgUrl(minSize) {
+    return getPreviewUrl(configs[this.$['APP/collectionIndex']] || CFG, this.$.cdnId, minSize);
   }
 
   renderCallback() {
@@ -30,7 +30,7 @@ export default class ImgItem extends Symbiote {
     }
 
     this.ondblclick = () => {
-      window.open(this.#getImgUrl(true), '_blank');
+      window.open(this.#getImgUrl(Infinity), '_blank');
     };
 
     this.sub('^selection', (val) => {

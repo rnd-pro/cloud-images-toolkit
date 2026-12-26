@@ -69,6 +69,7 @@ describe('sync engine', {
     assert.deepEqual(await project.call('remove', ['./store/a.png']), {
       done: 1,
       failed: 0,
+      errors: [],
     });
     assert.deepEqual(project.readSyncData(), {});
     assert.equal(project.stored.size, 0);

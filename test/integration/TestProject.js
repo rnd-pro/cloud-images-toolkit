@@ -165,6 +165,34 @@ export class TestProject {
   }
 
   /**
+   * Runs the dashboard server until the end of the callback
+   * @param {(port: string) => Promise<void>} run
+   */
+  async withDashboard(run) {
+    let output = '';
+    let cit = spawn('node', [path.join(PROJECT_ROOT, 'bin/cit.js')], {
+      cwd: this.folder,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    [cit.stdout, cit.stderr].forEach((stream) => stream.on('data', (data) => {
+      output += data;
+    }));
+    try {
+      await waitUntil(() => /available at (http:\S+)/.test(output));
+      await run(output.match(/available at http:\/\/localhost:(\d+)/)[1]);
+    } finally {
+      cit.kill();
+      await once(cit, 'close');
+    }
+  }
+
+  /** @param {(config: any) => any} change - returns the new config */
+  changeConfig(change) {
+    let configPath = path.join(this.folder, 'cit-config.json');
+    fs.writeFileSync(configPath, JSON.stringify(change(JSON.parse(fs.readFileSync(configPath, 'utf8')))));
+  }
+
+  /**
    * Calls a method of FolderSync
    * @param {string} method
    * @param {...any} args

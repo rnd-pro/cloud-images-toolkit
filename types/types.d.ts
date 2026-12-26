@@ -32,11 +32,23 @@ declare type CdnImageVersion = CdnUploadResult & {
 declare type SyncResult = {
   done: number,
   failed: number,
+  /** Path and reason for each failed image */
+  errors: string[],
 };
 
 declare type CollectionSyncResult = SyncResult & {
   name: string,
   error?: string,
+};
+
+/** All conditions have to match, an empty one is not used */
+declare type ImageFilter = {
+  /** Beginning of the path */
+  folder?: string,
+  /** Words from the path, description or tags */
+  query?: string,
+  tag?: string,
+  withoutDescription?: boolean,
 };
 
 declare type CollectionReport = {
@@ -110,6 +122,8 @@ declare type CITConfig = {
   httpPort?: number,
   /** Network address of the dashboard, 127.0.0.1 by default */
   host?: string,
+  /** Lets AI agents delete images and widgets through MCP, off by default */
+  allowAgentDelete?: boolean,
 };
 
 declare type Collection = {
@@ -119,11 +133,17 @@ declare type Collection = {
 
 declare type CITRawConfig = CITConfig | CITConfig[];
 
-declare type WsCmdType = 'HELLO' | 'FETCH' | 'REMOVE' | 'UPDATE' | 'EDIT' | 'TEXT' | 'SAVE_IMS' | 'PUB_DATA_IMG' | 'DELETE_IMS' | 'UPDATE_IMS' | 'SAVE_CONFIG' | 'RELOAD' | 'SYNC' | 'SYNC_RESULT';
+declare type WsCmdType = 'HELLO' | 'FETCH' | 'REMOVE' | 'UPDATE' | 'EDIT' | 'TEXT' | 'SAVE_IMS' | 'PUB_DATA_IMG' | 'DELETE_IMS' | 'UPDATE_IMS' | 'SAVE_CONFIG' | 'RELOAD' | 'SYNC' | 'RESULT';
 
 declare type WsMsg = {
   cmd: WsCmdType,
   data: any,
+};
+
+declare type OpenDashboard = {
+  address: string,
+  /** Version of the config that the dashboard uses */
+  configHash: string,
 };
 
 declare type WsMsgData = {
@@ -135,3 +155,21 @@ declare type WsMsgData = {
   config?: CITConfig,
 }
 
+declare type McpContent = {
+  type: 'text',
+  text: string,
+} | {
+  type: 'image',
+  /** Base64 */
+  data: string,
+  mimeType: string,
+};
+
+declare type McpTool = {
+  description: string,
+  /** JSON Schema */
+  inputSchema: Record<string, unknown>,
+  annotations: import('@modelcontextprotocol/server').ToolAnnotations,
+  /** Data for the agent, or ready content if it has pictures. A thrown error becomes the answer */
+  run: (input: any) => Promise<object | McpContent[]>,
+};

@@ -12,6 +12,9 @@ let watchTimeouts = {};
  * @returns {string}
  */
 function getDescriptorPath(cfg, hash) {
+  if (!cfg.imsDataFolder) {
+    throw new Error('Set "imsDataFolder" in cit-config.json to save widgets');
+  }
   if (!hash || path.basename(hash) !== hash) {
     throw new Error(`Invalid IMS descriptor name: ${hash}`);
   }
@@ -95,7 +98,6 @@ export class ImsSync {
    */
   static save(hash, data, collectionIndex = 0) {
     let { cfg } = getCollection(collectionIndex);
-    if (!cfg.imsDataFolder) return;
     let descriptorPath = getDescriptorPath(cfg, hash);
     let jsonStr = cfg.imsDataMinify === false ? JSON.stringify(data, null, 2) : JSON.stringify(data);
     writeFileSafely(descriptorPath, jsonStr);
@@ -107,7 +109,6 @@ export class ImsSync {
    */
   static delete(hash, collectionIndex = 0) {
     let { cfg } = getCollection(collectionIndex);
-    if (!cfg.imsDataFolder) return;
     fs.rmSync(getDescriptorPath(cfg, hash), {
       force: true,
     });

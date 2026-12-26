@@ -18,17 +18,17 @@ export function getImgUrl({ imgUrlTemplate, originalUrlTemplate }, id, variant) 
 /**
  * @param {Partial<CITConfig>} cfg
  * @param {string} id
- * @param {boolean} [isLarge]
- * @returns {string} URL of the smallest or the largest variant for the dashboard
+ * @param {number} [minSize] - without it the smallest variant is used, `Infinity` means the largest one
+ * @returns {string}
  */
-export function getPreviewUrl({ previewUrlTemplate, originalUrlTemplate, variants }, id, isLarge = false) {
+export function getPreviewUrl({ previewUrlTemplate, originalUrlTemplate, variants }, id, minSize = 0) {
   let sizes = getVariantsNum(variants);
   // Some collections have only names, such as `public`
-  let list = sizes.length ? sizes : variants;
+  let variant = sizes.length ? sizes.find((size) => size >= minSize) ?? sizes.at(-1) : variants.at(minSize ? -1 : 0);
   return getImgUrl({
     imgUrlTemplate: previewUrlTemplate,
     originalUrlTemplate,
-  }, id, list.at(isLarge ? -1 : 0));
+  }, id, variant);
 }
 
 export default getImgUrl;

@@ -15,7 +15,7 @@ TMP
 build
 dist
 env
-cit
+/cit/
 .last-run.json
 test-results/
 .context

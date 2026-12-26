@@ -2,7 +2,7 @@
 import { WebSocketServer } from 'ws';
 import fs from 'fs';
 import http from 'http';
-import { configs, host, port, profiles } from './CFG.js';
+import { configHash, configs, host, port, profiles } from './CFG.js';
 import indexHtml from '../ui/index.html.js';
 import { writeFileSafely } from './files.js';
 import FolderSync from './FolderSync.js';
@@ -117,6 +117,7 @@ async function handleRequest(req, res) {
   } else if (isGet && pathname === '/status.json') {
     reply(res, 'application/json', JSON.stringify({
       folder: process.cwd(),
+      configHash,
     }));
   } else if (isGet && pathname === '/collections.json') {
     reply(res, 'application/json', JSON.stringify(configs.map(({ name, imgSrcFolder }, index) => ({
@@ -183,12 +184,17 @@ wss.on('connection', (ws) => {
       /** @type {WsMsg} */
       let wsm = JSON.parse(message.toString());
       if (Object.hasOwn(commands, wsm?.cmd)) {
-        await commands[wsm.cmd](wsm.data);
+        send('RESULT', {
+          data: await commands[wsm.cmd](wsm.data),
+        });
       }
     } catch (err) {
       console.error('🔴 WS message error:', err.message);
       send('UPDATE');
       send('TEXT', `🔴 ${err.message}`);
+      send('RESULT', {
+        error: err.message,
+      });
     }
   });
 });

@@ -1,6 +1,6 @@
 import { getPreviewUrl } from '../iso/getImgUrl.js';
 import { compareImages, getLocalHashes } from './compareImages.js';
-import { request } from './request.js';
+import { getErrorMessage, request } from './request.js';
 import { runLimited } from './runLimited.js';
 import { SyncData } from './SyncData.js';
 
@@ -57,7 +57,7 @@ export async function checkCollection({ cfg }, { isOffline = false } = {}) {
           report.missingOnCdn.push(imgPath);
         }
       } catch (error) {
-        addNotChecked(`the CDN request failed: ${error.cause?.message || error.message}`);
+        addNotChecked(`the CDN request failed: ${getErrorMessage(error)}`);
       }
     });
     report.missingOnCdn.sort();

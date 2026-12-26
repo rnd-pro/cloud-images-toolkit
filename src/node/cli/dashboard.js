@@ -62,9 +62,9 @@ export async function dashboard() {
     }
     return init([]);
   }
-  let address = await findDashboard();
-  if (address) {
-    console.log(`✅ The dashboard of this project is already open at http://${address}`);
+  let openDashboard = await findDashboard();
+  if (openDashboard) {
+    console.log(`✅ The dashboard of this project is already open at http://${openDashboard.address}`);
     return 0;
   }
   return runServer();

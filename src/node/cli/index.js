@@ -8,6 +8,7 @@ const HELP = `Usage: cit [command]
   cit sync              Upload new and changed images and exit
   cit check             Find problems in the collections without changing anything
     --offline           Do not check images on the CDN
+  cit mcp [folder]      Give an AI agent access to the collections of a project over MCP
 
   cit --help            Show this text
   cit --version         Show the version`;
@@ -17,6 +18,7 @@ const COMMANDS = {
   init: async (args) => (await import('./init.js')).init(args),
   sync: async (args) => (await import('./sync.js')).sync(args),
   check: async (args) => (await import('./check.js')).check(args),
+  mcp: async (args) => (await import('./mcp.js')).mcp(args),
   '--help': async () => {
     console.log(HELP);
     return 0;

@@ -9,7 +9,7 @@ import ImsSync from './ImsSync.js';
  * Commands of one connected dashboard
  * @param {(cmd: WsCmdType, data?: any) => void} send - answers to this dashboard
  * @param {(cmd: WsCmdType, data?: any) => void} sendToOthers - notifies the other opened dashboards
- * @returns {Partial<Record<WsCmdType, (data: any) => Promise<void>>>}
+ * @returns {Partial<Record<WsCmdType, (data: any) => Promise<any>>>} the results are for other CIT processes, see `openDashboard.js`
  */
 export function createCommands(send, sendToOthers) {
 
@@ -28,19 +28,21 @@ export function createCommands(send, sendToOthers) {
       if (!Array.isArray(selection)) {
         return;
       }
-      sendResult('Remote images are downloaded.', await FolderSync.fetch(selection, data.collectionIndex));
+      let result = await FolderSync.fetch(selection, data.collectionIndex);
+      sendResult('Remote images are downloaded.', result);
+      return result;
     },
     REMOVE: async (data) => {
       let selection = data?.selection || data;
       if (!Array.isArray(selection)) {
         return;
       }
-      sendResult('Selection is removed.', await FolderSync.remove(selection, data.collectionIndex));
+      let result = await FolderSync.remove(selection, data.collectionIndex);
+      sendResult('Selection is removed.', result);
       sendToOthers('UPDATE');
+      return result;
     },
-    SYNC: async () => {
-      send('SYNC_RESULT', await FolderSync.syncAll());
-    },
+    SYNC: () => FolderSync.syncAll(),
     EDIT: async (data) => {
       FolderSync.edit(data?.update || data, data?.collectionIndex);
       send('TEXT', 'Data updated.');
