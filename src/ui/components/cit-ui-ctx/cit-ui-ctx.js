@@ -30,7 +30,7 @@ cit-ui-ctx {
   display: contents;
   [ui-ctx] {
     display: none;
-    &[active] {
+    &[active]:not([hidden]) {
       display: contents;
     }
   }

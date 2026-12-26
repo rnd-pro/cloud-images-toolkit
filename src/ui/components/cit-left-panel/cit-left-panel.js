@@ -62,6 +62,11 @@ cit-left-panel {
       background-color: rgba(255, 255, 255, 0.8);
     }
   }
+
+  button[text] {
+    padding: 0;
+    font-size: var(--text-min);
+  }
 }
 `;
 
@@ -73,7 +78,24 @@ CitLeftPanel.template = html`
   width="32" height="32">
 
 <cit-ui-ctx read-from="APP/uiCtx" process-inner-html="false">
-  <div ui-ctx="images">
+  <div ui-ctx="images" ${{'@hidden': '!^openedId'}}>
+    <button round
+      ${{onclick: '^onZoomOut'}}
+      title="Zoom Out">${icon('zoom_out')}</button>
+    <button round text
+      ${{onclick: '^onZoomToFit'}}
+      title="Fit to Window">Fit</button>
+    <button round
+      ${{onclick: '^onZoomIn'}}
+      title="Zoom In">${icon('zoom_in')}</button>
+    <button round text
+      ${{onclick: '^onZoomToActualSize'}}
+      title="Actual Size">1:1</button>
+    <button round
+      ${{onclick: '^onTabOpen'}}
+      title="Open in a New Tab">${icon('open_in_new')}</button>
+  </div>
+  <div ui-ctx="images" ${{'@hidden': '!!^openedId'}}>
     <button round
       ${{'@disabled': '!hasFolders', onclick: '^onTreeToggle'}}
       title="Folders">
@@ -85,12 +107,12 @@ CitLeftPanel.template = html`
       ${{onclick: '^onInvertBg'}}
       title="Invert Tile Background">${icon('contrast')}</button>
   </div>
-  <div ui-ctx="images ims">
+  <div ui-ctx="images ims" ${{'@hidden': '!!^openedId'}}>
     <button round
       ${{onclick: '^scrollTop'}}
       title="Scroll to Top">${icon('arrow_upward')}</button>
   </div>
-  <div ui-ctx="images">
+  <div ui-ctx="images" ${{'@hidden': '!!^openedId'}}>
     <button round
       ${{'@disabled': '!^hasSelection', onclick: '^scrollToSelection'}}
       title="Go to Selection">${icon('flag')}</button>
@@ -100,7 +122,7 @@ CitLeftPanel.template = html`
       ${{'@disabled': '!curr', onclick: '^scrollToCurrent'}}
       title="Go to Current Item">${icon('flag')}</button>
   </div>
-  <div ui-ctx="images ims">
+  <div ui-ctx="images ims" ${{'@hidden': '!!^openedId'}}>
     <button round
       ${{onclick: '^scrollBottom'}}
       title="Scroll to Bottom">${icon('arrow_downward')}</button>
@@ -110,7 +132,7 @@ CitLeftPanel.template = html`
       ${{'@disabled': '!curr', onclick: '^clearCurrent'}}
       title="Clear Current Item">${icon('variable_remove')}</button>
   </div>
-  <div ui-ctx="images ims">
+  <div ui-ctx="images ims" ${{'@hidden': '!!^openedId'}}>
     <button round
       ${{onclick: '^reloadData'}}
       title="Reload Data">${icon('refresh')}</button>

@@ -23,8 +23,10 @@ export class CitDropzone extends Symbiote {
 
 CitDropzone.rootStyles = css`
 cit-dropzone {
+  flex: 1;
   display: grid;
-  min-height: 100%;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
 
   &[drag-over] {
     opacity: .7;

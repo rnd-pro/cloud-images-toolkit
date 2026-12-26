@@ -4,7 +4,7 @@ import { icon } from '../../icon.js';
 export const template = html`
 <details toolbar block="summary" ${{ontoggle: 'onBlockToggle'}}>
   <summary>{{caption}}<b ${{textContent: 'subject', '@title': 'subject'}}></b></summary>
-  <cit-preview large ${{'@hidden': '!hasPreview', '@one': 'isOne', '$.size': 'previewSize', '$.content': 'previewContent', onclick: 'onPreviewClick'}}></cit-preview>
+  <cit-navigator ${{'@hidden': '!hasPreview', '@openable': 'canOpen', '$.content': 'previewContent', onclick: 'onPreviewClick'}}></cit-navigator>
   <div thumbs itemize="thumbs" item-tag="cit-preview" ${{'@hidden': '!hasThumbs'}}></div>
   <cit-facts ${{'$.facts': 'facts'}}></cit-facts>
 </details>

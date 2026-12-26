@@ -1,0 +1,74 @@
+/**
+ * State and actions of the image that is opened instead of the grid
+ * @param {any} ui - `cit-ui`
+ */
+export function getImageState(ui) {
+  let gridTop = 0;
+
+  return {
+    openedId: '',
+    /** The opened image after its loading */
+    shownId: '',
+    isPlaying: false,
+    zoom: '',
+    /** @type {import('../../imageView.js').ImagePart | null} */
+    visiblePart: null,
+
+    onItemOpen: (/** @type {import('../../getGridItems.js').GridItem} */ { id, isFolder }) => {
+      if (isFolder) {
+        ui.$.onFolderOpen(id);
+      } else {
+        gridTop = ui.ref.viewport.scrollTop;
+        ui.$.openedId = id;
+      }
+    },
+
+    onSelectionOpen: () => {
+      let selected = new Set(ui.$.selection);
+      let items = ui.$.gridItems.filter(({ content }) => content.every((imgPath) => selected.has(imgPath)));
+      if (items.length === 1) {
+        ui.$.onItemOpen(items[0]);
+      }
+    },
+
+    onImageClose: () => {
+      ui.$.openedId = '';
+      ui.ref.viewport.scrollTop = gridTop;
+      ui.ref.grid.showSelection();
+    },
+
+    onImageStep: (/** @type {number} */ step, isPlaying = false) => {
+      let { imgPaths, openedId } = ui.$;
+      if (!isPlaying) {
+        ui.$.isPlaying = false;
+      }
+      ui.$.openedId = imgPaths.at((imgPaths.indexOf(openedId) + step) % imgPaths.length) || openedId;
+    },
+
+    onTabOpen: () => {
+      window.open(ui.$.getPreview(ui.$.openedId, Infinity), '_blank');
+    },
+
+    onZoomIn: () => {
+      ui.ref.viewer.zoomBy(1);
+    },
+
+    onZoomOut: () => {
+      ui.ref.viewer.zoomBy(-1);
+    },
+
+    onZoomToFit: () => {
+      ui.ref.viewer.zoomToFit();
+    },
+
+    onZoomToActualSize: () => {
+      ui.ref.viewer.zoomToActualSize();
+    },
+
+    onViewMove: (/** @type {number} */ x, /** @type {number} */ y) => {
+      ui.ref.viewer.moveTo(x, y);
+    },
+  };
+}
+
+export default getImageState;

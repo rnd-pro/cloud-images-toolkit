@@ -4,13 +4,12 @@ export const styles = css`
 cit-images-toolbar {
   display: contents;
 
-  [large] {
+  cit-navigator {
     height: 200px;
     background: var(--ground);
     border-radius: var(--radius-min);
-    overflow: hidden;
 
-    &[one] {
+    &[openable] {
       cursor: zoom-in;
     }
 

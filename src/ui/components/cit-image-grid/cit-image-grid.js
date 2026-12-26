@@ -45,6 +45,10 @@ export class ImageGrid extends Symbiote {
   }
 
   #updateTiles = () => {
+    // The grid is under an opened image
+    if (!this.#scroller.clientWidth) {
+      return;
+    }
     let tileSize = this.$['^tileSize'];
     this.#columns = Math.max(1, Math.floor((this.clientWidth - GAP) / (tileSize + GAP)));
     this.#rowSize = tileSize + CAPTION_SIZE + GAP;
@@ -71,14 +75,40 @@ export class ImageGrid extends Symbiote {
     return this.#items.findIndex((item) => item.id === id);
   }
 
-  scrollToSelection() {
+  get #selectedIndex() {
     let selected = new Set(this.$['^selection']);
-    let index = this.#items.findIndex(({ content }) => content.some((imgPath) => selected.has(imgPath)));
+    return this.#items.findIndex(({ content }) => content.some((imgPath) => selected.has(imgPath)));
+  }
+
+  /**
+   * @param {number} index
+   * @param {ScrollBehavior} behavior
+   */
+  #scrollToItem(index, behavior) {
+    this.#scroller.scrollTo({
+      top: Math.floor(index / this.#columns) * this.#rowSize - (this.#scroller.clientHeight - this.#rowSize) / 2,
+      behavior,
+    });
+  }
+
+  scrollToSelection() {
+    let index = this.#selectedIndex;
     if (index !== -1) {
-      this.#scroller.scrollTo({
-        top: Math.floor(index / this.#columns) * this.#rowSize - (this.#scroller.clientHeight - this.#rowSize) / 2,
-        behavior: 'smooth',
-      });
+      this.#scrollToItem(index, 'smooth');
+    }
+  }
+
+  /** After an opened image: the grid moves only if the last image is not visible */
+  showSelection() {
+    this.#updateTiles();
+    let index = this.#selectedIndex;
+    if (index === -1) {
+      return;
+    }
+    this.#anchorId = this.#items[index].id;
+    let top = Math.floor(index / this.#columns) * this.#rowSize - this.#scroller.scrollTop;
+    if (top < 0 || top + this.#rowSize > this.#scroller.clientHeight) {
+      this.#scrollToItem(index, 'instant');
     }
   }
 
@@ -105,10 +135,8 @@ export class ImageGrid extends Symbiote {
 
     this.ondblclick = (e) => {
       let item = this.#items[this.#getItemIndex(e)];
-      if (item?.isFolder) {
-        this.$['^onFolderOpen'](item.id);
-      } else if (item) {
-        this.$['^onImageOpen'](item.id);
+      if (item) {
+        this.$['^onItemOpen'](item);
       }
     };
 

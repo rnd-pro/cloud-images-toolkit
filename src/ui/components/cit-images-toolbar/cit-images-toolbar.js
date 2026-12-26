@@ -6,6 +6,7 @@ import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { getCommonFacts, getFolderFacts, getImageFacts } from '../../getFacts.js';
 import '../cit-facts/cit-facts.js';
 import '../cit-image-meta/cit-image-meta.js';
+import '../cit-navigator/cit-navigator.js';
 import '../cit-preview/cit-preview.js';
 import { styles } from './css.js';
 import { template } from './tpl.js';
@@ -22,8 +23,8 @@ export class CitImagesToolbar extends Symbiote {
     subject: '',
     /** @type {string[]} */
     previewContent: [],
-    previewSize: 300,
     hasPreview: false,
+    canOpen: false,
     /** @type {{ content: string[], size: number }[]} */
     thumbs: [],
     hasThumbs: false,
@@ -37,8 +38,8 @@ export class CitImagesToolbar extends Symbiote {
     },
 
     onPreviewClick: () => {
-      if (this.$.isOne) {
-        this.$['^onImageOpen'](this.#selection[0]);
+      if (this.$.canOpen) {
+        this.$['^onSelectionOpen']();
       }
     },
 
@@ -118,6 +119,7 @@ export class CitImagesToolbar extends Symbiote {
     }
     this.$.hasSelection = size > 0;
     this.$.isOne = size === 1;
+    this.$.canOpen = size === 1 && !this.$['^openedId'];
     this.$.hasPreview = isOneItem && size > 0;
     this.$.previewContent = isOneItem ? selection : [];
     this.$.hasThumbs = !isOneItem && size > 0;
@@ -139,6 +141,7 @@ export class CitImagesToolbar extends Symbiote {
     // The selection is reset together with the opened folder
     this.sub('^selection', this.#update);
     this.sub('^images', this.#update, false);
+    this.sub('^openedId', this.#update, false);
   }
 }
 

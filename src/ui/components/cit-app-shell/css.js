@@ -58,7 +58,8 @@ cit-ui {
 
   [work] {
     display: grid;
-    grid-template-rows: minmax(0, 1fr) min-content;
+    grid-template-rows: minmax(0, 1fr);
+    grid-auto-rows: min-content;
     gap: var(--gap-mid);
     min-width: 0;
     min-height: 0;
@@ -110,11 +111,14 @@ cit-ui {
     }
 
     [scroller] {
-      flex: 1;
-      min-height: 0;
+      display: grid;
       overflow: auto;
       scrollbar-width: thin;
       scrollbar-color: rgba(255, 255, 255, .25) transparent;
+
+      &[hidden] {
+        display: none;
+      }
     }
 
     [empty-state] {
@@ -199,6 +203,10 @@ cit-ui {
         width: 16px;
         height: 16px;
         background: none;
+
+        &[hidden] {
+          display: none;
+        }
 
         span {
           font-size: 14px;

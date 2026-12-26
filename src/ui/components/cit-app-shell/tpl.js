@@ -34,8 +34,8 @@ export const CIT_UI_TPL = html`
             <cit-images-bar></cit-images-bar>
           </div>
         </cit-ui-ctx>
-        <div scroller ref="viewport">
-          <cit-dropzone process-inner-html="false">
+        <cit-dropzone process-inner-html="false">
+          <div scroller ref="viewport" ${{'@hidden': '!!openedId'}}>
             <cit-ui-ctx read-from="APP/uiCtx" process-inner-html="false">
 
               <div ui-ctx="images">
@@ -91,17 +91,20 @@ export const CIT_UI_TPL = html`
               </div>
 
             </cit-ui-ctx>
-          </cit-dropzone>
-        </div>
+          </div>
+          <cit-image-viewer ref="viewer" ${{'@hidden': '!openedId'}}></cit-image-viewer>
+        </cit-dropzone>
       </div>
     </div>
   </div>
+
+  <cit-timeline></cit-timeline>
 
   <div status>
     <span>{{itemsInfo}}</span>
     <span selected-size ${{'@hidden': '!hasSelection'}}>
       {{selectionSize}} selected
-      <button round title="Deselect all" ${{onclick: 'deselectAll'}}>${icon('close')}</button>
+      <button round title="Deselect all" ${{'@hidden': '!!openedId', onclick: 'deselectAll'}}>${icon('close')}</button>
     </span>
     <span footer>&copy; ${new Date().getFullYear()} <a target="_blank" href="https://rnd-pro.com">rnd-pro.com</a></span>
   </div>

@@ -22,6 +22,10 @@ cit-images-bar {
     &[active] {
       color: var(--color-accent);
     }
+
+    &[hidden] {
+      display: none;
+    }
   }
 
   [path] {
@@ -66,6 +70,19 @@ cit-images-bar {
       max-width: 100%;
       color: var(--color-2);
     }
+  }
+
+  [browsing] {
+    display: contents;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  [zoom] {
+    font-size: var(--text-min);
+    font-variant-numeric: tabular-nums;
   }
 
   [search] {

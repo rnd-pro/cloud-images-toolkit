@@ -7,6 +7,7 @@ import { TOKENS_CSS } from '../../styles/tokens.js';
 import { CONTROLS_CSS } from '../../styles/controls.js';
 import { CIT_UI_CSS } from './css.js';
 import { CIT_UI_TPL } from './tpl.js';
+import { getImageState } from './imageState.js';
 
 import { CFG, configs } from '../../../node/CFG.js';
 import { getPreviewUrl } from '../../../iso/getImgUrl.js';
@@ -18,6 +19,7 @@ import { getFolderTree } from '../../getFolderTree.js';
 import { getCloudImagesData } from '../../getCloudImagesData.js';
 import { getImsData } from '../../getImsData.js';
 import { uploadFiles } from '../../uploadFiles.js';
+import { initShortcuts } from '../../shortcuts.js';
 import { VIEW_SETTINGS, readViewSettings, saveViewSettings } from '../../viewSettings.js';
 
 /**
@@ -39,10 +41,16 @@ class CitUi extends Symbiote {
 
   init$ = {
     ...readViewSettings(),
+    ...getImageState(this),
     /** @type {Object<string, CloudImageDescriptor>} */
     images: {},
     /** @type {import('../../getGridItems.js').GridItem[]} */
     gridItems: [],
+    /**
+     * Images of the grid without the ones in its folders
+     * @type {string[]}
+     */
+    imgPaths: [],
     folder: getSrcFolder(CFG),
     query: '',
     /** @type {string[]} */
@@ -89,11 +97,7 @@ class CitUi extends Symbiote {
     },
 
     getPreview: (/** @type {string} */ imgPath, /** @type {number} */ size) => {
-      return this.#getPreviewUrl(imgPath, size * window.devicePixelRatio);
-    },
-
-    onImageOpen: (/** @type {string} */ imgPath) => {
-      window.open(this.#getPreviewUrl(imgPath, Infinity), '_blank');
+      return getPreviewUrl(this.#cfg, this.$.images[imgPath].cdnId, size * window.devicePixelRatio);
     },
 
     scrollToSelection: () => {
@@ -191,13 +195,20 @@ class CitUi extends Symbiote {
     },
 
     onFolderOpen: (/** @type {string} */ path) => {
+      if (this.$.openedId && path === this.$.folder) {
+        this.$.onImageClose();
+        return;
+      }
+      this.$.openedId = '';
       this.$.scrollTop();
       this.$.folder = path;
     },
 
     onFolderUp: () => {
-      let { folder } = this.$;
-      if (folder !== getSrcFolder(this.#cfg)) {
+      let { folder, openedId } = this.$;
+      if (openedId) {
+        this.$.onImageClose();
+      } else if (folder !== getSrcFolder(this.#cfg)) {
         this.$.onFolderOpen(folder.slice(0, folder.lastIndexOf('/', folder.length - 2) + 1));
       }
     },
@@ -227,14 +238,6 @@ class CitUi extends Symbiote {
     return configs[this.$['APP/collectionIndex']] || CFG;
   }
 
-  /**
-   * @param {string} imgPath
-   * @param {number} minSize
-   */
-  #getPreviewUrl(imgPath, minSize) {
-    return getPreviewUrl(this.#cfg, this.$.images[imgPath].cdnId, minSize);
-  }
-
   /** @param {FileList} fileList */
   #upload(fileList) {
     let { imgTypes } = this.#cfg;
@@ -255,6 +258,7 @@ class CitUi extends Symbiote {
   }
 
   #resetSelection() {
+    this.$.openedId = '';
     this.$.selection = [];
     this.$.currentId = '';
   }
@@ -276,11 +280,16 @@ class CitUi extends Symbiote {
     this.#isLoaded = true;
     this.$.folderTree = getFolderTree(images, getSrcFolder(this.#cfg));
     let gridItems = this.#getGridItems(images);
+    let { imgPaths, openedId } = this.$;
     // The grid never has items without their images
     this.$.gridItems = [];
+    this.$.imgPaths = [];
     this.$.images = images;
     this.#showGridItems(gridItems);
     this.$.selection = this.$.selection.filter((key) => Object.hasOwn(images, key));
+    if (openedId && !Object.hasOwn(images, openedId)) {
+      this.$.openedId = this.$.imgPaths[Math.min(imgPaths.indexOf(openedId), this.$.imgPaths.length - 1)] || '';
+    }
   }
 
   /** @param {Object<string, CloudImageDescriptor>} images */
@@ -307,6 +316,7 @@ class CitUi extends Symbiote {
     this.$.emptyTitle = isFiltered ? 'Nothing found' : 'No images yet';
     this.$.emptyText = isFiltered ? this.$.folder : `Drop images here, press Upload, or put files into ${this.$.folder}`;
     this.$.gridItems = gridItems;
+    this.$.imgPaths = gridItems.filter(({ isFolder }) => !isFolder).map(({ id }) => id);
   }
 
   #updateGrid() {
@@ -335,6 +345,7 @@ class CitUi extends Symbiote {
       this.#resetSelection();
       this.#resetFilter();
       this.$.gridItems = [];
+      this.$.imgPaths = [];
       this.$.images = {};
       this.$.folder = getSrcFolder(this.#cfg);
       this.#loadData();
@@ -363,6 +374,13 @@ class CitUi extends Symbiote {
       this.$.selectionSize = val.length;
       this.$.hasSelection = val.length > 0;
     });
+
+    this.sub('openedId', (imgPath) => {
+      if (imgPath) {
+        this.$.selection = [imgPath];
+      }
+    }, false);
+
     WsClient.onUpdateIms(() => {
       if (this.$['APP/uiCtx'] === 'ims') {
         this.loadImsData();
@@ -387,31 +405,9 @@ class CitUi extends Symbiote {
 
     WsClient.connect().catch(() => {});
 
-    // Handle global keyboard shortcuts
-    window.addEventListener('keydown', (e) => {
-      // Don't intercept if user is typing in an input or contenteditable
-      let target = /** @type {HTMLElement} */ (e.target);
-      let tag = target.tagName ? target.tagName.toLowerCase() : '';
-      if (tag === 'input' || tag === 'textarea' || target.isContentEditable) {
-        return;
-      }
-      if (this.$.imsComposerActive || this.$['APP/collectionProfilesActive'] || this.querySelector(':popover-open')) {
-        return;
-      }
-
-      if (e.key === 'a' && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        this.$.selectAll();
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        this.$.deselectAll();
-      } else if (e.key === 'Backspace' && this.$['APP/uiCtx'] === 'images') {
-        e.preventDefault();
-        this.$.onFolderUp();
-      }
-    });
+    initShortcuts(this.$);
   }
-  
+
   async loadImsData() {
     this.$.isLoading = true;
     let data = await getImsData(this.$['APP/collectionIndex']);

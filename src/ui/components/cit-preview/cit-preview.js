@@ -7,6 +7,9 @@ const MAX_FRAMES = 24;
 /** The pointer that only crosses a preview does not load all its pictures */
 const FRAMES_DELAY = 150;
 
+/** For large previews, so one file is used in all of them */
+export const PREVIEW_SIZE = 300;
+
 /** One picture. If there are several, it turns while the pointer moves over it */
 export class CitPreview extends Symbiote {
 

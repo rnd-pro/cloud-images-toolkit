@@ -23,6 +23,7 @@ export class ImagesBar extends Symbiote {
   init$ = {
     crumbs: [],
     isRoot: true,
+    upTitle: '',
     /** @type {import('../cit-menu/cit-menu.js').MenuItem[]} */
     filterItems: [],
     isFiltered: false,
@@ -31,7 +32,7 @@ export class ImagesBar extends Symbiote {
 
     onCrumbClick: (e) => {
       let crumb = e.target.closest('cit-crumb');
-      if (crumb) {
+      if (crumb?.$.path) {
         this.$['^onFolderOpen'](crumb.$.path);
       }
     },
@@ -86,20 +87,24 @@ export class ImagesBar extends Symbiote {
       return;
     }
     let { path } = root;
+    let openedId = this.$['^openedId'];
+    let names = (openedId || this.$['^folder']).slice(path.length).split('/').filter(Boolean);
     this.$.crumbs = [
       {
         name: root.name,
         path,
       },
-      ...this.$['^folder'].slice(path.length).split('/').filter(Boolean).map((name) => {
+      ...names.map((name, index) => {
         path += `${name}/`;
+        let isImage = openedId && index === names.length - 1;
         return {
           name,
-          path,
+          path: isImage ? '' : path,
         };
       }),
     ];
     this.$.isRoot = this.$.crumbs.length === 1;
+    this.$.upTitle = openedId ? 'Back to the folder' : 'Parent folder';
   }
 
   #updateFilterItems() {
@@ -149,9 +154,9 @@ export class ImagesBar extends Symbiote {
     this.sub('^images', () => {
       this.#updateFilterItems();
     }, false);
-    this.sub('^folderTree', () => {
-      this.#updateCrumbs();
-    }, false);
+    ['^folderTree', '^openedId'].forEach((name) => {
+      this.sub(name, () => this.#updateCrumbs(), false);
+    });
     ['^filterTags', '^withoutDescription'].forEach((name) => {
       this.sub(name, () => this.#updateFilterItems(), false);
     });

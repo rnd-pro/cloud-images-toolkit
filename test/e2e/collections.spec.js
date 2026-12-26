@@ -122,6 +122,30 @@ test.describe('Second collection', () => {
     await expect(page.locator('[status]')).not.toContainText('1 selected');
   });
 
+  test('opens an image and selects the last viewed one after it', async ({ page }) => {
+    await page.getByTitle('./store-filled/shoe/').dblclick();
+    await getImages(page).first().dblclick();
+    let imageName = page.locator('cit-crumb').last();
+    await expect(imageName).toHaveText('1.png');
+    await expect(page.locator('cit-timeline')).toContainText('Image 1 of 2');
+    await page.keyboard.press('ArrowRight');
+    await expect(imageName).toHaveText('2.png');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('cit-tile [selected]')).toHaveAttribute('title', './store-filled/shoe/2.png');
+  });
+
+  test('zooms and plays images that are missing on the CDN', async ({ page }) => {
+    await page.route('https://filled.example.com/**', (route) => route.abort());
+    await page.getByTitle('./store-filled/shoe/').dblclick();
+    await getImages(page).first().dblclick();
+    await expect(page.locator('cit-image-viewer [broken]')).toBeVisible();
+    await page.getByTitle('Zoom In').click();
+    await page.getByTitle('Play').click();
+    await expect(page.locator('cit-timeline')).toContainText('pause');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('cit-timeline')).toContainText('play_arrow');
+  });
+
   test('creates IMS widgets from its own images in its own folder', async ({ page }) => {
     await getImages(page).click();
     await page.getByText('Create widget').click();

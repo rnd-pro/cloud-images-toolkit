@@ -18,13 +18,15 @@ export function getImgUrl({ imgUrlTemplate, originalUrlTemplate }, id, variant) 
 /**
  * @param {Partial<CITConfig>} cfg
  * @param {string} id
- * @param {number} [minSize] - without it the smallest variant is used, `Infinity` means the largest one
+ * @param {number} [minSize] - without it the smallest variant is used, `Infinity` means the original size
  * @returns {string}
  */
 export function getPreviewUrl({ previewUrlTemplate, originalUrlTemplate, variants }, id, minSize = 0) {
   let sizes = getVariantsNum(variants);
-  // Some collections have only names, such as `public`
-  let variant = sizes.length ? sizes.find((size) => size >= minSize) ?? sizes.at(-1) : variants.at(minSize ? -1 : 0);
+  // Names, such as `max` or `public`, are not sizes
+  let names = variants.filter((variant) => Number.isNaN(parseInt(variant)));
+  let isNamed = names.length > 0 && (minSize === Infinity || !sizes.length);
+  let variant = isNamed ? names.at(minSize ? -1 : 0) : sizes.find((size) => size >= minSize) ?? sizes.at(-1);
   return getImgUrl({
     imgUrlTemplate: previewUrlTemplate,
     originalUrlTemplate,
