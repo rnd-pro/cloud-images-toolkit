@@ -14,10 +14,10 @@ export function getImageState(ui) {
     /** @type {import('../../imageView.js').ImagePart | null} */
     visiblePart: null,
 
-    onItemOpen: (/** @type {import('../../getGridItems.js').GridItem} */ { id, isFolder }) => {
+    onItemOpen: (/** @type {import('../../getGridItems.js').GridItem} */ { id, isFolder, content }) => {
       if (isFolder) {
         ui.$.onFolderOpen(id);
-      } else {
+      } else if (content.length) {
         gridTop = ui.ref.viewport.scrollTop;
         ui.$.openedId = id;
       }
@@ -25,7 +25,9 @@ export function getImageState(ui) {
 
     onSelectionOpen: () => {
       let selected = new Set(ui.$.selection);
-      let items = ui.$.gridItems.filter(({ content }) => content.every((imgPath) => selected.has(imgPath)));
+      let items = ui.$.gridItems.filter(({ content }) => {
+        return content.length && content.every((imgPath) => selected.has(imgPath));
+      });
       if (items.length === 1) {
         ui.$.onItemOpen(items[0]);
       }

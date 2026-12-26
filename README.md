@@ -303,6 +303,7 @@ CIT watches the image folder while it is running and checks it at each start. Fi
 
 - A new image is uploaded. If the CDN already has the same content, this copy is used and nothing is uploaded.
 - A changed image is uploaded as a new version, and its entry switches to the new CDN ID. The old copy stays on the CDN, because published pages can still use its URL. Rebuild the pages to show the new version.
+- A file with the name of an existing image can be added in the dashboard too. CIT shows both pictures and asks whether to replace the image or to keep both. Description and tags of a replaced image stay.
 - A file that was moved or renamed while CIT is running keeps its CDN image, description and tags. If it was moved while CIT was not running, the new path uses the same CDN image, and the old path stays in the collection until you delete it.
 - An image without a local file stays in the collection. Use "Download" in the dashboard to get the file.
 - Deleting an image in the dashboard deletes all its versions. A CDN copy that another image uses stays.
@@ -416,7 +417,7 @@ The dashboard can delete images and change the config, so it is available only o
 The dashboard itself does not load anything from other servers. The internet is needed only for the images of your CDN, for map tiles, and for the preview of widgets that were saved with another IMS version.
 
 ### Upload failures
-CIT automatically retries failed uploads up to 3 times. When the CDN limits the number of requests, CIT waits as long as the CDN asks for. The CDN response is shown in the server log. Check your API key and network connection if uploads consistently fail.
+CIT automatically retries failed uploads up to 3 times. When the CDN limits the number of requests, CIT waits as long as the CDN asks for. The status line of the dashboard shows the progress and the number of errors, press it to see the reasons, to repeat failed work or to delete files that can not be uploaded. The same reasons are in the server log. Check your API key and network connection if uploads consistently fail.
 
 ### Sync data file is damaged or has git conflicts
 CIT shows the reason, and does not upload images or change the file until it is fixed. Resolve the conflicts or restore the file from git, then restart CIT.

@@ -97,6 +97,62 @@ test.describe('Second collection', () => {
     });
   });
 
+  test('keeps the typed description when the data is updated', async ({ page }) => {
+    await getImages(page).click();
+    await page.getByPlaceholder('Description').pressSequentially('Not saved');
+    await page.evaluate(() => {
+      let otherPage = new WebSocket(`ws://${window.location.host}`);
+      otherPage.onopen = () => otherPage.send(JSON.stringify({
+        cmd: 'EDIT',
+        data: {
+          update: {},
+        },
+      }));
+    });
+    await expect(page.locator('cit-pop-msg')).toContainText('Update processed.');
+    await expect(page.getByPlaceholder('Description')).toHaveValue('Not saved');
+  });
+
+  test('replaces only the confirmed images', async ({ page }) => {
+    /** @type {string[]} */
+    let savedFiles = [];
+    await page.route('**/local-images/**', async (route) => {
+      savedFiles.push(new URL(route.request().url()).search);
+      await route.fulfill({
+        status: 204,
+      });
+    });
+    let replaceDialog = page.locator('cit-replace-dialog dialog');
+    let chooseFiles = () => page.locator('input[type="file"]').setInputFiles(['1.png', '2.PNG'].map((name) => ({
+      name,
+      mimeType: 'image/png',
+      buffer: Buffer.from(''),
+    })));
+
+    await page.getByTitle('./store-filled/shoe/').dblclick();
+    await chooseFiles();
+    await expect(replaceDialog).toContainText('2 files are already in shoe');
+    await page.keyboard.press('Escape');
+    await expect(replaceDialog).toBeHidden();
+    expect(savedFiles).toEqual([]);
+
+    await chooseFiles();
+    await replaceDialog.getByRole('checkbox').first().uncheck();
+    await replaceDialog.getByRole('button', {
+      name: 'Replace 1 image',
+    }).click();
+    await expect.poll(() => savedFiles).toEqual(['?path=.%2Fstore-filled%2Fshoe%2F2.png&replace=1']);
+
+    await chooseFiles();
+    await replaceDialog.getByRole('button', {
+      name: 'Keep both',
+    }).click();
+    await expect.poll(() => savedFiles.slice(1).sort()).toEqual([
+      '?path=.%2Fstore-filled%2Fshoe%2F1-2.png',
+      '?path=.%2Fstore-filled%2Fshoe%2F2-2.png',
+    ]);
+  });
+
   test('opens a folder without files of similar folders', async ({ page }) => {
     await getFolders(page).filter({
       has: page.getByText('1', {

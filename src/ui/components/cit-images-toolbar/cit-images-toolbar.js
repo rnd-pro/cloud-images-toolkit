@@ -4,6 +4,7 @@ import { getImgCode } from '../../../iso/getImgCode.js';
 import { getImgUrl } from '../../../iso/getImgUrl.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { getCommonFacts, getFolderFacts, getImageFacts } from '../../getFacts.js';
+import { withNewImages } from '../../newImages.js';
 import '../cit-facts/cit-facts.js';
 import '../cit-image-meta/cit-image-meta.js';
 import '../cit-navigator/cit-navigator.js';
@@ -78,7 +79,7 @@ export class CitImagesToolbar extends Symbiote {
     let folder = this.$['^folder'];
     this.$.caption = 'Folder';
     this.$.subject = folder.split('/').at(-2);
-    this.$.facts = getFolderFacts(this.$['^images'], folder);
+    this.$.facts = getFolderFacts(withNewImages(this.$['^images'], this.$['^tasks']), folder);
   }
 
   /** @param {string} imgPath */
@@ -105,7 +106,7 @@ export class CitImagesToolbar extends Symbiote {
     let size = selection.length;
     let selected = new Set(selection);
     let folders = this.$['^gridItems'].filter(({ isFolder, content }) => {
-      return isFolder && content.every((imgPath) => selected.has(imgPath));
+      return isFolder && content.length && content.every((imgPath) => selected.has(imgPath));
     });
     let isOneItem = size === 1 || folders[0]?.content.length === size;
 

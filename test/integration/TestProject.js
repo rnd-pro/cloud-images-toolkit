@@ -43,6 +43,7 @@ export class TestProject {
   /** Pauses in seconds, one for each refused request
    * @type {number[]} */
   busyResponses = [];
+  isUploadRefused = false;
   output = '';
   #activeRequests = 0;
   /** @type {import('child_process').ChildProcess | null} */
@@ -102,7 +103,10 @@ export class TestProject {
     this.#activeRequests--;
 
     let id = req.url.slice(1).split('?')[0];
-    if (req.method === 'POST') {
+    if (req.method === 'POST' && this.isUploadRefused) {
+      res.writeHead(413);
+      res.end('too large');
+    } else if (req.method === 'POST') {
       id = `id-${++this.uploadsCount}`;
       let start = body.indexOf(PNG);
       this.stored.set(id, body.subarray(start, body.indexOf('\r\n--', start + PNG.length)));

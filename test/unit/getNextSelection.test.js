@@ -11,6 +11,7 @@ let createItem = (id, content) => ({
   name: id,
   isFolder: Boolean(content),
   content: content || [id],
+  newPaths: [],
 });
 
 let items = [

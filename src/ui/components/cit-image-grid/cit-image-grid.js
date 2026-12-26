@@ -1,8 +1,16 @@
 import Symbiote, { html, css } from '@symbiotejs/symbiote';
 import { itemizeProcessor } from '@symbiotejs/symbiote/core/itemizeProcessor.js';
 import { itemizeProcessor as keyedItemizeProcessor } from '@symbiotejs/symbiote/core/itemizeProcessor-keyed.js';
+import { getMarks } from '../../getMarks.js';
 import { getNextSelection } from '../../getNextSelection.js';
 import '../cit-tile/cit-tile.js';
+
+/** @type {Partial<Record<ActivityState, string>>} */
+const MARK_ICONS = {
+  waiting: 'schedule',
+  running: 'progress_activity',
+  failed: 'error',
+};
 
 const GAP = 10;
 const CAPTION_SIZE = 20;
@@ -61,12 +69,23 @@ export class ImageGrid extends Symbiote {
     this.ref.tiles.style.gridAutoRows = `${tileSize + CAPTION_SIZE}px`;
 
     let selected = new Set(this.$['^selection']);
-    this.$.tiles = this.#items.slice(this.#firstRow * this.#columns, lastRow * this.#columns).map((item) => ({
-      ...item,
-      size: tileSize,
-      count: item.isFolder ? item.content.length : '',
-      isSelected: item.content.every((imgPath) => selected.has(imgPath)),
-    }));
+    let marks = getMarks(this.$['^tasks'], this.$['^folder']);
+    this.$.tiles = this.#items.slice(this.#firstRow * this.#columns, lastRow * this.#columns).map(({ id, name, isFolder, content, newPaths }) => {
+      let task = marks.get(id);
+      return {
+        id,
+        name,
+        isFolder,
+        content: content.length ? content : newPaths,
+        size: tileSize,
+        count: isFolder ? content.length + newPaths.length : '',
+        isSelected: content.length > 0 && content.every((imgPath) => selected.has(imgPath)),
+        mark: MARK_ICONS[task?.state] || '',
+        state: task?.state || '',
+        isPale: !isFolder && (task?.type === 'upload' || task?.type === 'delete' && task.state !== 'failed'),
+        hint: [id, task?.error].filter(Boolean).join('\n'),
+      };
+    });
   };
 
   /** @param {MouseEvent} e */
@@ -119,7 +138,7 @@ export class ImageGrid extends Symbiote {
         this.$['^selection'] = [];
         return;
       }
-      let { id } = this.#items[index];
+      let { id, isFolder, content } = this.#items[index];
       let anchorIndex = this.#items.findIndex((item) => item.id === this.#anchorId);
       this.$['^selection'] = getNextSelection({
         items: this.#items,
@@ -131,6 +150,9 @@ export class ImageGrid extends Symbiote {
       if (!e.shiftKey || anchorIndex === -1) {
         this.#anchorId = id;
       }
+      if (!isFolder && !content.length) {
+        this.$['^onActivityOpen']();
+      }
     };
 
     this.ondblclick = (e) => {
@@ -140,7 +162,7 @@ export class ImageGrid extends Symbiote {
       }
     };
 
-    ['^gridItems', '^selection', '^tileSize'].forEach((name) => {
+    ['^gridItems', '^selection', '^tileSize', '^tasks'].forEach((name) => {
       this.sub(name, this.#updateTiles, false);
     });
 

@@ -26,6 +26,8 @@ export class WsClient {
           this.updateImsCallbacks?.forEach(cb => cb());
         } else if (wsm.cmd === 'TEXT') {
           this.textCallbacks?.forEach(cb => cb(wsm.data));
+        } else if (wsm.cmd === 'ACTIVITY') {
+          this.activityCallbacks?.forEach(cb => cb(wsm.data));
         } else if (wsm.cmd === 'RELOAD') {
           setTimeout(() => {
             window.location.reload();
@@ -101,6 +103,14 @@ export class WsClient {
       this.textCallbacks = [];
     }
     this.textCallbacks.push(cb);
+  }
+
+  /** @param {(update: ActivityUpdate & { collectionIndex: number }) => void} cb */
+  static onActivity(cb) {
+    if (!this.activityCallbacks) {
+      this.activityCallbacks = [];
+    }
+    this.activityCallbacks.push(cb);
   }
 
   static close() {

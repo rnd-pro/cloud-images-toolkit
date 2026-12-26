@@ -39,9 +39,6 @@ export const CIT_UI_TPL = html`
             <cit-ui-ctx read-from="APP/uiCtx" process-inner-html="false">
 
               <div ui-ctx="images">
-                <div loader ${{'@hidden': '!isLoading'}}>
-                  ${icon('cloud_sync')}
-                </div>
                 <div empty-state ${{'@hidden': 'hasItems'}}>
                   ${icon('photo_library')}
                   <div title>{{emptyTitle}}</div>
@@ -106,6 +103,7 @@ export const CIT_UI_TPL = html`
       {{selectionSize}} selected
       <button round title="Deselect all" ${{'@hidden': '!!openedId', onclick: 'deselectAll'}}>${icon('close')}</button>
     </span>
+    <cit-activity ref="activity"></cit-activity>
     <span footer>&copy; ${new Date().getFullYear()} <a target="_blank" href="https://rnd-pro.com">rnd-pro.com</a></span>
   </div>
 </div>
@@ -118,6 +116,7 @@ export const CIT_UI_TPL = html`
   <cit-pop-msg></cit-pop-msg>
 </div>
 
+<cit-replace-dialog></cit-replace-dialog>
 <cit-ims-composer></cit-ims-composer>
 <cit-collection-profiles></cit-collection-profiles>
 `;

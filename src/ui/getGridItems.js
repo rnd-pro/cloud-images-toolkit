@@ -7,6 +7,7 @@ import { getFilesAndFolders } from './getFilesAndFolders.js';
  * @property {string} name
  * @property {boolean} isFolder
  * @property {string[]} content - paths of the images, a folder has the ones of its subfolders too
+ * @property {string[]} newPaths - the same for the images that are not uploaded yet, they can not be selected
  */
 
 /** @typedef {'name' | 'date' | 'size'} SortType */
@@ -24,7 +25,7 @@ const SORTERS = {
 };
 
 /**
- * @param {Readonly<Object<string, CloudImageDescriptor>>} images
+ * @param {Readonly<Object<string, CloudImageDescriptor>>} images - new images have no `cdnId`
  * @param {ImageFilter & { sortBy: SortType, isSortReversed: boolean }} options
  * @returns {GridItem[]} folders are always before images
  */
@@ -39,18 +40,25 @@ export function getGridItems(images, { sortBy, isSortReversed, ...filter }) {
   if (isSortReversed) {
     files.reverse();
   }
+  /** @param {string[]} imgPaths */
+  let getContent = (imgPaths) => ({
+    content: imgPaths.filter((imgPath) => images[imgPath].cdnId),
+    newPaths: imgPaths.filter((imgPath) => !images[imgPath].cdnId),
+  });
   return [
     ...folders.map(({ name, path, content }) => ({
       id: path,
       name,
       isFolder: true,
-      content,
+      ...getContent(content),
     })),
     ...files.map((imgPath) => ({
       id: imgPath,
       name: imgPath.split('/').pop(),
       isFolder: false,
-      content: [imgPath],
+      ...getContent([
+        imgPath,
+      ]),
     })),
   ];
 }

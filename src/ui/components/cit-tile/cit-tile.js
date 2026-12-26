@@ -12,6 +12,11 @@ export class CitTile extends Symbiote {
     size: 0,
     isFolder: false,
     isSelected: false,
+    /** Icon of the unfinished work */
+    mark: '',
+    state: '',
+    isPale: false,
+    hint: '',
   };
 }
 
@@ -36,6 +41,41 @@ cit-tile {
     &[selected] {
       box-shadow: var(--shadow-selected);
       color: var(--color-2);
+    }
+  }
+
+  [picture] {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    position: relative;
+
+    &[pale] img {
+      opacity: .35;
+    }
+  }
+
+  [mark] {
+    position: absolute;
+    right: 5px;
+    bottom: 5px;
+    display: grid;
+    place-items: center;
+    width: var(--ui-size-min);
+    height: var(--ui-size-min);
+    background-color: rgba(0, 0, 0, .75);
+    border-radius: 50%;
+    font-size: var(--icon-size-min);
+
+    &[mark='running'] {
+      animation: spin 1.5s linear infinite;
+    }
+
+    &[mark='failed'] {
+      color: var(--color-warning);
+    }
+
+    &[mark=''] {
+      display: none;
     }
   }
 
@@ -88,8 +128,11 @@ cit-tile {
 `;
 
 CitTile.template = html`
-<div tile ${{'@folder': 'isFolder', '@selected': 'isSelected', '@title': 'id'}}>
-  <cit-preview ${{'$.size': 'size', '$.content': 'content'}}></cit-preview>
+<div tile ${{'@folder': 'isFolder', '@selected': 'isSelected', '@title': 'hint'}}>
+  <div picture ${{'@pale': 'isPale'}}>
+    <cit-preview ${{'$.size': 'size', '$.content': 'content'}}></cit-preview>
+    <span class="material-symbols-outlined" ${{'@mark': 'state'}}>{{mark}}</span>
+  </div>
   <div name><span>{{name}}</span><small>{{count}}</small></div>
 </div>
 `;

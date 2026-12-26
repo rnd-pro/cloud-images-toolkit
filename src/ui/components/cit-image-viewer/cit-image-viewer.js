@@ -34,6 +34,9 @@ export class ImageViewer extends Symbiote {
   #imgPath = '';
   #src = '';
 
+  /** Tells if the opened image is replaced */
+  #previewSrc = '';
+
   /** @type {HTMLImageElement} */
   #picture = null;
 
@@ -163,6 +166,12 @@ export class ImageViewer extends Symbiote {
       picture.onerror = null;
       picture.src = '';
     });
+  }
+
+  /** @param {string} imgPath */
+  #open(imgPath) {
+    this.#previewSrc = this.$['^getPreview'](imgPath, PREVIEW_SIZE);
+    this.#load(imgPath, this.#previewSrc);
   }
 
   /**
@@ -351,7 +360,7 @@ export class ImageViewer extends Symbiote {
     this.sub('^openedId', (imgPath) => {
       window.clearTimeout(this.#detailsTimeout);
       if (imgPath && imgPath !== this.#imgPath) {
-        this.#load(imgPath, this.$['^getPreview'](imgPath, PREVIEW_SIZE));
+        this.#open(imgPath);
         return;
       }
       this.#cancel(this.#loading.splice(0));
@@ -362,6 +371,14 @@ export class ImageViewer extends Symbiote {
       }
       this.$['^shownId'] = imgPath;
     });
+
+    this.sub('^images', () => {
+      let imgPath = this.$['^openedId'];
+      if (imgPath && imgPath === this.#imgPath && this.$['^getPreview'](imgPath, PREVIEW_SIZE) !== this.#previewSrc) {
+        this.#imgPath = '';
+        this.#open(imgPath);
+      }
+    }, false);
 
     this.sub('^isPlaying', (isPlaying) => {
       if (!isPlaying) {

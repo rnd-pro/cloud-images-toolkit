@@ -30,7 +30,7 @@ function onKey(e, state) {
   if (target.closest(FIELDS) || isPressing) {
     return;
   }
-  if (state.imsComposerActive || state['APP/collectionProfilesActive'] || document.querySelector(':popover-open')) {
+  if (state.imsComposerActive || state['APP/collectionProfilesActive'] || document.querySelector(':popover-open, dialog[open]')) {
     return;
   }
 

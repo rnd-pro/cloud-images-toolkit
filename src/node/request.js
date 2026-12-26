@@ -47,12 +47,14 @@ function getPause(response) {
  * @param {string} url
  * @param {RequestInit} init
  * @param {number[]} [allowedStatuses]
+ * @param {(pausedUntil: number) => void} [onPause]
  * @returns {Promise<Response>}
  */
-export async function request(url, init, allowedStatuses = []) {
+export async function request(url, init, allowedStatuses = [], onPause) {
   let { host } = new URL(url);
   for (let repeats = 0; ; repeats++) {
     while (pausedUntil.get(host) > Date.now()) {
+      onPause?.(pausedUntil.get(host));
       await waitFor(pausedUntil.get(host) - Date.now());
     }
     let response = await fetch(url, init);

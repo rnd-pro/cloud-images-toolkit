@@ -2,6 +2,7 @@
 import { WebSocketServer } from 'ws';
 import fs from 'fs';
 import http from 'http';
+import { Activity } from './Activity.js';
 import { configHash, configs, host, port, profiles } from './CFG.js';
 import indexHtml from '../ui/index.html.js';
 import { writeFileSafely } from './files.js';
@@ -10,6 +11,7 @@ import ImsSync from './ImsSync.js';
 import { getBrowserFile, updateBrowserFiles } from './browserFiles.js';
 import { createCommands } from './createCommands.js';
 import { isLocalRequest } from './isLocalRequest.js';
+import { handleLocalImage } from './localImages.js';
 import { saveDashboardAddress } from './openDashboard.js';
 
 /** Only these values go to the browser: a connector can keep secrets in the config */
@@ -89,6 +91,10 @@ function getCollectionData(pathname) {
 async function handleRequest(req, res) {
   if (!isLocalRequest(req, host)) {
     reply(res, 'text/plain', '🔴 ERROR: this address is not allowed', 403);
+    return;
+  }
+
+  if (await handleLocalImage(req, res)) {
     return;
   }
 
@@ -177,6 +183,16 @@ wss.on('connection', (ws) => {
     }));
   };
 
+  configs.forEach((cfg, collectionIndex) => {
+    let { snapshot } = Activity.get(cfg);
+    if (snapshot.tasks.length) {
+      send('ACTIVITY', {
+        collectionIndex,
+        ...snapshot,
+      });
+    }
+  });
+
   let commands = createCommands(send, (cmd, data) => broadcast(cmd, data, ws));
 
   ws.on('message', async (message) => {
@@ -217,9 +233,15 @@ httpServer.listen(port, host, () => {
   }
   console.log(`✅ Cloud Images Toolkit dashboard is available at http://localhost:${usedPort}`);
 
+  configs.forEach((cfg, collectionIndex) => {
+    Activity.get(cfg).onUpdate = (update) => broadcast('ACTIVITY', {
+      collectionIndex,
+      ...update,
+    });
+  });
   FolderSync.startAll(({ failed }) => {
     broadcast('UPDATE');
-    broadcast('TEXT', failed ? `🔴 Uploading finished, failed images: ${failed}. See the CIT server log for details.` : 'Uploading finished successfully!');
+    broadcast('TEXT', failed ? `🔴 Uploading finished, failed images: ${failed}.` : 'Uploading finished successfully!');
   });
   ImsSync.startAll(() => broadcast('UPDATE_IMS'));
 });

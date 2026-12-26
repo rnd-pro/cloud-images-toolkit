@@ -1,33 +1,47 @@
 import fs from 'fs';
+import path from 'path';
+import { getSrcFolder } from '../iso/getSrcFolder.js';
+import { runLimited } from '../iso/runLimited.js';
+import { Activity } from './Activity.js';
 import { configs, connectors, getCollection } from './CFG.js';
 import { CDN_REQUESTS_LIMIT } from './cdn.js';
 import { CollectionSync } from './CollectionSync.js';
+import { getImgTypes } from './compareImages.js';
 import { checkDir, getContentHash, getFileHash, isInsideFolder, writeFileSafely } from './files.js';
 import { getCurrentVersion, getUsedIds, getVersions, isOldVersion } from './imageVersions.js';
-import { getErrorMessage, request } from './request.js';
-import { runLimited } from './runLimited.js';
+import { getErrorMessage } from './request.js';
 import { SyncData } from './SyncData.js';
 
 export { checkDir };
+
+const ERROR_TEXTS = {
+  download: 'Error fetching image',
+  delete: 'Error deleting image',
+};
 
 /**
  * Runs an action for several images, an error of one image does not stop the others
  * @param {CITConfig} cfg
  * @param {string[]} imgPaths
- * @param {string} errorText
- * @param {(imgPath: string) => Promise<void>} action
+ * @param {keyof typeof ERROR_TEXTS} type
+ * @param {(imgPath: string, request: CdnRequest) => Promise<void>} action
  * @returns {Promise<SyncResult>}
  */
-async function processImages(cfg, imgPaths, errorText, action) {
+async function processImages(cfg, imgPaths, type, action) {
+  let activity = Activity.get(cfg);
   /** @type {string[]} */
   let errors = [];
+  activity.add(imgPaths, type);
   await runLimited(imgPaths, CDN_REQUESTS_LIMIT, async (imgPath) => {
     try {
-      await action(imgPath);
+      activity.update(imgPath, 'running');
+      await action(imgPath, activity.request);
+      activity.finish(imgPath, type === 'delete' ? null : undefined);
     } catch (error) {
       let message = getErrorMessage(error);
-      console.error(`🔴 [${cfg.name}] ${errorText} "${imgPath}":`, message);
+      console.error(`🔴 [${cfg.name}] ${ERROR_TEXTS[type]} "${imgPath}":`, message);
       errors.push(`${imgPath}: ${message}`);
+      activity.update(imgPath, 'failed', message);
     }
   });
   SyncData.get(cfg).save();
@@ -36,6 +50,22 @@ async function processImages(cfg, imgPaths, errorText, action) {
     failed: errors.length,
     errors,
   };
+}
+
+/**
+ * @param {CITConfig} cfg
+ * @param {string} filePath
+ * @returns {string} the path as it is written in the sync data
+ */
+function getImgPath(cfg, filePath) {
+  if (!isInsideFolder(cfg.imgSrcFolder, filePath)) {
+    throw new Error(`The path is outside of the image folder: ${filePath}`);
+  }
+  let imgTypes = getImgTypes(cfg);
+  if (!imgTypes.includes(filePath.split('.').pop().toLowerCase())) {
+    throw new Error(`Supported image types: ${imgTypes.join(', ')}`);
+  }
+  return getSrcFolder(cfg) + path.relative(cfg.imgSrcFolder, filePath).split(path.sep).join('/');
 }
 
 export class FolderSync {
@@ -153,7 +183,7 @@ export class FolderSync {
       }
     }
 
-    return processImages(cfg, [...versions.keys()], 'Error fetching image', async (imgPath) => {
+    return processImages(cfg, [...versions.keys()], 'download', async (imgPath, request) => {
       let imgBytes = Buffer.from(await connector.fetchBlob(versions.get(imgPath), cfg, request));
       let sha256 = getContentHash(imgBytes);
       let image = syncData.read()[imgPath];
@@ -190,7 +220,7 @@ export class FolderSync {
       return !versions.has(imgPath);
     }).map((imgPath) => images[imgPath]));
 
-    return processImages(cfg, [...versions.keys()], 'Error deleting image', async (imgPath) => {
+    return processImages(cfg, [...versions.keys()], 'delete', async (imgPath, request) => {
       for (let version of versions.get(imgPath)) {
         if (!usedIds.has(version.cdnId)) {
           await connector.remove(version, cfg, request);
@@ -211,17 +241,77 @@ export class FolderSync {
    * @param {number} [collectionIndex=0]
    */
   static async saveImage(imgPath, imgData, collectionIndex = 0) {
-    let { cfg } = getCollection(collectionIndex);
-    if (!isInsideFolder(cfg.imgSrcFolder, imgPath)) {
-      throw new Error(`The path is outside of the image folder: ${imgPath}`);
-    }
     if (!imgData?.startsWith('data:image/')) {
       throw new Error('Only images can be saved');
     }
-    if (Object.hasOwn(SyncData.get(cfg).read(), imgPath)) {
-      throw new Error(`${imgPath} is already in the collection. To upload a new version, replace the file in the image folder.`);
+    FolderSync.saveFile(imgPath, Buffer.from(await (await fetch(imgData)).arrayBuffer()), {
+      collectionIndex,
+    });
+  }
+
+  /**
+   * Puts a file into the image folder, it is uploaded after that
+   * @param {string} filePath
+   * @param {Uint8Array} bytes
+   * @param {{ collectionIndex?: number, isReplacing?: boolean }} [options] - an existing image is replaced only with `isReplacing`
+   */
+  static saveFile(filePath, bytes, { collectionIndex = 0, isReplacing = false } = {}) {
+    let { cfg } = getCollection(collectionIndex);
+    let imgPath = getImgPath(cfg, filePath);
+    if (!isReplacing && (fs.existsSync(imgPath) || Object.hasOwn(SyncData.get(cfg).read(), imgPath))) {
+      throw new Error(`${imgPath} is already in the collection.`);
     }
-    writeFileSafely(imgPath, Buffer.from(await (await fetch(imgData)).arrayBuffer()));
+    writeFileSafely(imgPath, bytes);
+    Activity.get(cfg).add([
+      imgPath,
+    ], 'upload');
+  }
+
+  /**
+   * @param {string} filePath
+   * @param {number} [collectionIndex=0]
+   * @returns {Uint8Array | null} content of a local image
+   */
+  static readFile(filePath, collectionIndex = 0) {
+    let { cfg } = getCollection(collectionIndex);
+    let imgPath = getImgPath(cfg, filePath);
+    // A link can lead out of the folder
+    let isAvailable = fs.existsSync(imgPath) && isInsideFolder(fs.realpathSync(cfg.imgSrcFolder), fs.realpathSync(imgPath));
+    return isAvailable ? fs.readFileSync(imgPath) : null;
+  }
+
+  /**
+   * Repeats failed work
+   * @param {string[]} selection
+   * @param {number} [collectionIndex=0]
+   */
+  static async retry(selection, collectionIndex = 0) {
+    let activity = Activity.get(getCollection(collectionIndex).cfg);
+    let uploads = activity.getFailed(selection, 'upload');
+    let downloads = activity.getFailed(selection, 'download');
+    let deletions = activity.getFailed(selection, 'delete');
+    // Only the work that is still needed comes back
+    [...downloads, ...deletions].forEach((imgPath) => activity.remove(imgPath));
+    await Promise.all([
+      uploads.length && FolderSync.#getSyncs()[collectionIndex].start(),
+      FolderSync.fetch(downloads, collectionIndex),
+      FolderSync.remove(deletions, collectionIndex),
+    ]);
+  }
+
+  /**
+   * Deletes local files that can not be uploaded. An image that is already in the collection stays there with its CDN copy
+   * @param {string[]} selection
+   * @param {number} [collectionIndex=0]
+   */
+  static discard(selection, collectionIndex = 0) {
+    let activity = Activity.get(getCollection(collectionIndex).cfg);
+    activity.getFailed(selection, 'upload').forEach((imgPath) => {
+      fs.rmSync(imgPath, {
+        force: true,
+      });
+      activity.remove(imgPath);
+    });
   }
 
 }

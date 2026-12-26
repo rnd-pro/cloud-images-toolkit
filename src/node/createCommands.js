@@ -1,5 +1,6 @@
 import fs from 'fs';
-import { configs, profiles } from './CFG.js';
+import { Activity } from './Activity.js';
+import { configs, getCollection, profiles } from './CFG.js';
 import { createCollection } from './createCollection.js';
 import { writeFileSafely } from './files.js';
 import FolderSync from './FolderSync.js';
@@ -19,7 +20,7 @@ export function createCommands(send, sendToOthers) {
    */
   let sendResult = (successText, { done, failed }) => {
     send('UPDATE');
-    send('TEXT', failed ? `🔴 Processed: ${done}, failed: ${failed}. See the CIT server log for details.` : successText);
+    send('TEXT', failed ? `🔴 Processed: ${done}, failed: ${failed}.` : successText);
   };
 
   return {
@@ -42,6 +43,9 @@ export function createCommands(send, sendToOthers) {
       sendToOthers('UPDATE');
       return result;
     },
+    RETRY: async (data) => FolderSync.retry(data.selection, data.collectionIndex),
+    DISCARD: async (data) => FolderSync.discard(data.selection, data.collectionIndex),
+    CLEAR_ACTIVITY: async (data) => Activity.get(getCollection(data.collectionIndex).cfg).clear(data.state),
     SYNC: () => FolderSync.syncAll(),
     EDIT: async (data) => {
       FolderSync.edit(data?.update || data, data?.collectionIndex);

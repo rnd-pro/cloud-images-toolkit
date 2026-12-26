@@ -16,8 +16,17 @@ export class CitDropzone extends Symbiote {
     this.ondrop = (e) => {
       e.preventDefault();
       this.removeAttribute('drag-over');
-      this.$['^onFilesDrop'](e.dataTransfer.files);
+      this.$['^onFilesDrop'](e.dataTransfer);
     };
+
+    // A browser opens a file that is dropped outside, and the page is lost
+    ['dragover', 'drop'].forEach((name) => {
+      window.addEventListener(name, (/** @type {DragEvent} */ e) => {
+        if (e.dataTransfer.types.includes('Files')) {
+          e.preventDefault();
+        }
+      });
+    });
   }
 }
 

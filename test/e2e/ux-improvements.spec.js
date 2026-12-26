@@ -1,33 +1,6 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Dashboard UX Improvements Phase 4', () => {
-  test('loader spinner is initially hidden', async ({ page }) => {
-    await page.goto('/');
-    const loader = page.locator('cit-ui >> css=[loader]');
-    await expect(loader).toBeAttached();
-    await expect(loader).toHaveAttribute('hidden', '');
-    await expect(loader).toBeHidden();
-  });
-
-  test('loader follows loading state changes', async ({ page }) => {
-    await page.goto('/');
-
-    const loader = page.locator('cit-ui [loader]');
-    await expect(loader).toHaveAttribute('hidden', '');
-
-    await page.locator('cit-ui').evaluate(ui => {
-      /** @type {import('@symbiotejs/symbiote').default} */ (ui).$.isLoading = true;
-    });
-    await expect(loader).not.toHaveAttribute('hidden');
-    await expect(loader).toBeVisible();
-
-    await page.locator('cit-ui').evaluate(ui => {
-      /** @type {import('@symbiotejs/symbiote').default} */ (ui).$.isLoading = false;
-    });
-    await expect(loader).toHaveAttribute('hidden', '');
-    await expect(loader).toBeHidden();
-  });
-
   test('empty state handles visibility based on items', async ({ page }) => {
     await page.goto('/');
     await page.waitForTimeout(500);

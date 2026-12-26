@@ -1,7 +1,7 @@
 import { getPreviewUrl } from '../iso/getImgUrl.js';
+import { runLimited } from '../iso/runLimited.js';
 import { compareImages, getLocalHashes } from './compareImages.js';
 import { getErrorMessage, request } from './request.js';
-import { runLimited } from './runLimited.js';
 import { SyncData } from './SyncData.js';
 
 /** These requests are light, and there can be thousands of them */

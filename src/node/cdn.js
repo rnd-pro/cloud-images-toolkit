@@ -1,4 +1,4 @@
-import { request } from './request.js';
+import { Activity } from './Activity.js';
 
 /** How many images of a collection are uploaded, downloaded or deleted at the same time */
 export const CDN_REQUESTS_LIMIT = 4;
@@ -9,7 +9,7 @@ export const CDN_REQUESTS_LIMIT = 4;
  * @returns {Promise<CdnImageVersion>}
  */
 export async function uploadToCdn({ cfg, connector }, image) {
-  let { cdnId, remoteId, uploadDate } = await connector.upload(image, cfg, request) || {};
+  let { cdnId, remoteId, uploadDate } = await connector.upload(image, cfg, Activity.get(cfg).request) || {};
   if (!cdnId) {
     throw new Error('The CDN returned no image ID');
   }

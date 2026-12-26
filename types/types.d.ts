@@ -36,6 +36,32 @@ declare type SyncResult = {
   errors: string[],
 };
 
+declare type ActivityType = 'upload' | 'download' | 'delete';
+
+declare type ActivityState = 'waiting' | 'running' | 'done' | 'failed';
+
+/** The last work with a file. An image that is not uploaded yet is known only from here */
+declare type ActivityTask = {
+  imgPath: string,
+  type: ActivityType,
+  state: ActivityState,
+  /** When the work was planned */
+  time: number,
+  /** Reason of the last failure. A task with it can still wait for the next attempt */
+  error?: string,
+};
+
+/** Changes since the previous message */
+declare type ActivityUpdate = {
+  tasks: ActivityTask[],
+  /** Paths of the tasks that are not in the list any more */
+  removed: string[],
+  /** New data of the images, `null` for the deleted ones */
+  images: Record<string, CloudImageDescriptor | null>,
+  /** Milliseconds until the CDN takes requests again */
+  pause: number,
+};
+
 declare type CollectionSyncResult = SyncResult & {
   name: string,
   error?: string,
@@ -135,7 +161,7 @@ declare type Collection = {
 
 declare type CITRawConfig = CITConfig | CITConfig[];
 
-declare type WsCmdType = 'HELLO' | 'FETCH' | 'REMOVE' | 'UPDATE' | 'EDIT' | 'TEXT' | 'SAVE_IMS' | 'PUB_DATA_IMG' | 'DELETE_IMS' | 'UPDATE_IMS' | 'SAVE_CONFIG' | 'RELOAD' | 'SYNC' | 'RESULT';
+declare type WsCmdType = 'HELLO' | 'FETCH' | 'REMOVE' | 'UPDATE' | 'EDIT' | 'TEXT' | 'SAVE_IMS' | 'PUB_DATA_IMG' | 'DELETE_IMS' | 'UPDATE_IMS' | 'SAVE_CONFIG' | 'RELOAD' | 'SYNC' | 'RESULT' | 'ACTIVITY' | 'RETRY' | 'DISCARD' | 'CLEAR_ACTIVITY';
 
 declare type WsMsg = {
   cmd: WsCmdType,

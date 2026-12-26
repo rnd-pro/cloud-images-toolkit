@@ -1,12 +1,13 @@
 import fs from 'fs';
 import path from 'path';
+import { runLimited } from '../iso/runLimited.js';
+import { Activity } from './Activity.js';
 import { CDN_REQUESTS_LIMIT, uploadToCdn } from './cdn.js';
 import { compareImages, getLocalHashes } from './compareImages.js';
 import { getContentHash } from './files.js';
 import { getFileInfo } from './getFileInfo.js';
 import { findVersion, getCurrentVersion, getUsedIds, setVersion } from './imageVersions.js';
 import { getErrorMessage, waitFor } from './request.js';
-import { runLimited } from './runLimited.js';
 import { SyncData } from './SyncData.js';
 
 const UPLOAD_RETRIES = 3;
@@ -27,6 +28,8 @@ export class CollectionSync {
   #collection;
   /** @type {SyncData} */
   #syncData;
+  /** @type {Activity} */
+  #activity;
   /** @type {((result: SyncResult) => void) | undefined} */
   #onUpdate;
   /**
@@ -50,6 +53,7 @@ export class CollectionSync {
   constructor(collection, onUpdate) {
     this.#collection = collection;
     this.#syncData = SyncData.get(collection.cfg);
+    this.#activity = Activity.get(collection.cfg);
     this.#onUpdate = onUpdate;
   }
 
@@ -87,6 +91,7 @@ export class CollectionSync {
       }
     } catch (error) {
       this.#logError('Sync error', error);
+      this.#pendingPaths.forEach((imgPath) => this.#activity.update(imgPath, 'failed', error.message));
       total.error = error.message;
     }
     this.#running = null;
@@ -106,6 +111,13 @@ export class CollectionSync {
     console.error(`🔴 [${this.#collection.cfg.name}] ${text}:`, getErrorMessage(error));
   }
 
+  /** Uploads that are planned but not finished */
+  get #pendingPaths() {
+    return this.#activity.tasks.filter(({ type, state }) => {
+      return type === 'upload' && state !== 'done';
+    }).map(({ imgPath }) => imgPath);
+  }
+
   /** @returns {Promise<SyncResult>} */
   async #runWithRetries() {
     let done = 0;
@@ -115,7 +127,7 @@ export class CollectionSync {
       if (attempt) {
         await waitFor(2000);
       }
-      let result = await this.#run();
+      let result = await this.#run(attempt === UPLOAD_RETRIES);
       done += result.done;
       errors = result.errors;
       if (!errors.length) {
@@ -129,8 +141,11 @@ export class CollectionSync {
     };
   }
 
-  /** @returns {Promise<SyncResult>} */
-  async #run() {
+  /**
+   * @param {boolean} isLastAttempt
+   * @returns {Promise<SyncResult>}
+   */
+  async #run(isLastAttempt) {
     let done = 0;
     /** @type {string[]} */
     let errors = [];
@@ -141,11 +156,15 @@ export class CollectionSync {
      */
     let onError = (imgPath, error) => {
       // The file can be deleted in the meantime
-      if (error.code !== 'ENOENT') {
-        this.#logError(`Error uploading image "${imgPath}"`, error);
-        errors.push(`${imgPath}: ${getErrorMessage(error)}`);
+      if (error.code === 'ENOENT') {
+        this.#activity.remove(imgPath);
+        return;
       }
+      this.#logError(`Error uploading image "${imgPath}"`, error);
+      errors.push(`${imgPath}: ${getErrorMessage(error)}`);
+      this.#activity.update(imgPath, isLastAttempt ? 'failed' : 'waiting', getErrorMessage(error));
     };
+    let pendingPaths = this.#pendingPaths;
 
     this.#previousHashes = this.#hashes;
     this.#hashes = await getLocalHashes(this.#collection.cfg, onError);
@@ -155,14 +174,19 @@ export class CollectionSync {
       this.#log(`🟡 Local files with an old version of the image: ${outdated.length}. Select them in the dashboard and press "Download remotes" to update them: ${outdated.join(', ')}`);
     }
 
+    let imgPaths = [...added, ...changed];
+    this.#planUploads(imgPaths, pendingPaths);
+
     // Files with the same content go one after another, so the content is uploaded once
-    let groups = Object.values(Object.groupBy([...added, ...changed], (imgPath) => this.#hashes.get(imgPath)));
+    let groups = Object.values(Object.groupBy(imgPaths, (imgPath) => this.#hashes.get(imgPath)));
     await runLimited(groups, CDN_REQUESTS_LIMIT, async (group) => {
       for (let imgPath of group) {
         try {
+          this.#activity.update(imgPath, 'running');
           if (await this.#publish(imgPath)) {
             done++;
           }
+          this.#activity.finish(imgPath, this.#syncData.read()[imgPath]);
         } catch (error) {
           onError(imgPath, error);
         }
@@ -175,6 +199,22 @@ export class CollectionSync {
       failed: errors.length,
       errors,
     };
+  }
+
+  /**
+   * @param {string[]} imgPaths
+   * @param {string[]} pendingPaths - uploads planned before this check
+   */
+  #planUploads(imgPaths, pendingPaths) {
+    this.#activity.add(imgPaths, 'upload');
+    new Set(pendingPaths).difference(new Set(imgPaths)).forEach((imgPath) => {
+      if (this.#hashes.has(imgPath)) {
+        // The file has the content of its CDN copy
+        this.#activity.finish(imgPath);
+      } else if (!fs.existsSync(imgPath)) {
+        this.#activity.remove(imgPath);
+      }
+    });
   }
 
   /** @param {string[]} imgPaths */

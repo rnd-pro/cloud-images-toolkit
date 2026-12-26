@@ -15,13 +15,13 @@ let dateFormat = new Intl.DateTimeFormat('en-GB', {
 });
 
 /** @param {string} [date] */
-function formatDate(date) {
+export function formatDate(date) {
   let time = Date.parse(date);
   return Number.isNaN(time) ? '' : dateFormat.format(time);
 }
 
-/** @param {CloudImageDescriptor} image */
-let formatSize = ({ width, height }) => width && height ? `${width} x ${height}` : '';
+/** @param {{ width: string | number, height: string | number }} image */
+export let formatSize = ({ width, height }) => width && height ? `${width} x ${height}` : '';
 
 /** @param {string[]} values */
 export function getCommonValue(values) {
@@ -38,8 +38,8 @@ export function getFolderFacts(images, folder) {
     folder,
   });
   let lastDate = imgPaths.reduce((date, imgPath) => {
-    let { uploadDate } = images[imgPath];
-    return uploadDate > date ? uploadDate : date;
+    let { cdnId, uploadDate } = images[imgPath];
+    return cdnId && uploadDate > date ? uploadDate : date;
   }, '');
   return [
     {

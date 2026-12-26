@@ -143,31 +143,6 @@ cit-ui {
         opacity: .7;
       }
     }
-
-    [loader] {
-      position: fixed;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      background-color: rgba(0, 0, 0, .6);
-      backdrop-filter: blur(4px);
-      box-shadow: 0 0 20px rgba(0, 0, 0, .5);
-      border: var(--edge-light);
-      border-radius: 12px;
-      padding: 30px;
-      z-index: 1000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-
-      &[hidden] {
-        display: none;
-      }
-
-      span {
-        animation: spin 2s linear infinite;
-      }
-    }
   }
 
   [tiles] {
@@ -184,6 +159,7 @@ cit-ui {
   }
 
   [status] {
+    anchor-name: --status;
     display: flex;
     gap: var(--gap-max);
     padding: 0 var(--gap-min);
@@ -214,8 +190,12 @@ cit-ui {
       }
     }
 
-    [footer] {
+    cit-activity,
+    cit-activity[hidden] + [footer] {
       margin-left: auto;
+    }
+
+    [footer] {
       color: var(--color-quiet);
     }
   }

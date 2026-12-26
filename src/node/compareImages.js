@@ -6,6 +6,14 @@ import { isOldVersion } from './imageVersions.js';
 const DEFAULT_IMG_TYPES = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'];
 
 /**
+ * @param {CITConfig} cfg
+ * @returns {string[]} file extensions
+ */
+export function getImgTypes({ imgTypes }) {
+  return imgTypes?.length ? imgTypes : DEFAULT_IMG_TYPES;
+}
+
+/**
  * @param {string} imgPath
  * @param {CloudImageDescriptor} image
  * @returns {boolean}
@@ -27,11 +35,12 @@ function hasStoredSize(imgPath, image) {
  * @param {(imgPath: string, error: Error) => void} onError
  * @returns {Promise<Map<string, string>>} content hashes of the local images by path
  */
-export async function getLocalHashes({ imgSrcFolder, imgTypes }, onError) {
+export async function getLocalHashes(cfg, onError) {
+  let { imgSrcFolder } = cfg;
   /** @type {Map<string, string>} */
   let hashes = new Map();
   // The folder is not in git, so there can be none after cloning
-  let files = fs.existsSync(imgSrcFolder) ? findFiles(imgSrcFolder, imgTypes?.length ? imgTypes : DEFAULT_IMG_TYPES) : [];
+  let files = fs.existsSync(imgSrcFolder) ? findFiles(imgSrcFolder, getImgTypes(cfg)) : [];
   for (let imgPath of files) {
     try {
       hashes.set(imgPath, await getFileHash(imgPath));

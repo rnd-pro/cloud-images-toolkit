@@ -77,7 +77,8 @@ describe('command line', {
       let { code, output } = await project.runCit('sync');
       assert.equal(code, 0, output);
       assert.match(output, new RegExp(`dashboard is open at http://127.0.0.1:${port}`));
-      assert.match(output, /Updated images: 3, failed: 0/);
+      // Less than 3 if the dashboard has found the files before the command
+      assert.match(output, /Updated images: [0-3], failed: 0/);
       // The images are in the sync data when the command ends, so a git hook can commit them
       assert.equal(Object.keys(project.readSyncData()).length, 3);
       // Longer than the delay of the folder check in the dashboard
