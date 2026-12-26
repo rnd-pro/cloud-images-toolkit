@@ -201,4 +201,27 @@ test.describe('Second collection', () => {
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('cit-timeline')).toContainText('play_arrow');
   });
+
+  test('shows an opened image when its missing CDN copy is replaced', async ({ page }) => {
+    await page.route('https://filled.example.com/**', (route) => route.abort());
+    await page.route('https://filled.example.com/new-copy/**', (route) => route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"></svg>',
+    }));
+    await page.getByTitle('./store-filled/shoe/').dblclick();
+    await getImages(page).first().dblclick();
+    await expect(page.locator('cit-image-viewer [broken]')).toBeVisible();
+    await page.locator('cit-ui').evaluate((/** @type {any} */ ui) => {
+      let { images, openedId } = ui.$;
+      ui.$.images = {
+        ...images,
+        [openedId]: {
+          ...images[openedId],
+          cdnId: 'new-copy',
+        },
+      };
+    });
+    await expect(page.locator('cit-image-viewer [picture] img')).toBeVisible();
+    await expect(page.locator('cit-image-viewer [broken]')).toBeHidden();
+  });
 });

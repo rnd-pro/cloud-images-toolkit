@@ -51,8 +51,7 @@ export class FolderTree extends Symbiote {
 
   #updateVisibility() {
     let hasFolders = this.$['^folderTree']?.folders.length > 0;
-    let isBrowsing = this.$['APP/uiCtx'] === 'images' && !this.$['^openedId'];
-    this.toggleAttribute('hidden', !isBrowsing || this.$['^isTreeFolded'] || !hasFolders);
+    this.toggleAttribute('hidden', !this.$['^isBrowsing'] || this.$['^isTreeFolded'] || !hasFolders);
   }
 
   renderCallback() {
@@ -61,7 +60,7 @@ export class FolderTree extends Symbiote {
       this.#updateVisibility();
     });
 
-    ['APP/uiCtx', '^isTreeFolded', '^openedId'].forEach((name) => {
+    ['^isTreeFolded', '^isBrowsing'].forEach((name) => {
       this.sub(name, () => this.#updateVisibility());
     });
 

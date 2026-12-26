@@ -18,7 +18,7 @@ export function getImageState(ui) {
       if (isFolder) {
         ui.$.onFolderOpen(id);
       } else if (content.length) {
-        gridTop = ui.ref.viewport.scrollTop;
+        gridTop = ui.scroller.scrollTop;
         ui.$.openedId = id;
       }
     },
@@ -35,8 +35,8 @@ export function getImageState(ui) {
 
     onImageClose: () => {
       ui.$.openedId = '';
-      ui.ref.viewport.scrollTop = gridTop;
-      ui.ref.grid.showSelection();
+      ui.scroller.scrollTop = gridTop;
+      ui.grids.forEach((grid) => grid.showSelection());
     },
 
     onImageStep: (/** @type {number} */ step, isPlaying = false) => {

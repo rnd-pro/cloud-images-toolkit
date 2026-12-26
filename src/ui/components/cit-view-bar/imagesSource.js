@@ -7,18 +7,6 @@ const WITHOUT_DESCRIPTION = '';
 
 /** @type {import('./cit-view-bar.js').BarSource} */
 export const IMAGES_SOURCE = {
-  queryName: 'query',
-
-  sortNames: {
-    name: 'Name',
-    date: 'Upload date',
-    size: 'Size in pixels',
-  },
-  sortFields: [
-    'sortBy',
-    'isSortReversed',
-  ],
-
   pathFields: [
     'folderTree',
     'folder',
@@ -50,44 +38,56 @@ export const IMAGES_SOURCE = {
   onPathClick: ($, path) => $['^onFolderOpen'](path),
   onUp: ($) => $['^onFolderUp'](),
 
-  filterFields: [
-    'folder',
-    'images',
-    'filterTags',
-    'withoutDescription',
-  ],
-  getFilterItems: ($) => {
-    let images = $['^images'];
-    let selectedTags = $['^filterTags'];
-    let folderImages = findImages(images, {
-      folder: $['^folder'],
-    }).map((imgPath) => images[imgPath]);
-    /** @type {Map<string, number>} */
-    let tags = new Map([...selectedTags.map((tag) => /** @type {const} */ ([tag, 0])), ...countTags(folderImages)]);
-    return [
-      {
-        value: WITHOUT_DESCRIPTION,
-        name: 'Without description',
-        mark: $['^withoutDescription'] ? 'check' : '',
-        hint: folderImages.filter(({ alt }) => !alt).length,
-        hasLine: false,
-      },
-      ...[...tags].sort(([a], [b]) => compareBySubNumber(a, b)).map(([tag, count], index) => ({
-        value: tag,
-        name: tag,
-        mark: selectedTags.includes(tag) ? 'check' : '',
-        hint: count,
-        hasLine: !index,
-      })),
-    ];
-  },
-  onFilter: ($, value) => {
-    if (value === WITHOUT_DESCRIPTION) {
-      $['^withoutDescription'] = !$['^withoutDescription'];
-      return;
-    }
-    let tags = $['^filterTags'];
-    $['^filterTags'] = tags.includes(value) ? tags.filter((tag) => tag !== value) : [...tags, value];
+  listTools: {
+    queryName: 'query',
+    sortNames: {
+      name: 'Name',
+      date: 'Upload date',
+      size: 'Size in pixels',
+    },
+    sortFields: [
+      'sortBy',
+      'isSortReversed',
+    ],
+    filterFields: [
+      'folder',
+      'images',
+      'filterTags',
+      'withoutDescription',
+    ],
+    getFilterItems: ($) => {
+      let images = $['^images'];
+      let selectedTags = $['^filterTags'];
+      let folderImages = findImages(images, {
+        folder: $['^folder'],
+      }).map((imgPath) => images[imgPath]);
+      /** @type {Map<string, number>} */
+      let tags = new Map([...selectedTags.map((tag) => /** @type {const} */ ([tag, 0])), ...countTags(folderImages)]);
+      return [
+        {
+          value: WITHOUT_DESCRIPTION,
+          name: 'Without description',
+          mark: $['^withoutDescription'] ? 'check' : '',
+          hint: folderImages.filter(({ alt }) => !alt).length,
+          hasLine: false,
+        },
+        ...[...tags].sort(([a], [b]) => compareBySubNumber(a, b)).map(([tag, count], index) => ({
+          value: tag,
+          name: tag,
+          mark: selectedTags.includes(tag) ? 'check' : '',
+          hint: count,
+          hasLine: !index,
+        })),
+      ];
+    },
+    onFilter: ($, value) => {
+      if (value === WITHOUT_DESCRIPTION) {
+        $['^withoutDescription'] = !$['^withoutDescription'];
+        return;
+      }
+      let tags = $['^filterTags'];
+      $['^filterTags'] = tags.includes(value) ? tags.filter((tag) => tag !== value) : [...tags, value];
+    },
   },
 };
 

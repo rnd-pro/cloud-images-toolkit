@@ -1,0 +1,132 @@
+import Symbiote, { html, css } from '@symbiotejs/symbiote';
+import { icon } from '../../icon.js';
+import { getVersionList } from '../../getVersionList.js';
+import '../cit-preview/cit-preview.js';
+
+const PREVIEW_WIDTH = 64;
+
+/** CDN copies of the selected image, a click on an old one compares it with the current one */
+export class CitVersions extends Symbiote {
+
+  init$ = {
+    /** @type {{ id: string, date: string, note: string, isCurrent: boolean, isChosen: boolean, content: string[], size: number }[]} */
+    rows: [],
+    canUse: false,
+    deleteText: '',
+
+    onRowClick: (e) => {
+      let row = e.target.closest('cit-version');
+      if (row) {
+        this.$['^onVersionSelect'](row.$.id);
+      }
+    },
+  };
+
+  #update = () => {
+    let selection = this.$['^selection'];
+    let image = this.$['^images'][selection[0]];
+    if (selection.length !== 1 || !image?.oldVersions?.length) {
+      this.$.rows = [];
+      return;
+    }
+    let versionId = this.$['^versionId'];
+    this.$.canUse = Boolean(versionId);
+    this.$.deleteText = versionId ? 'Delete' : 'Delete old versions';
+    this.$.rows = getVersionList(image).map(({ cdnId, date, size, isCurrent }) => ({
+      id: cdnId,
+      date,
+      note: isCurrent ? 'Current' : size,
+      isCurrent,
+      isChosen: cdnId === versionId,
+      content: [
+        this.$['^getVersionPreview'](cdnId, PREVIEW_WIDTH),
+      ],
+      size: PREVIEW_WIDTH,
+    }));
+  };
+
+  renderCallback() {
+    ['^selection', '^images', '^versionId'].forEach((name) => {
+      this.sub(name, this.#update, false);
+    });
+    this.#update();
+  }
+}
+
+CitVersions.rootStyles = css`
+cit-versions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-mid);
+
+  [rows] {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 320px;
+    /* The frame of the chosen row is outside of it */
+    margin: -2px;
+    padding: 2px;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .25) transparent;
+  }
+
+  cit-version {
+    flex: none;
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    align-items: center;
+    gap: var(--gap-mid);
+    padding: 4px;
+    border-radius: var(--radius-min);
+    font-size: var(--text-min);
+    line-height: 16px;
+    cursor: pointer;
+
+    &:hover {
+      background-color: rgba(255, 255, 255, .05);
+    }
+
+    &:has([chosen]) {
+      box-shadow: var(--shadow-selected);
+    }
+
+    cit-preview {
+      height: 46px;
+      background: var(--ground);
+      border-radius: var(--radius-min);
+      overflow: hidden;
+
+      img {
+        background: none;
+      }
+    }
+
+    small {
+      display: block;
+      font-size: inherit;
+      color: var(--color-quiet);
+
+      &[current] {
+        color: var(--color-value);
+      }
+    }
+  }
+}
+`;
+
+CitVersions.template = html`
+<div rows itemize="rows" item-tag="cit-version" ${{onclick: 'onRowClick'}}>
+  <template>
+    <cit-preview ${{'$.size': 'size', '$.content': 'content'}}></cit-preview>
+    <div ${{'@chosen': 'isChosen'}}>{{date}}<small ${{'@current': 'isCurrent'}}>{{note}}</small></div>
+  </template>
+</div>
+<div controls grow>
+  <button ${{'@hidden': '!canUse', '@disabled': '^isVersionBusy', onclick: '^onVersionUse'}}>${icon('check')}Use this version</button>
+  <button ${{'@disabled': '^isVersionBusy', onclick: '^onVersionsDelete'}}>${icon('delete')}{{deleteText}}</button>
+</div>
+`;
+
+CitVersions.reg('cit-versions');

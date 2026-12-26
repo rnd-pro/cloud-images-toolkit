@@ -9,7 +9,13 @@ const GRID_KEYS = {
 
 /** @type {Shortcuts} */
 const VIEWER_KEYS = {
-  Escape: (state) => state.onImageClose(),
+  Escape: (state) => {
+    if (state.versionId) {
+      state.versionId = '';
+    } else {
+      state.onImageClose();
+    }
+  },
   Backspace: (state) => state.onImageClose(),
   ArrowLeft: (state) => state.onImageStep(-1),
   ArrowRight: (state) => state.onImageStep(1),

@@ -13,7 +13,11 @@ import {
   zoomView,
 } from '../../imageView.js';
 import { PREVIEW_SIZE } from '../cit-preview/cit-preview.js';
+import '../cit-version-compare/cit-version-compare.js';
 import { styles } from './css.js';
+
+/** Place of the image, also for an old version that is compared with it */
+const PLACE = ['--x', '--y', '--width', '--height'];
 
 /** Large files are loaded when the image and the zoom do not change any more */
 const DETAILS_DELAY = 150;
@@ -95,10 +99,8 @@ export class ImageViewer extends Symbiote {
   #setView(view) {
     this.#view = placeView(view, this.#size, this.#stage);
     let { scale, x, y } = this.#view;
-    Object.assign(this.ref.picture.style, {
-      width: `${this.#size.width * scale}px`,
-      height: `${this.#size.height * scale}px`,
-      transform: `translate(${x}px, ${y}px)`,
+    [x, y, this.#size.width * scale, this.#size.height * scale].forEach((value, index) => {
+      this.style.setProperty(PLACE[index], `${value}px`);
     });
     let visiblePart = getVisiblePart(this.#view, this.#size, this.#stage);
     this.toggleAttribute('movable', Boolean(visiblePart));
@@ -283,7 +285,7 @@ export class ImageViewer extends Symbiote {
     this.#size = null;
     this.#view = null;
     this.ref.picture.replaceChildren();
-    this.ref.picture.removeAttribute('style');
+    PLACE.forEach((name) => this.style.removeProperty(name));
     this.removeAttribute('movable');
     this.$['^zoom'] = '';
     this.$['^visiblePart'] = null;
@@ -374,7 +376,7 @@ export class ImageViewer extends Symbiote {
 
     this.sub('^images', () => {
       let imgPath = this.$['^openedId'];
-      if (imgPath && imgPath === this.#imgPath && this.$['^getPreview'](imgPath, PREVIEW_SIZE) !== this.#previewSrc) {
+      if (imgPath && this.$['^getPreview'](imgPath, PREVIEW_SIZE) !== this.#previewSrc) {
         this.#imgPath = '';
         this.#open(imgPath);
       }
@@ -400,6 +402,7 @@ ImageViewer.rootStyles = styles;
 ImageViewer.template = html`
 <div picture ref="picture"></div>
 <div broken ${{'@hidden': '!isBroken'}}>${icon('broken_image')}</div>
+<cit-version-compare></cit-version-compare>
 `;
 
 ImageViewer.reg('cit-image-viewer');

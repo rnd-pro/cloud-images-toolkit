@@ -6,7 +6,13 @@ export const template = html`
   <summary>{{caption}}<b ${{textContent: 'subject', '@title': 'subject'}}></b></summary>
   <cit-navigator ${{'@hidden': '!hasPreview', '@openable': 'canOpen', '$.content': 'previewContent', onclick: 'onPreviewClick'}}></cit-navigator>
   <div thumbs itemize="thumbs" item-tag="cit-preview" ${{'@hidden': '!hasThumbs'}}></div>
-  <cit-facts ${{'$.facts': 'facts'}}></cit-facts>
+  <cit-facts ${{'@hidden': '!hasFacts', '$.facts': 'facts'}}></cit-facts>
+  <button ${{'@hidden': '!canCheck', onclick: '^onCheck'}}>${icon('refresh')}Check again</button>
+</details>
+
+<details toolbar block="versions" ${{'@hidden': '!versionCount'}}>
+  <summary>Versions<b>{{versionCount}}</b></summary>
+  <cit-versions></cit-versions>
 </details>
 
 <details toolbar block="meta" ${{'@hidden': '!hasSelection'}}>

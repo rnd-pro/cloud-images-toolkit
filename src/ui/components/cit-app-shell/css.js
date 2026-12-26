@@ -157,6 +157,7 @@ cit-ui {
   [status] {
     anchor-name: --status;
     display: flex;
+    align-items: center;
     gap: var(--gap-max);
     padding: 0 var(--gap-min);
     font-size: var(--text-min);

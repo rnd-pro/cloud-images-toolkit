@@ -40,6 +40,8 @@ export function getUploadState(ui) {
     }
     let { newFiles, conflicts } = getUploadPlan(files, folder, getTakenPaths());
     ui.$.conflicts = conflicts;
+    // The files go to the opened folder
+    ui.$.onProblemsClose();
     upload(newFiles);
   };
 

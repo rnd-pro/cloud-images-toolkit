@@ -4,6 +4,7 @@ export const styles = css`
 cit-image-viewer {
   display: block;
   position: relative;
+  container-type: size;
   overflow: hidden;
   background-color: var(--bg-view);
   touch-action: none;
@@ -25,6 +26,9 @@ cit-image-viewer {
     position: absolute;
     top: 0;
     left: 0;
+    width: var(--width);
+    height: var(--height);
+    transform: translate(var(--x), var(--y));
     background: var(--ground);
 
     img {
@@ -42,6 +46,16 @@ cit-image-viewer {
 
     &[hidden] {
       display: none;
+    }
+  }
+
+  &:has(cit-version-compare:not([hidden])) {
+    [picture] {
+      clip-path: inset(0 0 0 calc(var(--divider) - var(--x)));
+    }
+
+    [broken] {
+      margin-left: var(--divider);
     }
   }
 }

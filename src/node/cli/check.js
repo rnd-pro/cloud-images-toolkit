@@ -31,7 +31,7 @@ function printReport(report) {
   if (report.imagesCount > 1 && report.missingOnCdn.length === report.imagesCount) {
     console.log('    No image is available, so check "imgUrlTemplate" and "variants" in the config first');
   } else if (report.missingOnCdn.length) {
-    console.log('    To upload the local files again, remove these entries from the sync data file and run "cit sync"');
+    console.log(`    With a local file: ${report.canUploadAgain.length}. To upload them again, press "Upload again" in the problem report of the dashboard`);
   }
   printList('🟡 The local file is an old version, update it with "Download remotes" in the dashboard', report.outdated);
   Object.entries(report.notChecked).forEach(([reason, count]) => {

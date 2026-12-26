@@ -27,6 +27,8 @@ declare type CdnUploadResult = {
 declare type CdnImageVersion = CdnUploadResult & {
   uploadDate: string,
   sha256?: string,
+  width?: string,
+  height?: string,
 };
 
 declare type SyncResult = {
@@ -91,6 +93,8 @@ declare type CollectionReport = {
   /** Local files that are older than the image on the CDN */
   outdated: string[],
   missingOnCdn: string[],
+  /** The missing images that have the same local file */
+  canUploadAgain: string[],
   /** Number of images by the reason */
   notChecked: Record<string, number>,
 };
@@ -184,10 +188,12 @@ declare type WidgetFile = {
   error?: string,
 };
 
-declare type WsCmdType = 'HELLO' | 'FETCH' | 'REMOVE' | 'UPDATE' | 'EDIT' | 'TEXT' | 'SAVE_IMS' | 'PUB_DATA_IMG' | 'DELETE_IMS' | 'UPDATE_IMS' | 'SAVE_CONFIG' | 'RELOAD' | 'SYNC' | 'RESULT' | 'ACTIVITY' | 'RETRY' | 'DISCARD' | 'CLEAR_ACTIVITY';
+declare type WsCmdType = 'HELLO' | 'FETCH' | 'REMOVE' | 'UPDATE' | 'EDIT' | 'TEXT' | 'SAVE_IMS' | 'PUB_DATA_IMG' | 'DELETE_IMS' | 'UPDATE_IMS' | 'SAVE_CONFIG' | 'RELOAD' | 'SYNC' | 'RESULT' | 'ACTIVITY' | 'RETRY' | 'DISCARD' | 'CLEAR_ACTIVITY' | 'CHECK' | 'UPLOAD_AGAIN' | 'RESTORE_VERSION' | 'DELETE_VERSIONS';
 
 declare type WsMsg = {
   cmd: WsCmdType,
+  /** The `RESULT` of a command has the same number */
+  id?: number,
   data: any,
 };
 

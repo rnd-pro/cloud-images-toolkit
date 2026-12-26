@@ -91,7 +91,7 @@ CitLeftPanel.template = html`
       ${{onclick: '^onTabOpen'}}
       title="Open in a New Tab">${icon('open_in_new')}</button>
   </div>
-  <div ui-ctx="images" ${{'@hidden': '!!^openedId'}}>
+  <div ui-ctx="images" ${{'@hidden': '!^isBrowsing'}}>
     <button round
       ${{'@disabled': '!hasFolders', onclick: '^onTreeToggle'}}
       title="Folders">

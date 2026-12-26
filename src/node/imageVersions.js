@@ -2,7 +2,7 @@
  * @param {CdnImageVersion} image
  * @returns {CdnImageVersion}
  */
-export function getCurrentVersion({ cdnId, remoteId, uploadDate, sha256 }) {
+export function getCurrentVersion({ cdnId, remoteId, uploadDate, sha256, width, height }) {
   return {
     cdnId,
     ...(remoteId && {
@@ -11,6 +11,10 @@ export function getCurrentVersion({ cdnId, remoteId, uploadDate, sha256 }) {
     uploadDate,
     ...(sha256 && {
       sha256,
+    }),
+    ...(width && height && {
+      width,
+      height,
     }),
   };
 }
@@ -46,10 +50,11 @@ export function isOldVersion(image, sha256) {
 /**
  * @param {CloudImageDescriptor[]} images
  * @param {string} sha256
+ * @param {string[]} [missingIds] - IDs of the copies that the CDN does not have any more
  * @returns {CdnImageVersion | undefined}
  */
-export function findVersion(images, sha256) {
-  return images.flatMap(getVersions).find((version) => version.sha256 === sha256);
+export function findVersion(images, sha256, missingIds = []) {
+  return images.flatMap(getVersions).find((version) => version.sha256 === sha256 && !missingIds.includes(version.cdnId));
 }
 
 /**
@@ -60,13 +65,29 @@ export function findVersion(images, sha256) {
  * @returns {CloudImageDescriptor}
  */
 export function setVersion(image, version) {
-  let { remoteId, oldVersions, ...rest } = image;
+  let { remoteId, sha256, oldVersions, ...rest } = image;
   let previousVersions = getVersions(image).filter(({ cdnId }) => cdnId && cdnId !== version.cdnId);
   return {
     ...rest,
     ...version,
     ...(previousVersions.length && {
       oldVersions: previousVersions,
+    }),
+  };
+}
+
+/**
+ * @param {CloudImageDescriptor} image
+ * @param {string[]} cdnIds - old versions that are not needed any more
+ * @returns {CloudImageDescriptor}
+ */
+export function withoutVersions(image, cdnIds) {
+  let { oldVersions = [], ...rest } = image;
+  let versions = oldVersions.filter(({ cdnId }) => !cdnIds.includes(cdnId));
+  return {
+    ...rest,
+    ...(versions.length && {
+      oldVersions: versions,
     }),
   };
 }

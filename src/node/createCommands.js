@@ -1,10 +1,12 @@
 import fs from 'fs';
 import { Activity } from './Activity.js';
+import { checkCollection } from './checkCollection.js';
 import { configs, getCollection, profiles } from './CFG.js';
 import { createCollection } from './createCollection.js';
 import { writeFileSafely } from './files.js';
 import FolderSync from './FolderSync.js';
 import ImsSync from './ImsSync.js';
+import { deleteVersions, restoreVersion } from './versionActions.js';
 
 /**
  * Commands of one connected dashboard
@@ -46,7 +48,32 @@ export function createCommands(send, sendToOthers) {
     RETRY: async (data) => FolderSync.retry(data.selection, data.collectionIndex),
     DISCARD: async (data) => FolderSync.discard(data.selection, data.collectionIndex),
     CLEAR_ACTIVITY: async (data) => Activity.get(getCollection(data.collectionIndex).cfg).clear(data.state),
-    SYNC: () => FolderSync.syncAll(),
+    SYNC: async (data) => data?.collectionIndex === undefined ? FolderSync.syncAll() : FolderSync.sync(data.collectionIndex),
+    UPLOAD_AGAIN: async (data) => FolderSync.uploadAgain(data.selection, data.collectionIndex),
+    CHECK: async ({ collectionIndex }) => checkCollection(getCollection(collectionIndex), {
+      onProgress: (done, total) => send('CHECK', {
+        collectionIndex,
+        done,
+        total,
+      }),
+    }),
+    RESTORE_VERSION: async (data) => {
+      let result = await restoreVersion(getCollection(data.collectionIndex), data);
+      if (!result.hasLocalChanges) {
+        send('UPDATE');
+        send('TEXT', 'The old version is used again.');
+        sendToOthers('UPDATE');
+      }
+      return result;
+    },
+    DELETE_VERSIONS: async (data) => {
+      let result = await deleteVersions(getCollection(data.collectionIndex), data);
+      let { done, failed, errors } = result;
+      send('UPDATE');
+      send('TEXT', failed ? `🔴 Versions that are not deleted: ${failed}. ${errors[0]}` : `Deleted versions: ${done}.`);
+      sendToOthers('UPDATE');
+      return result;
+    },
     EDIT: async (data) => {
       FolderSync.edit(data?.update || data, data?.collectionIndex);
       if (!data?.isSilent) {

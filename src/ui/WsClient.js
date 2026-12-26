@@ -1,4 +1,14 @@
+const NO_CONNECTION = 'No connection to the CIT server.';
+
 export class WsClient {
+
+  static #lastId = 0;
+
+  /**
+   * Commands that are not finished, by their numbers
+   * @type {Map<number, PromiseWithResolvers<any>>}
+   */
+  static #requests = new Map();
 
   /**
    * All callers share one connection, also while it is being opened
@@ -28,6 +38,10 @@ export class WsClient {
           this.textCallbacks?.forEach(cb => cb(wsm.data));
         } else if (wsm.cmd === 'ACTIVITY') {
           this.activityCallbacks?.forEach(cb => cb(wsm.data));
+        } else if (wsm.cmd === 'CHECK') {
+          this.checkCallbacks?.forEach(cb => cb(wsm.data));
+        } else if (wsm.cmd === 'RESULT') {
+          this.#finish(wsm.data);
         } else if (wsm.cmd === 'RELOAD') {
           setTimeout(() => {
             window.location.reload();
@@ -51,8 +65,10 @@ export class WsClient {
         this.statusCallbacks?.forEach(cb => cb('disconnected'));
         this.ws = null;
         this.connection = null;
-        reject(new Error('WS connection closed'));
-        
+        reject(new Error(NO_CONNECTION));
+        this.#requests.forEach((request) => request.reject(new Error(NO_CONNECTION)));
+        this.#requests.clear();
+
         // Auto-reconnect with 2s delay
         setTimeout(() => {
           if (!this.connection) {
@@ -84,6 +100,35 @@ export class WsClient {
     this.ws.send(JSON.stringify(msg));
   }
 
+  /**
+   * @param {WsCmdType} cmd
+   * @param {any} data
+   * @returns {Promise<any>} the result, when the command is finished
+   */
+  static async request(cmd, data) {
+    await this.connect();
+    let id = ++this.#lastId;
+    let request = Promise.withResolvers();
+    this.#requests.set(id, request);
+    this.ws.send(JSON.stringify({
+      cmd,
+      id,
+      data,
+    }));
+    return request.promise;
+  }
+
+  /** @param {{ id?: number, data?: any, error?: string }} result */
+  static #finish({ id, data, error }) {
+    let request = this.#requests.get(id);
+    this.#requests.delete(id);
+    if (error) {
+      request?.reject(new Error(error));
+    } else {
+      request?.resolve(data);
+    }
+  }
+
   static onUpdate(cb) {
     if (!this.updateCallbacks) {
       this.updateCallbacks = [];
@@ -111,6 +156,14 @@ export class WsClient {
       this.activityCallbacks = [];
     }
     this.activityCallbacks.push(cb);
+  }
+
+  /** @param {(progress: { collectionIndex: number, done: number, total: number }) => void} cb */
+  static onCheck(cb) {
+    if (!this.checkCallbacks) {
+      this.checkCallbacks = [];
+    }
+    this.checkCallbacks.push(cb);
   }
 
   static close() {

@@ -6,7 +6,7 @@ import { CDN_REQUESTS_LIMIT, uploadToCdn } from './cdn.js';
 import { compareImages, getLocalHashes } from './compareImages.js';
 import { getContentHash } from './files.js';
 import { getFileInfo } from './getFileInfo.js';
-import { findVersion, getCurrentVersion, getUsedIds, setVersion } from './imageVersions.js';
+import { findVersion, getCurrentVersion, getUsedIds, setVersion, withoutVersions } from './imageVersions.js';
 import { getErrorMessage, waitFor } from './request.js';
 import { SyncData } from './SyncData.js';
 
@@ -42,6 +42,11 @@ export class CollectionSync {
    * @type {Map<string, string>}
    */
   #previousHashes = new Map();
+  /**
+   * Images that are missing on the CDN and have to be uploaded again: IDs of the missing copies by path
+   * @type {Map<string, string>}
+   */
+  #missingIds = new Map();
   #isQueued = false;
   /** @type {Promise<CollectionSyncResult> | null} */
   #running = null;
@@ -66,6 +71,19 @@ export class CollectionSync {
     this.#isQueued = true;
     this.#running ??= this.#runQueue();
     return this.#running;
+  }
+
+  /**
+   * Uploads the local files of images that are missing on the CDN
+   * @param {string[]} imgPaths
+   * @returns {Promise<CollectionSyncResult>}
+   */
+  uploadAgain(imgPaths) {
+    let images = this.#syncData.read();
+    imgPaths.filter((imgPath) => Object.hasOwn(images, imgPath)).forEach((imgPath) => {
+      this.#missingIds.set(imgPath, images[imgPath].cdnId);
+    });
+    return this.start();
   }
 
   /** @returns {Promise<CollectionSyncResult>} */
@@ -174,7 +192,7 @@ export class CollectionSync {
       this.#log(`🟡 Local files with an old version of the image: ${outdated.length}. Select them in the dashboard and press "Download remotes" to update them: ${outdated.join(', ')}`);
     }
 
-    let imgPaths = [...added, ...changed];
+    let imgPaths = [...added, ...changed, ...this.#findMissing()];
     this.#planUploads(imgPaths, pendingPaths);
 
     // Files with the same content go one after another, so the content is uploaded once
@@ -199,6 +217,18 @@ export class CollectionSync {
       failed: errors.length,
       errors,
     };
+  }
+
+  /** @returns {string[]} images to upload again, the others have no local file with the same content any more */
+  #findMissing() {
+    let images = this.#syncData.read();
+    this.#missingIds.forEach((cdnId, imgPath) => {
+      let sha256 = this.#hashes.get(imgPath);
+      if (!sha256 || images[imgPath]?.cdnId !== cdnId || images[imgPath].sha256 !== sha256) {
+        this.#missingIds.delete(imgPath);
+      }
+    });
+    return [...this.#missingIds.keys()];
   }
 
   /**
@@ -241,13 +271,14 @@ export class CollectionSync {
     let fileInfo = getFileInfo(imgPath, imgBytes);
     let images = this.#syncData.read();
     let isNew = !Object.hasOwn(images, imgPath);
-    if (!isNew && images[imgPath].sha256 === sha256) {
+    let missingId = this.#missingIds.get(imgPath);
+    if (!isNew && !missingId && images[imgPath].sha256 === sha256) {
       return false;
     }
 
     let copies = Object.keys(images).filter((key) => key !== imgPath && images[key].sha256 === sha256);
     let movedFrom = isNew ? this.#findMoved(imgPath, copies) : undefined;
-    let version = movedFrom ? getCurrentVersion(images[movedFrom]) : findVersion(Object.values(images), sha256);
+    let version = movedFrom ? getCurrentVersion(images[movedFrom]) : findVersion(Object.values(images), sha256, [...this.#missingIds.values()]);
     if (movedFrom) {
       this.#log(`Image moved: ${movedFrom} to ${imgPath}`);
     } else if (version) {
@@ -260,7 +291,8 @@ export class CollectionSync {
           fileName: fileInfo.imageName,
           imgPath,
           sha256,
-          isIdUsed: (cdnId) => getUsedIds(Object.values(this.#syncData.read())).has(cdnId),
+          // With the same ID the published pages work again
+          isIdUsed: (cdnId) => cdnId !== missingId && getUsedIds(Object.values(this.#syncData.read())).has(cdnId),
         }),
         sha256,
       };
@@ -275,13 +307,16 @@ export class CollectionSync {
         tags,
       };
       data[imgPath] = {
-        ...setVersion(image, version),
+        ...withoutVersions(setVersion(image, version), [
+          missingId,
+        ]),
         ...fileInfo,
       };
       if (movedFrom) {
         delete data[movedFrom];
       }
     });
+    this.#missingIds.delete(imgPath);
     return true;
   }
 

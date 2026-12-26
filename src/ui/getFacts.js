@@ -126,3 +126,21 @@ export function getCommonFacts(images) {
     },
   ];
 }
+
+/**
+ * @param {CollectionReport} report
+ * @returns {Fact[]}
+ */
+export function getReportFacts({ imagesCount, withoutLocalFile, notUploaded, missingOnCdn, outdated }) {
+  return Object.entries({
+    'Images': imagesCount,
+    'Without a local file': withoutLocalFile,
+    'Not uploaded': notUploaded.length,
+    'Missing on the CDN': missingOnCdn.length,
+    'Old local file': outdated.length,
+  }).map(([name, count]) => ({
+    name,
+    text: String(count),
+    value: '',
+  }));
+}

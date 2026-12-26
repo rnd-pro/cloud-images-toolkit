@@ -1,8 +1,10 @@
 import Symbiote, { html } from '@symbiotejs/symbiote';
 import { configs } from '../../../node/CFG.js';
+import { getProblemsCount } from '../../problemGroups.js';
 import '../cit-menu/cit-menu.js';
 
 const SETTINGS = 'settings';
+const PROBLEMS = 'problems';
 
 export class CollectionMenu extends Symbiote {
 
@@ -12,7 +14,9 @@ export class CollectionMenu extends Symbiote {
     items: [],
 
     onSelect: (/** @type {string} */ value) => {
-      if (value === SETTINGS) {
+      if (value === PROBLEMS) {
+        this.$['^onProblemsOpen']();
+      } else if (value === SETTINGS) {
         this.$['APP/collectionProfilesActive'] = true;
       } else if (this.$['^canLeaveWidget']()) {
         this.$['APP/collectionIndex'] = Number(value);
@@ -20,24 +24,39 @@ export class CollectionMenu extends Symbiote {
     },
   };
 
+  #update = () => {
+    let current = this.$['APP/collectionIndex'];
+    /** @type {CollectionReport} */
+    let report = this.$['^report'];
+    this.$.name = configs[current].name;
+    this.$.items = [
+      ...configs.map(({ name }, index) => ({
+        value: String(index),
+        name,
+        mark: index === current ? 'check' : '',
+        hint: '',
+        hasLine: false,
+      })),
+      {
+        value: PROBLEMS,
+        name: report ? 'Problems' : 'Check for problems',
+        mark: 'fact_check',
+        hint: report ? getProblemsCount(report) : '',
+        hasLine: true,
+      },
+      {
+        value: SETTINGS,
+        name: 'Settings',
+        mark: 'settings',
+        hint: '',
+        hasLine: false,
+      },
+    ];
+  };
+
   renderCallback() {
-    this.sub('APP/collectionIndex', (current) => {
-      this.$.name = configs[current].name;
-      this.$.items = [
-        ...configs.map(({ name }, index) => ({
-          value: String(index),
-          name,
-          mark: index === current ? 'check' : '',
-          hasLine: false,
-        })),
-        {
-          value: SETTINGS,
-          name: 'Settings',
-          mark: 'settings',
-          hasLine: true,
-        },
-      ];
-    });
+    this.sub('APP/collectionIndex', this.#update);
+    this.sub('^report', this.#update, false);
   }
 }
 

@@ -2,6 +2,7 @@ import Symbiote from '@symbiotejs/symbiote';
 import '../cit-menu/cit-menu.js';
 import { styles } from './css.js';
 import { IMAGES_SOURCE } from './imagesSource.js';
+import { PROBLEMS_SOURCE } from './problemsSource.js';
 import { template } from './tpl.js';
 import { WIDGETS_SOURCE } from './widgetsSource.js';
 
@@ -10,15 +11,20 @@ import { WIDGETS_SOURCE } from './widgetsSource.js';
 /**
  * What the bar works with. The fields are in the state of the view that has the bar
  * @typedef {Object} BarSource
- * @property {string} queryName
- * @property {Record<string, string>} sortNames
- * @property {[string, string]} sortFields - the type and the direction
  * @property {string[]} pathFields
  * @property {($: any) => { name: string, path: string }[]} getPath - `path` is empty for an opened item
  * @property {($: any) => string} [getStatus] - text after the path
  * @property {($: any) => string} getUpTitle
  * @property {($: any, path: string) => void} onPathClick
  * @property {($: any) => void} onUp
+ * @property {ListTools} [listTools] - without them the bar has only the path and the background
+ */
+
+/**
+ * @typedef {Object} ListTools
+ * @property {string} queryName
+ * @property {Record<string, string>} sortNames
+ * @property {[string, string]} sortFields - the type and the direction
  * @property {string[]} filterFields
  * @property {($: any) => MenuItem[]} getFilterItems
  * @property {($: any, value: string) => void} onFilter
@@ -27,6 +33,7 @@ import { WIDGETS_SOURCE } from './widgetsSource.js';
 /** @type {Record<string, BarSource>} */
 const SOURCES = {
   images: IMAGES_SOURCE,
+  problems: PROBLEMS_SOURCE,
   widgets: WIDGETS_SOURCE,
 };
 
@@ -74,16 +81,16 @@ export class ViewBar extends Symbiote {
     onSearch: (e) => {
       window.clearTimeout(this.#searchTimeout);
       this.#searchTimeout = window.setTimeout(() => {
-        this.$[`^${this.#source.queryName}`] = e.target.value.trim();
+        this.$[`^${this.#source.listTools.queryName}`] = e.target.value.trim();
       }, 200);
     },
 
     onFilterSelect: (/** @type {string} */ value) => {
-      this.#source.onFilter(this.$, value);
+      this.#source.listTools.onFilter(this.$, value);
     },
 
     onSortSelect: (/** @type {string} */ value) => {
-      let [typeName, directionName] = this.#source.sortFields;
+      let [typeName, directionName] = this.#source.listTools.sortFields;
       this.$[`^${directionName}`] = this.$[`^${typeName}`] === value && !this.$[`^${directionName}`];
       this.$[`^${typeName}`] = value;
     },
@@ -115,13 +122,14 @@ export class ViewBar extends Symbiote {
   };
 
   #updateFilter = () => {
-    this.$.filterItems = this.#source.getFilterItems(this.$);
+    this.$.filterItems = this.#source.listTools.getFilterItems(this.$);
     this.$.isFilterActive = this.$.filterItems.some(({ mark }) => mark === 'check');
   };
 
   #updateSorting = () => {
-    let [type, isReversed] = this.#source.sortFields.map((name) => this.$[`^${name}`]);
-    this.$.sortItems = Object.entries(this.#source.sortNames).map(([value, name]) => ({
+    let { sortFields, sortNames } = this.#source.listTools;
+    let [type, isReversed] = sortFields.map((name) => this.$[`^${name}`]);
+    this.$.sortItems = Object.entries(sortNames).map(([value, name]) => ({
       value,
       name,
       mark: value !== type ? '' : isReversed ? 'arrow_upward' : 'arrow_downward',
@@ -139,11 +147,8 @@ export class ViewBar extends Symbiote {
     update();
   }
 
-  renderCallback() {
-    this.ref.newFolderButton.commandForElement = this.ref.newFolder;
-
-    let { pathFields, filterFields, sortFields, queryName } = this.#source;
-    this.#subscribe(pathFields, this.#updatePath);
+  #initListTools() {
+    let { filterFields, sortFields, queryName } = this.#source.listTools;
     this.#subscribe(filterFields, this.#updateFilter);
     this.#subscribe(sortFields, this.#updateSorting);
     this.sub(`^${queryName}`, (query) => {
@@ -152,6 +157,15 @@ export class ViewBar extends Symbiote {
         this.ref.search.value = query;
       }
     });
+  }
+
+  renderCallback() {
+    this.ref.newFolderButton.commandForElement = this.ref.newFolder;
+
+    this.#subscribe(this.#source.pathFields, this.#updatePath);
+    if (this.#source.listTools) {
+      this.#initListTools();
+    }
     this.sub('^ground', (ground) => {
       this.querySelectorAll('[ground]').forEach((el) => {
         el.toggleAttribute('current', el.getAttribute('ground') === ground);

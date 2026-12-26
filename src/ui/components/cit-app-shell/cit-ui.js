@@ -9,32 +9,25 @@ import { CIT_UI_CSS } from './css.js';
 import { CIT_UI_TPL } from './tpl.js';
 import { getActivityState } from './activityState.js';
 import { getImageState } from './imageState.js';
+import { getProblemsState } from './problemsState.js';
+import { getSelectionState } from './selectionState.js';
 import { getUploadState } from './uploadState.js';
+import { getVersionState } from './versionState.js';
 import { getWidgetState } from './widgetState.js';
 
 import { CFG, configs } from '../../../node/CFG.js';
-import { getPreviewUrl } from '../../../iso/getImgUrl.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { WsClient } from '../../WsClient.js';
-import { sortBySubNumber } from '../../../iso/sortBySubNumber.js';
 import { getGridItems } from '../../getGridItems.js';
 import { getFolderTree } from '../../getFolderTree.js';
 import { getCloudImagesData } from '../../getCloudImagesData.js';
 import { getLocalUrl } from '../../getLocalUrl.js';
 import { getWidgetItems } from '../../widgetItems.js';
 import { getWidgets } from '../../getWidgets.js';
+import { getProblemGroups, getProblemsText } from '../../problemGroups.js';
 import { getNewPaths, withNewImages } from '../../newImages.js';
 import { initShortcuts } from '../../shortcuts.js';
 import { VIEW_SETTINGS, readViewSettings, saveViewSettings } from '../../viewSettings.js';
-
-/**
- * 
- * @param {Array} arr 
- * @returns 
- */
-function s(arr) {
-  return arr.length > 1 ? 's' : '';
-}
 
 class CitUi extends Symbiote {
 
@@ -55,6 +48,9 @@ class CitUi extends Symbiote {
     ...getImageState(this),
     ...getActivityState(this),
     ...getUploadState(this),
+    ...getSelectionState(this),
+    ...getVersionState(this),
+    ...getProblemsState(this),
     ...getWidgetState(this),
     /** @type {Object<string, CloudImageDescriptor>} */
     images: {},
@@ -78,31 +74,16 @@ class CitUi extends Symbiote {
     /** An image or a widget is shown instead of the grid */
     isItemOpen: false,
     isWidgetShown: false,
-    selection: [],
-    selectionSize: 0,
-    hasSelection: false,
+    isGridShown: true,
+    areProblemsShown: false,
+    /** The grid shows folders of images */
+    isBrowsing: false,
     itemsInfo: '',
     message: '',
     folderTree: null,
 
     onFilterReset: () => {
       this.#resetFilter();
-    },
-
-    selectAll: () => {
-      this.$.selection = this.$.gridItems.flatMap(({ content }) => content);
-    },
-
-    deselectAll: () => {
-      this.$.selection = [];
-    },
-
-    copySelectionJson: async () => {
-      let selection = sortBySubNumber(this.$.selection).map((path) => {
-        return this.$.images[path].cdnId;
-      });
-      await navigator.clipboard.writeText(JSON.stringify(selection, undefined, 2));
-      this.$.message = `Selection of ${this.$.selection.length} image${s(this.$.selection)} is copied to clipboard in JSON format`;
     },
 
     onItemOpen: (/** @type {import('../../getGridItems.js').GridItem} */ item) => {
@@ -120,46 +101,35 @@ class CitUi extends Symbiote {
           time: task.time,
         });
       }
+      if (this.$.localPaths.has(imgPath)) {
+        return getLocalUrl(this.$['APP/collectionIndex'], imgPath);
+      }
       let image = this.$.images[imgPath];
       if (image) {
-        return getPreviewUrl(this.#cfg, image.cdnId, size * window.devicePixelRatio);
+        return this.$.getVersionPreview(image.cdnId, size);
       }
       // Widgets can have pictures that are not in the collection
       return URL.canParse(imgPath) ? imgPath : '';
     },
 
     scrollToSelection: () => {
-      this.ref.grid.scrollToSelection();
+      this.grids.forEach((grid) => grid.scrollToSelection());
     },
 
     scrollTop: () => {
-      this.ref.viewport.scrollTop = 0;
+      this.scroller.scrollTop = 0;
     },
 
     scrollBottom: () => {
-      this.ref.viewport.scrollTop = this.ref.viewport.scrollHeight;
-    },
-
-    onRemove: async () => {
-      if (window.confirm(`🟡 This will remove selected images from:\n\n- CDN\n- Local disk\n- Data file entries\n\n Are you sure?`)) {
-        this.$.message = `Removing ${this.$.selection.length} image${this.$.selection.length > 1 ? 's' : ''}...`;
-        await WsClient.send({
-          cmd: 'REMOVE',
-          data: { selection: this.$.selection, collectionIndex: this.$['APP/collectionIndex'] },
-        });
-      }
-    },
-
-    onFetch: async () => {
-      this.$.message = `Fetching remote images...`;
-      await WsClient.send({
-        cmd: 'FETCH',
-        data: { selection: this.$.selection, collectionIndex: this.$['APP/collectionIndex'] },
-      });
+      this.scroller.scrollTop = this.scroller.scrollHeight;
     },
 
     reloadData: () => {
-      this.#loadData();
+      if (this.$.isProblemsOpen) {
+        this.$.onCheck();
+      } else {
+        this.#loadData();
+      }
     },
 
     onFolderOpen: (/** @type {string} */ path) => {
@@ -173,9 +143,11 @@ class CitUi extends Symbiote {
     },
 
     onFolderUp: () => {
-      let { folder, openedId } = this.$;
+      let { folder, openedId, isProblemsOpen } = this.$;
       if (openedId) {
         this.$.onImageClose();
+      } else if (isProblemsOpen) {
+        this.$.onProblemsClose();
       } else if (folder !== getSrcFolder(this.#cfg)) {
         this.$.onFolderOpen(folder.slice(0, folder.lastIndexOf('/', folder.length - 2) + 1));
       }
@@ -184,6 +156,16 @@ class CitUi extends Symbiote {
     onTreeToggle: () => {
       this.$.isTreeFolded = !this.$.isTreeFolded;
     },
+  }
+
+  /** The visible list */
+  get scroller() {
+    return this.$.isProblemsOpen ? this.ref.problems : this.ref.viewport;
+  }
+
+  /** @returns {import('../cit-image-grid/cit-image-grid.js').ImageGrid[]} */
+  get grids() {
+    return [...this.scroller.querySelectorAll('cit-image-grid')];
   }
 
   get #isWidgetList() {
@@ -258,6 +240,9 @@ class CitUi extends Symbiote {
       }).filter(([, image]) => image)));
     }
     this.$.tasks = tasks;
+    if (this.$.isProblemsOpen) {
+      this.#updateGrid();
+    }
   }
 
   #getImageItems() {
@@ -300,8 +285,23 @@ class CitUi extends Symbiote {
     this.$.gridItems = gridItems;
   }
 
+  #showProblems() {
+    let { report, images, tasks } = this.$;
+    let groups = report ? getProblemGroups(report, images, tasks) : [];
+    let count = groups.reduce((sum, group) => sum + group.count, 0);
+    this.$.problemGroups = groups;
+    // An image can have several problems
+    this.$.gridItems = [...new Map(groups.flatMap(({ gridItems }) => gridItems.map((item) => [item.id, item]))).values()];
+    this.$.imgPaths = this.$.gridItems.flatMap(({ content }) => content);
+    this.$.itemsInfo = report ? getProblemsText(report, count) : '';
+  }
+
   #updateGrid() {
     if (!this.#isLoaded) {
+      return;
+    }
+    if (this.$.isProblemsOpen) {
+      this.#showProblems();
       return;
     }
     let { folder, query, filterTags, withoutDescription, widgetQuery, widgetTypes } = this.$;
@@ -337,6 +337,7 @@ class CitUi extends Symbiote {
   renderCallback() {
     this.sub('APP/uiCtx', () => {
       this.#clearGrid();
+      this.$.isProblemsOpen = false;
       this.#resetSelection();
       this.$.scrollTop();
       this.#loadData();
@@ -345,8 +346,10 @@ class CitUi extends Symbiote {
     this.sub('APP/collectionIndex', () => {
       this.#clearGrid();
       this.$.isWidgetOpen = false;
+      this.$.isProblemsOpen = false;
       this.$.images = {};
       this.$.widgets = {};
+      this.$.showCheck();
       this.#showActivity();
       this.#resetSelection();
       this.#resetFilter();
@@ -354,11 +357,26 @@ class CitUi extends Symbiote {
       this.#loadData();
     }, false);
 
-    ['openedId', 'isWidgetOpen', 'APP/uiCtx'].forEach((name) => {
+    ['openedId', 'isWidgetOpen', 'isProblemsOpen', 'APP/uiCtx'].forEach((name) => {
       this.sub(name, () => {
+        let { openedId, isProblemsOpen } = this.$;
         this.$.isWidgetShown = this.#isWidgetList && this.$.isWidgetOpen;
-        this.$.isItemOpen = this.$.isWidgetShown || Boolean(this.$.openedId);
+        this.$.isItemOpen = this.$.isWidgetShown || Boolean(openedId);
+        this.$.isGridShown = !this.$.isItemOpen && !isProblemsOpen;
+        this.$.areProblemsShown = isProblemsOpen && !openedId;
+        this.$.isBrowsing = this.$['APP/uiCtx'] === 'images' && this.$.isGridShown;
       });
+    });
+
+    this.sub('isProblemsOpen', () => {
+      this.#resetSelection();
+      this.#updateGrid();
+    }, false);
+
+    this.sub('report', () => this.#updateGrid(), false);
+
+    ['selection', 'images'].forEach((name) => {
+      this.sub(name, () => this.$.updateVersion(), false);
     });
 
     ['folder', 'query', 'filterTags', 'withoutDescription'].forEach((name) => {
@@ -423,6 +441,7 @@ class CitUi extends Symbiote {
 
     WsClient.onActivity((update) => {
       this.$.updateActivity(update);
+      this.$.updateReport(update);
       if (update.collectionIndex === this.$['APP/collectionIndex']) {
         this.#showActivity(update.images);
       }

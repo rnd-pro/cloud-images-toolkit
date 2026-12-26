@@ -95,7 +95,7 @@ npm run cit
 - `cit init` creates the config, the image folder and the `.gitignore` entries. Existing files keep their content. You can name the CDN, for example `cit init cloudinary`.
 - `cit sync` uploads new and changed images and exits.
 - `cit mcp` gives an AI agent access to the collections, see [AI agents](#ai-agents).
-- `cit check` finds problems without changing anything: images that are not uploaded, images that are missing on the CDN, old local files and a damaged sync data file. It requests every image from the CDN, use `cit check --offline` to skip this.
+- `cit check` finds problems without changing anything: images that are not uploaded, images that are missing on the CDN, old local files and a damaged sync data file. It requests every image from the CDN, use `cit check --offline` to skip this. "Check for problems" in the collection menu of the dashboard does the same check, shows the images and can repair most of the problems.
 
 `cit sync` and `cit check` exit with code 1 if something is wrong, so they can stop a commit or a CI job. Without installation, use `npx cloud-images-toolkit` instead of `cit`, for example `npx cloud-images-toolkit init`.
 
@@ -303,9 +303,11 @@ CIT watches the image folder while it is running and checks it at each start. Fi
 
 - A new image is uploaded. If the CDN already has the same content, this copy is used and nothing is uploaded.
 - A changed image is uploaded as a new version, and its entry switches to the new CDN ID. The old copy stays on the CDN, because published pages can still use its URL. Rebuild the pages to show the new version.
+- Select a changed image in the dashboard to see its old versions. An opened image can be compared with any of them. You can go back to an old version, this also replaces the local file, or delete the versions that no page uses.
 - A file with the name of an existing image can be added in the dashboard too. CIT shows both pictures and asks whether to replace the image or to keep both. Description and tags of a replaced image stay.
 - A file that was moved or renamed while CIT is running keeps its CDN image, description and tags. If it was moved while CIT was not running, the new path uses the same CDN image, and the old path stays in the collection until you delete it.
 - An image without a local file stays in the collection. Use "Download" in the dashboard to get the file.
+- An image that is missing on the CDN can be uploaded again from its local file, see "Check for problems" in the collection menu. Bunny.net gives it the same URL. Other CDNs give a new ID, so rebuild the pages.
 - Deleting an image in the dashboard deletes all its versions. A CDN copy that another image uses stays.
 
 ### Sync data file
@@ -315,7 +317,7 @@ The file from `syncDataPath` belongs to git: it lets the whole team use the same
 - `sha256` - hash of the uploaded file.
 - `oldVersions` - previous CDN copies of a changed image.
 
-If somebody else uploaded a new version of an image and you still have the old file, CIT does not replace the new version. It names such images in the server log. Select them in the dashboard and press "Download" to update the files.
+If somebody else uploaded a new version of an image and you still have the old file, CIT does not replace the new version. It names such images in the server log. "Check for problems" in the collection menu shows all of them and updates the files.
 
 ### Update from CIT 1.x
 
@@ -423,7 +425,7 @@ CIT automatically retries failed uploads up to 3 times. When the CDN limits the 
 CIT shows the reason, and does not upload images or change the file until it is fixed. Resolve the conflicts or restore the file from git, then restart CIT.
 
 ### ImageKit images are not displayed
-Images uploaded to ImageKit before version 1.4.0 were saved with an ID that does not work in image URLs. If you still have the local files, remove these entries from the sync data file, and CIT uploads the images again. Delete the old copies in the ImageKit dashboard.
+Images uploaded to ImageKit before version 1.4.0 were saved with an ID that does not work in image URLs. If you still have the local files, choose "Check for problems" in the collection menu, then "Upload again" for the images that are missing on the CDN. Delete the old copies in the ImageKit dashboard.
 
 ## License
 

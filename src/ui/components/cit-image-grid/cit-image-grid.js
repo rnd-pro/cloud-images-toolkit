@@ -26,6 +26,9 @@ export class ImageGrid extends Symbiote {
   #firstRow = 0;
   #anchorId = '';
 
+  /** @type {HTMLElement} */
+  #scroller;
+
   /** @type {ResizeObserver} */
   #resizeObserver;
 
@@ -44,17 +47,18 @@ export class ImageGrid extends Symbiote {
     return this.$['^gridItems'];
   }
 
-  get #scroller() {
-    return this.closest('[scroller]');
+  /** Hidden part of the grid above the visible area. There can be other content before the grid */
+  get #scrollTop() {
+    return this.#scroller.getBoundingClientRect().top - this.getBoundingClientRect().top;
   }
 
   #getFirstRow() {
-    return Math.max(0, Math.floor(this.#scroller.scrollTop / this.#rowSize) - EXTRA_ROWS);
+    return Math.max(0, Math.floor(this.#scrollTop / this.#rowSize) - EXTRA_ROWS);
   }
 
   #updateTiles = () => {
-    // The grid is under an opened image
-    if (!this.#scroller.clientWidth) {
+    // The grid is under an opened image, or it is not needed any more
+    if (!this.#scroller.clientWidth || !this.isConnected) {
       return;
     }
     let tileSize = this.$['^tileSize'];
@@ -106,8 +110,8 @@ export class ImageGrid extends Symbiote {
    * @param {ScrollBehavior} behavior
    */
   #scrollToItem(index, behavior) {
-    this.#scroller.scrollTo({
-      top: Math.floor(index / this.#columns) * this.#rowSize - (this.#scroller.clientHeight - this.#rowSize) / 2,
+    this.#scroller.scrollBy({
+      top: Math.floor(index / this.#columns) * this.#rowSize - this.#scrollTop - (this.#scroller.clientHeight - this.#rowSize) / 2,
       behavior,
     });
   }
@@ -127,13 +131,21 @@ export class ImageGrid extends Symbiote {
       return;
     }
     this.#anchorId = this.#items[index].id;
-    let top = Math.floor(index / this.#columns) * this.#rowSize - this.#scroller.scrollTop;
+    let top = Math.floor(index / this.#columns) * this.#rowSize - this.#scrollTop;
     if (top < 0 || top + this.#rowSize > this.#scroller.clientHeight) {
       this.#scrollToItem(index, 'instant');
     }
   }
 
+  #onScroll = () => {
+    if (this.#getFirstRow() !== this.#firstRow) {
+      this.#updateTiles();
+    }
+  };
+
   renderCallback() {
+    this.#scroller = this.closest('[scroller]');
+
     this.onclick = (e) => {
       let index = this.#getItemIndex(e);
       if (index === -1) {
@@ -168,11 +180,7 @@ export class ImageGrid extends Symbiote {
       this.sub(name, this.#updateTiles, false);
     });
 
-    this.#scroller.addEventListener('scroll', () => {
-      if (this.#getFirstRow() !== this.#firstRow) {
-        this.#updateTiles();
-      }
-    }, {
+    this.#scroller.addEventListener('scroll', this.#onScroll, {
       passive: true,
     });
     this.#resizeObserver = new ResizeObserver(this.#updateTiles);
@@ -180,6 +188,7 @@ export class ImageGrid extends Symbiote {
   }
 
   destroyCallback() {
+    this.#scroller.removeEventListener('scroll', this.#onScroll);
     this.#resizeObserver.disconnect();
   }
 }

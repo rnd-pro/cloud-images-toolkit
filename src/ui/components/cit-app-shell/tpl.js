@@ -36,15 +36,18 @@ export const CIT_UI_TPL = html`
       <cit-folder-tree></cit-folder-tree>
       <div content>
         <cit-ui-ctx read-from="APP/uiCtx" process-inner-html="false">
-          <div ui-ctx="images">
+          <div ui-ctx="images" ${{'@hidden': 'isProblemsOpen'}}>
             <cit-view-bar source="images" can-add-folder></cit-view-bar>
+          </div>
+          <div ui-ctx="images" ${{'@hidden': '!isProblemsOpen'}}>
+            <cit-view-bar source="problems"></cit-view-bar>
           </div>
           <div ui-ctx="ims">
             <cit-view-bar source="widgets"></cit-view-bar>
           </div>
         </cit-ui-ctx>
         <cit-dropzone process-inner-html="false">
-          <div scroller ref="viewport" ${{'@hidden': 'isItemOpen'}}>
+          <div scroller ref="viewport" ${{'@hidden': '!isGridShown'}}>
             <cit-ui-ctx read-from="APP/uiCtx" process-inner-html="false">
 
               <div ui-ctx="images ims">
@@ -83,6 +86,9 @@ export const CIT_UI_TPL = html`
               </div>
 
             </cit-ui-ctx>
+          </div>
+          <div scroller ref="problems" ${{'@hidden': '!areProblemsShown'}}>
+            <cit-problems></cit-problems>
           </div>
           <cit-image-viewer ref="viewer" ${{'@hidden': '!openedId'}}></cit-image-viewer>
           <cit-widget-editor ref="widgetEditor" ${{'@hidden': '!isWidgetShown'}}></cit-widget-editor>

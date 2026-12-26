@@ -26,6 +26,10 @@ cit-facts {
   font-size: var(--text-min);
   line-height: 22px;
 
+  &[hidden] {
+    display: none;
+  }
+
   cit-fact {
     display: flex;
     justify-content: space-between;

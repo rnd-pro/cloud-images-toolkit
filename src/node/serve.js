@@ -206,11 +206,13 @@ wss.on('connection', (ws) => {
   let commands = createCommands(send, (cmd, data) => broadcast(cmd, data, ws));
 
   ws.on('message', async (message) => {
+    /** @type {WsMsg} */
+    let wsm;
     try {
-      /** @type {WsMsg} */
-      let wsm = JSON.parse(message.toString());
+      wsm = JSON.parse(message.toString());
       if (Object.hasOwn(commands, wsm?.cmd)) {
         send('RESULT', {
+          id: wsm.id,
           data: await commands[wsm.cmd](wsm.data),
         });
       }
@@ -219,6 +221,7 @@ wss.on('connection', (ws) => {
       send('UPDATE');
       send('TEXT', `🔴 ${err.message}`);
       send('RESULT', {
+        id: wsm?.id,
         error: err.message,
       });
     }

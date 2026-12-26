@@ -296,6 +296,7 @@ export const READ_TOOLS = {
         notUploaded: limitList(report.notUploaded),
         outdated: limitList(report.outdated),
         missingOnCdn: checkCdn ? limitList(report.missingOnCdn) : 'not checked',
+        canUploadAgain: checkCdn ? limitList(report.canUploadAgain) : 'not checked',
       };
     },
   },

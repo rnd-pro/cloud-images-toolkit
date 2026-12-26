@@ -119,6 +119,25 @@ export class FolderSync {
     return Promise.all(FolderSync.#getSyncs().map((sync) => sync.start()));
   }
 
+  /**
+   * Uploads new and changed images of one collection
+   * @param {number} [collectionIndex=0]
+   * @returns {Promise<CollectionSyncResult>}
+   */
+  static async sync(collectionIndex = 0) {
+    return FolderSync.#getSyncs()[collectionIndex].start();
+  }
+
+  /**
+   * Uploads images that are missing on the CDN and have the same local file. Description and tags stay
+   * @param {string[]} selection
+   * @param {number} [collectionIndex=0]
+   * @returns {Promise<CollectionSyncResult>}
+   */
+  static async uploadAgain(selection, collectionIndex = 0) {
+    return FolderSync.#getSyncs()[collectionIndex].uploadAgain(selection);
+  }
+
   /** @deprecated Use startAll() */
   static start() {
     FolderSync.startAll();

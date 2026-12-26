@@ -26,6 +26,8 @@ All notable changes to this project will be documented in this file.
 - `cit init` creates the config, the image folder and the `.gitignore` entries
 - `cit sync` uploads new and changed images and exits, for git hooks and CI
 - `cit check` finds images that are not uploaded or are missing on the CDN, old local files and damaged data
+- The dashboard shows the problems that `cit check` finds, and can upload missing images again or update old local files
+- Old versions of an image in the dashboard: compare them with the current one, go back to one of them, or delete them
 - `cit mcp`: an MCP server that lets AI agents find, describe and upload images, get the embed code and create widgets. Deletion is off until you set `allowAgentDelete` for a collection
 - An agent skill in `skills/cit`
 - `cit sync` shows the reasons of failed uploads also when the dashboard does the work
