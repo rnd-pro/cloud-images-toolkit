@@ -69,7 +69,7 @@
     "@symbiotejs/symbiote": "^3.13.2",
     "esbuild": "^0.28.2",
     "image-size": "^2.4.0",
-    "immersive-media-spots": "^1.4.1",
+    "immersive-media-spots": "^1.5.0",
     "jsda-kit": "^1.11.1",
     "ws": "^8.23.4"
   },
