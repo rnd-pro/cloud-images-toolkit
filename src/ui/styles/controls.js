@@ -123,6 +123,7 @@ cit-ui {
     max-width: calc(100vw - 40px);
     max-height: calc(100vh - 80px);
     border: none;
+    outline: none;
     padding: 0;
     overflow: hidden;
     background-color: var(--color-1);
@@ -152,6 +153,10 @@ cit-ui {
       padding: 8px 8px 8px 16px;
     }
 
+    [autofocus]:not(button) {
+      outline: none;
+    }
+
     > div {
       overflow: auto;
       background-color: var(--bg-panel);
@@ -166,7 +171,7 @@ cit-ui {
       gap: var(--gap-min);
       padding: 12px 16px;
 
-      button:not([accent]) {
+      button:not([accent], [danger], :hover) {
         background-color: var(--bg-panel);
       }
     }
@@ -245,6 +250,10 @@ cit-ui {
     padding-top: 7px;
     padding-bottom: 7px;
     resize: none;
+  }
+
+  input[type='number'] {
+    color-scheme: dark;
   }
 
   input[type='range'] {
@@ -423,6 +432,15 @@ cit-ui {
     &[accent] {
       background-color: var(--color-accent);
       color: #000;
+    }
+
+    &[danger] {
+      background-color: var(--color-warning);
+      color: #000;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-value);
     }
 
     &[toggle-on] {

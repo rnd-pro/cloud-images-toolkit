@@ -4,9 +4,10 @@ import { createWidgetData } from '../../../iso/createWidgetData.js';
 import { getImgUrl } from '../../../iso/getImgUrl.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { sortBySubNumber } from '../../../iso/sortBySubNumber.js';
+import { getWidgetsQuestion } from '../../deleteQuestions.js';
 import { EditHistory } from '../../EditHistory.js';
 import { getImageCount, getImageListName, getWidgetImages, orderImages } from '../../widgetImages.js';
-import { getWidgetName } from '../../widgetItems.js';
+import { getWidgetItems, getWidgetName } from '../../widgetItems.js';
 import { getWidgetPage } from '../../getWidgetPage.js';
 import { getWidgetType, WIDGET_TYPES } from '../../widgetTypes.js';
 import { WsClient } from '../../WsClient.js';
@@ -91,7 +92,13 @@ export function getWidgetState(ui) {
     return isWidgetOpen && (canUndoWidget && !isWidgetSaved || Boolean(widgetError));
   };
 
-  let canLeave = () => !hasUnsavedChanges() || window.confirm('🟡 The changes of this widget are not saved. Leave it?');
+  /** @returns {Promise<boolean>} */
+  let canLeave = async () => !hasUnsavedChanges() || ui.$.ask({
+    title: 'Close the widget?',
+    text: 'Its changes are not saved, and they will be lost.',
+    actionText: 'Close without saving',
+    isDangerous: true,
+  });
 
   window.addEventListener('beforeunload', (e) => {
     if (hasUnsavedChanges()) {
@@ -150,8 +157,8 @@ export function getWidgetState(ui) {
 
     canLeaveWidget: canLeave,
 
-    onWidgetCreate: (/** @type {string} */ type) => {
-      if (!canLeave()) {
+    onWidgetCreate: async (/** @type {string} */ type) => {
+      if (!await canLeave()) {
         return;
       }
       let imgPaths = ui.$['APP/uiCtx'] === 'images' ? sortBySubNumber([...ui.$.selection]) : [];
@@ -171,8 +178,8 @@ export function getWidgetState(ui) {
       open(data, hash);
     },
 
-    onWidgetClose: () => {
-      if (!canLeave()) {
+    onWidgetClose: async () => {
+      if (!await canLeave()) {
         return;
       }
       ui.$.isWidgetOpen = false;
@@ -218,9 +225,20 @@ export function getWidgetState(ui) {
     },
 
     onWidgetsDelete: async () => {
-      let { selection } = ui.$;
-      let name = selection.length === 1 ? 'this widget' : `${selection.length} widgets`;
-      if (!window.confirm(`🟡 Delete ${name}? Published pages that use ${selection.length === 1 ? 'it' : 'them'} will break. The images stay.`)) {
+      let { selection, widgets, pathsById } = ui.$;
+      let items = getWidgetItems(widgets, {
+        pathsById,
+        srcFolder: getSrcFolder(getCfg()),
+        query: '',
+        types: [],
+        sortBy: 'name',
+        isSortReversed: false,
+      }).filter(({ id }) => selection.includes(id));
+      let isAgreed = await ui.$.ask(getWidgetsQuestion({
+        names: items.map(({ name }) => name),
+        pictures: items.flatMap(({ pictures }) => pictures.slice(0, 1)),
+      }));
+      if (!isAgreed) {
         return;
       }
       for (let hash of selection) {

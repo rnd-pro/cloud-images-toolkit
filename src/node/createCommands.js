@@ -1,20 +1,19 @@
-import fs from 'fs';
 import { Activity } from './Activity.js';
 import { checkCollection } from './checkCollection.js';
-import { configs, getCollection, profiles } from './CFG.js';
-import { createCollection } from './createCollection.js';
-import { writeFileSafely } from './files.js';
+import { getCollection } from './CFG.js';
 import FolderSync from './FolderSync.js';
 import ImsSync from './ImsSync.js';
+import { saveProfiles } from './saveProfiles.js';
 import { deleteVersions, restoreVersion } from './versionActions.js';
 
 /**
  * Commands of one connected dashboard
  * @param {(cmd: WsCmdType, data?: any) => void} send - answers to this dashboard
  * @param {(cmd: WsCmdType, data?: any) => void} sendToOthers - notifies the other opened dashboards
+ * @param {() => number} getPort - port of the dashboard
  * @returns {Partial<Record<WsCmdType, (data: any) => Promise<any>>>} the results are for other CIT processes, see `openDashboard.js`
  */
-export function createCommands(send, sendToOthers) {
+export function createCommands(send, sendToOthers, getPort) {
 
   /**
    * @param {string} successText
@@ -95,32 +94,20 @@ export function createCommands(send, sendToOthers) {
       await FolderSync.saveImage(msgData.localPath, msgData.imgData, msgData.collectionIndex);
       send('TEXT', 'File saved locally. Uploading to CDN...');
     },
-    SAVE_CONFIG: async (/** @type {WsMsgData} */ msgData) => {
-      let idx = msgData.collectionIndex ?? 0;
-      let newCfg = msgData.config;
-      if (newCfg?.constructor !== Object || !configs[idx]) {
-        throw new Error('Invalid collection profile');
+    SAVE_CONFIG: async ({ profiles }) => {
+      let { errors, port } = await saveProfiles(profiles, getPort());
+      if (!errors.length) {
+        setTimeout(() => {
+          [
+            send,
+            sendToOthers,
+          ].forEach((notify) => notify('RELOAD', {
+            port,
+          }));
+          setTimeout(() => process.exit(2), 200);
+        }, 500);
       }
-      // CIT does not start with a wrong config, so it has to be checked before saving
-      await createCollection(newCfg, idx);
-      if (profiles[idx].apiKey) {
-        // The browser does not get it
-        newCfg.apiKey = profiles[idx].apiKey;
-      }
-      let rawCfg = JSON.parse(fs.readFileSync('cit-config.json', 'utf8'));
-      if (Array.isArray(rawCfg)) {
-        rawCfg[idx] = newCfg;
-      } else {
-        // Fallback for single object configs
-        rawCfg = newCfg;
-      }
-      writeFileSafely('cit-config.json', JSON.stringify(rawCfg, null, 2));
-      send('TEXT', 'Collection profile saved! Restarting CIT server...');
-      setTimeout(() => {
-        send('RELOAD');
-        sendToOthers('RELOAD');
-        setTimeout(() => process.exit(2), 200);
-      }, 500);
+      return errors;
     },
   };
 }

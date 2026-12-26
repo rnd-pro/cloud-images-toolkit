@@ -47,6 +47,10 @@ export function getImageState(ui) {
       ui.$.openedId = imgPaths.at((imgPaths.indexOf(openedId) + step) % imgPaths.length) || openedId;
     },
 
+    onPlay: () => {
+      ui.$.isPlaying = !ui.$.isPlaying;
+    },
+
     onTabOpen: () => {
       window.open(ui.$.getPreview(ui.$.openedId, Infinity), '_blank');
     },

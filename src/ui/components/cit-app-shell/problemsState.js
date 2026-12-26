@@ -1,4 +1,5 @@
 import { configs } from '../../../node/CFG.js';
+import { getCountText } from '../../deleteQuestions.js';
 import { withoutFixed } from '../../problemGroups.js';
 import { WsClient } from '../../WsClient.js';
 
@@ -119,11 +120,16 @@ export function getProblemsState(ui) {
 
     onCheck: start,
 
-    onProblemsFix: (/** @type {import('../../problemGroups.js').ProblemField} */ id) => {
+    onProblemsFix: async (/** @type {import('../../problemGroups.js').ProblemField} */ id) => {
       let { report, problemGroups } = ui.$;
       let { fixPaths } = problemGroups.find((group) => group.id === id);
       let isAllMissing = id === 'missingOnCdn' && report.imagesCount > 1 && report.missingOnCdn.length === report.imagesCount;
-      if (isAllMissing && !window.confirm(`🟡 No image of the collection is available. If the image URLs in the settings are wrong, the images are still on the CDN, and this makes their second copies.\n\nUpload ${fixPaths.length} images again?`)) {
+      let canFix = !isAllMissing || await ui.$.ask({
+        title: `Upload ${getCountText(fixPaths.length, 'image')} again?`,
+        text: 'No image of the collection is available. If the image URL in the settings is wrong, the images are still on the CDN, and this makes their second copies.',
+        actionText: 'Upload again',
+      });
+      if (!canFix) {
         return;
       }
       WsClient.request(FIX_COMMANDS[id], {

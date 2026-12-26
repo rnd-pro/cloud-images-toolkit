@@ -1,5 +1,6 @@
 import Symbiote from '@symbiotejs/symbiote';
 import { configs } from '../../../node/CFG.js';
+import { getFileQuestion } from '../../deleteQuestions.js';
 import { ACTIVITY_NAMES, getActivitySummary } from '../../getActivitySummary.js';
 import { getLocalUrl } from '../../getLocalUrl.js';
 import { WsClient } from '../../WsClient.js';
@@ -47,9 +48,17 @@ export class CitActivity extends Symbiote {
       ]);
     },
 
-    onRowDelete: (e) => {
-      let { collectionIndex, imgPath } = this.#getRowTask(e);
-      if (window.confirm(`🟡 This will delete the file that is not uploaded from the local disk:\n\n${imgPath}\n\n Are you sure?`)) {
+    onRowDelete: async (e) => {
+      let { collectionIndex, imgPath, time } = this.#getRowTask(e);
+      let isActive = collectionIndex === this.$['APP/collectionIndex'];
+      let isAgreed = await this.$['^ask'](getFileQuestion({
+        imgPath,
+        picture: new URL(getLocalUrl(collectionIndex, imgPath, {
+          time,
+        }), window.location.href).href,
+        isOnCdn: isActive && Object.hasOwn(this.$['^images'], imgPath),
+      }));
+      if (isAgreed) {
         this.#send('DISCARD', {
           collectionIndex,
           selection: [

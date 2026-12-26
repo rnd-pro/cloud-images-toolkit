@@ -24,10 +24,6 @@ export class CitLeftPanel extends Symbiote {
   wsStatusIcon = WS_STATUSES.connecting.icon;
   wsStatusColor = WS_STATUSES.connecting.color;
 
-  selectProfilePopup() {
-    this.$['APP/collectionProfilesActive'] = true;
-  }
-
   renderCallback() {
     this.sub('^folderTree', (val) => {
       this.$.hasFolders = val?.folders.length > 0;
@@ -69,8 +65,8 @@ cit-left-panel {
 CitLeftPanel.template = html`
 <img 
   src="/static/logo.svg"
-  ${{onclick: 'selectProfilePopup'}}
-  title="Select Collection Profile"
+  ${{onclick: '^onSettingsOpen'}}
+  title="Settings"
   width="32" height="32">
 
 <cit-ui-ctx read-from="APP/uiCtx" process-inner-html="false">

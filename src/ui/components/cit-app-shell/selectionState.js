@@ -1,19 +1,25 @@
+import { configs } from '../../../node/CFG.js';
+import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { sortBySubNumber } from '../../../iso/sortBySubNumber.js';
+import { getCountText, getImagesQuestion } from '../../deleteQuestions.js';
+import { getWidgets } from '../../getWidgets.js';
+import { getWidgetUses } from '../../getWidgetUses.js';
+import { getWidgetName } from '../../widgetItems.js';
 import { WsClient } from '../../WsClient.js';
-
-/** @param {string[]} imgPaths */
-let getCountText = ({ length }) => `${length} image${length === 1 ? '' : 's'}`;
 
 /**
  * Actions with the selected images
  * @param {any} ui - `cit-ui`
  */
 export function getSelectionState(ui) {
-  /** @param {WsCmdType} cmd */
-  let send = (cmd) => WsClient.send({
+  /**
+   * @param {WsCmdType} cmd
+   * @param {string[]} [selection]
+   */
+  let send = (cmd, selection = ui.$.selection) => WsClient.send({
     cmd,
     data: {
-      selection: ui.$.selection,
+      selection,
       collectionIndex: ui.$['APP/collectionIndex'],
     },
   });
@@ -23,6 +29,19 @@ export function getSelectionState(ui) {
     selection: [],
     selectionSize: 0,
     hasSelection: false,
+
+    /**
+     * @param {Map<string, string>} imagesById - image paths by the IDs of their CDN copies
+     * @returns {Promise<{ usedCount: number, widgetNames: string[] }>}
+     */
+    findWidgetUses: async (imagesById) => {
+      let collectionIndex = ui.$['APP/collectionIndex'];
+      let { images, widgets } = getWidgetUses(await getWidgets(collectionIndex), imagesById);
+      return {
+        usedCount: images.size,
+        widgetNames: widgets.map((data) => getWidgetName(data, ui.$.pathsById, getSrcFolder(configs[collectionIndex]))),
+      };
+    },
 
     selectAll: () => {
       ui.$.selection = [...new Set(ui.$.gridItems.flatMap(({ content }) => content))];
@@ -37,18 +56,26 @@ export function getSelectionState(ui) {
         return ui.$.images[path].cdnId;
       });
       await navigator.clipboard.writeText(JSON.stringify(selection, undefined, 2));
-      ui.$.message = `Selection of ${getCountText(ui.$.selection)} is copied to clipboard in JSON format`;
+      ui.$.message = `Selection of ${getCountText(ui.$.selection.length, 'image')} is copied to clipboard in JSON format`;
     },
 
     onRemove: async () => {
-      if (window.confirm(`🟡 This will remove selected images from:\n\n- CDN\n- Local disk\n- Data file entries\n\n Are you sure?`)) {
-        ui.$.message = `Removing ${getCountText(ui.$.selection)}...`;
-        await send('REMOVE');
+      let { selection, images } = ui.$;
+      let versions = selection.flatMap((imgPath) => [
+        images[imgPath],
+        ...images[imgPath].oldVersions || [],
+      ].map(({ cdnId }) => [cdnId, imgPath]));
+      let isAgreed = await ui.$.ask(getImagesQuestion({
+        imgPaths: selection,
+        oldVersionCount: versions.length - selection.length,
+        ...await ui.$.findWidgetUses(new Map(versions)),
+      }));
+      if (isAgreed) {
+        await send('REMOVE', selection);
       }
     },
 
     onFetch: async () => {
-      ui.$.message = `Fetching remote images...`;
       await send('FETCH');
     },
   };

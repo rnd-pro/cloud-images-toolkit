@@ -4,21 +4,24 @@ import { getContentHash } from './files.js';
 
 export const CONFIG_FILE = 'cit-config.json';
 
-/**
- * @returns {CITConfig[]} values from the config file of the current folder, without defaults and API keys
- */
-export function readProfiles() {
+/** @returns {CITRawConfig} the config file of the current folder */
+export function readRawConfig() {
   let configPath = path.resolve(CONFIG_FILE);
   if (!fs.existsSync(configPath)) {
     throw new Error(`CIT config not found: ${configPath}. Run "cit init" in the root folder of your project to create it.`);
   }
-  let config;
   try {
-    config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    return JSON.parse(fs.readFileSync(configPath, 'utf8'));
   } catch (error) {
     throw new Error(`Failed to parse ${CONFIG_FILE}: ${error.message}`);
   }
-  let profiles = [config].flat();
+}
+
+/**
+ * @returns {CITConfig[]} values from the config file, without defaults and API keys
+ */
+export function readProfiles() {
+  let profiles = [readRawConfig()].flat();
   if (!profiles.length) {
     throw new Error(`${CONFIG_FILE} contains an empty array`);
   }

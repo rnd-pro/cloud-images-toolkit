@@ -2,56 +2,61 @@ import Symbiote, { html, css } from '@symbiotejs/symbiote';
 
 const INPUT_DELAY = 400;
 
-/** @param {string} json */
-function parseObject(json) {
-  let data = JSON.parse(json);
-  if (data?.constructor !== Object || typeof data.imsType !== 'string') {
-    throw new Error('It has to be an object with "imsType"');
-  }
-  return data;
-}
-
-/** All data of the opened widget as text */
-export class WidgetJson extends Symbiote {
+/** Data as text. The changes go to `onChange`, a text that is not JSON goes to `onError` */
+export class CitJson extends Symbiote {
 
   /** @type {number} */
   #inputTimeout;
 
   init$ = {
+    /** @type {Object | null} */
+    data: null,
+    error: '',
+    /** @type {(data: any) => void} */
+    onChange: null,
+    /** @type {(text: string) => void} */
+    onError: null,
+
     onInput: () => {
       window.clearTimeout(this.#inputTimeout);
       this.#inputTimeout = window.setTimeout(this.#read, INPUT_DELAY);
     },
 
     // The field loses the focus, for example by a click on Save
-    onChange: () => {
+    onLeave: () => {
       window.clearTimeout(this.#inputTimeout);
       this.#read();
     },
   };
 
   #read = () => {
+    let data;
     try {
-      this.$['^onWidgetChange'](parseObject(this.ref.text.value), 'json');
+      data = JSON.parse(this.ref.text.value);
+      if (data?.constructor !== Object) {
+        throw new Error('It has to be an object');
+      }
     } catch (err) {
-      this.$['^onWidgetError'](err.message);
+      this.$.onError(err.message);
+      return;
     }
+    this.$.onChange(data);
   };
 
   #isSame() {
     try {
-      return JSON.stringify(JSON.parse(this.ref.text.value)) === JSON.stringify(this.$['^widget']);
+      return JSON.stringify(JSON.parse(this.ref.text.value)) === JSON.stringify(this.$.data);
     } catch {
       return false;
     }
   }
 
   renderCallback() {
-    this.sub('^widget', (widget) => {
+    this.sub('data', (data) => {
       window.clearTimeout(this.#inputTimeout);
       // The text that is being typed keeps its spaces
-      if (widget && !this.#isSame()) {
-        this.ref.text.value = JSON.stringify(widget, undefined, 2);
+      if (data && !this.#isSame()) {
+        this.ref.text.value = JSON.stringify(data, undefined, 2);
       }
     });
   }
@@ -61,8 +66,8 @@ export class WidgetJson extends Symbiote {
   }
 }
 
-WidgetJson.rootStyles = css`
-cit-widget-json {
+CitJson.rootStyles = css`
+cit-json {
   display: block;
 
   textarea {
@@ -90,9 +95,9 @@ cit-widget-json {
 }
 `;
 
-WidgetJson.template = html`
-<div error-text ${{'@hidden': '!^widgetError', textContent: '^widgetError'}}></div>
-<textarea ref="text" spellcheck="false" ${{'@error': '!!^widgetError', oninput: 'onInput', onchange: 'onChange'}}></textarea>
+CitJson.template = html`
+<div error-text ${{'@hidden': '!error', textContent: 'error'}}></div>
+<textarea ref="text" spellcheck="false" ${{'@error': '!!error', oninput: 'onInput', onchange: 'onLeave'}}></textarea>
 `;
 
-WidgetJson.reg('cit-widget-json');
+CitJson.reg('cit-json');

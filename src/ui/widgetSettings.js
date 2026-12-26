@@ -7,12 +7,13 @@ import { WIDGET_TYPES } from './widgetTypes.js';
  * @typedef {Object} WidgetSetting
  * @property {string} id - name of the field in the widget data
  * @property {string} name
- * @property {'range' | 'number' | 'switch' | 'select' | 'text' | 'lines' | 'color'} control
+ * @property {import('./components/cit-setting-control/cit-setting-control.js').ControlSetting['control']} control
  * @property {number} [min]
  * @property {number} [max]
  * @property {number} [step]
  * @property {string} [unit]
  * @property {Record<string, string>} [options] - names by values
+ * @property {any} [value]
  * @property {(data: WidgetData) => any} [read] - if the value is not just a field
  * @property {(data: WidgetData, value: any) => Partial<WidgetData>} [write]
  */

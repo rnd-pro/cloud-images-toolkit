@@ -111,7 +111,7 @@ function sendToDashboard(address, cmd, data) {
 export async function runDashboardCommand(dashboard, cmd, data) {
   if (!dashboard) {
     let { createCommands } = await import('./createCommands.js');
-    return createCommands(() => {}, () => {})[cmd](data);
+    return createCommands(() => {}, () => {}, () => 0)[cmd](data);
   }
   if (dashboard.configHash !== getConfigHash()) {
     throw new Error(`${CONFIG_FILE} was changed after the start of the dashboard. Restart the dashboard at http://${dashboard.address} to use the new settings.`);

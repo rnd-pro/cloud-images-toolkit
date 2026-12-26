@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openCollection } from './openCollection.js';
 
 test.use({
   timezoneId: 'UTC',
@@ -27,8 +28,7 @@ test.describe('Second collection', () => {
     pageErrors = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
     await page.goto('/');
-    await page.locator('cit-left-panel img').click();
-    await page.locator('cit-collection-item').nth(1).getByTitle('Activate Profile').click();
+    await openCollection(page, 'filled');
     await expect(getImages(page)).toHaveCount(1);
   });
 
@@ -100,6 +100,7 @@ test.describe('Second collection', () => {
   test('keeps the typed description when the data is updated', async ({ page }) => {
     await getImages(page).click();
     await page.getByPlaceholder('Description').pressSequentially('Not saved');
+    let update = page.waitForResponse('**/sync-data/1.json');
     await page.evaluate(() => {
       let otherPage = new WebSocket(`ws://${window.location.host}`);
       otherPage.onopen = () => otherPage.send(JSON.stringify({
@@ -109,7 +110,7 @@ test.describe('Second collection', () => {
         },
       }));
     });
-    await expect(page.locator('cit-pop-msg')).toContainText('Update processed.');
+    await (await update).finished();
     await expect(page.getByPlaceholder('Description')).toHaveValue('Not saved');
   });
 

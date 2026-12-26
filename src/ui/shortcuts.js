@@ -1,4 +1,18 @@
-/** @typedef {Record<string, (state: any) => void>} Shortcuts */
+/**
+ * Actions by the names of the keys, `Mod+` is Cmd or Ctrl
+ * @typedef {Record<string, (state: any) => void>} Shortcuts
+ */
+
+/** @type {Shortcuts} */
+const COMMON_KEYS = {
+  Escape: (state) => state.deselectAll(),
+  'Mod+a': (state) => {
+    if (!state.isItemOpen) {
+      state.selectAll();
+    }
+  },
+  '?': (state) => state.onShortcutsOpen(),
+};
 
 /** @type {Shortcuts} */
 const GRID_KEYS = {
@@ -19,6 +33,12 @@ const VIEWER_KEYS = {
   Backspace: (state) => state.onImageClose(),
   ArrowLeft: (state) => state.onImageStep(-1),
   ArrowRight: (state) => state.onImageStep(1),
+  ' ': (state) => state.onPlay(),
+  '+': (state) => state.onZoomIn(),
+  '=': (state) => state.onZoomIn(),
+  '-': (state) => state.onZoomOut(),
+  0: (state) => state.onZoomToFit(),
+  1: (state) => state.onZoomToActualSize(),
 };
 
 /** @type {Shortcuts} */
@@ -50,6 +70,12 @@ const FREE_KEYS = [
 const CONTROLS = 'button, summary, a';
 
 /**
+ * It keeps the focus after a click with the mouse, but the keys belong to the view then
+ * @type {Element | null}
+ */
+let clickedControl = null;
+
+/**
  * @param {any} state
  * @returns {Shortcuts} keys of the current view
  */
@@ -66,11 +92,30 @@ function getViewKeys(state) {
 
 /**
  * @param {KeyboardEvent} e
+ * @param {any} state
+ * @param {Shortcuts} shortcuts
+ */
+export function runShortcut(e, state, shortcuts) {
+  let target = /** @type {HTMLElement} */ (e.target);
+  let control = target.closest(CONTROLS);
+  let isPressing = (e.key === 'Enter' || e.key === ' ') && control && control !== clickedControl;
+  let isFieldKey = target.closest(TEXT_FIELDS) || target.closest(FIELDS) && !FREE_KEYS.includes(e.key);
+  if (isFieldKey || isPressing || e.altKey) {
+    return;
+  }
+  let key = e.ctrlKey || e.metaKey ? `Mod+${e.key.toLowerCase()}` : e.key;
+  if (Object.hasOwn(shortcuts, key)) {
+    e.preventDefault();
+    shortcuts[key](state);
+  }
+}
+
+/**
+ * @param {KeyboardEvent} e
  * @param {any} state - state of `cit-ui`
  */
 function onKey(e, state) {
-  let isPopupOpen = state['APP/collectionProfilesActive'] || document.querySelector(':popover-open, dialog[open]');
-  if (isPopupOpen) {
+  if (document.querySelector(':popover-open, dialog[open]')) {
     return;
   }
   let hasCommand = e.ctrlKey || e.metaKey;
@@ -80,8 +125,7 @@ function onKey(e, state) {
     return;
   }
 
-  let target = /** @type {HTMLElement} */ (e.target);
-  let isTyping = target.closest(TEXT_FIELDS);
+  let isTyping = /** @type {HTMLElement} */ (e.target).closest(TEXT_FIELDS);
   let isUndo = hasCommand && e.key.toLowerCase() === 'z' && !isTyping;
   if (state.isWidgetShown && isUndo) {
     e.preventDefault();
@@ -93,37 +137,23 @@ function onKey(e, state) {
     return;
   }
 
-  let isPressing = (e.key === 'Enter' || e.key === ' ') && target.closest(CONTROLS);
-  let isFieldKey = isTyping || target.closest(FIELDS) && !FREE_KEYS.includes(e.key);
-  if (isFieldKey || isPressing) {
-    return;
-  }
-
-  if (e.key === 'a' && hasCommand) {
-    e.preventDefault();
-    if (!state.isItemOpen) {
-      state.selectAll();
-    }
-    return;
-  }
-  if (hasCommand || e.altKey) {
-    return;
-  }
-
-  /** @type {Shortcuts} */
-  let keys = {
-    Escape: () => state.deselectAll(),
+  runShortcut(e, state, {
+    ...COMMON_KEYS,
     ...getViewKeys(state),
-  };
-  if (Object.hasOwn(keys, e.key)) {
-    e.preventDefault();
-    keys[e.key](state);
-  }
+  });
 }
 
 /** @param {any} state - state of `cit-ui` */
 export function initShortcuts(state) {
-  window.addEventListener('keydown', (e) => onKey(e, state));
+  window.addEventListener('pointerdown', (e) => {
+    clickedControl = /** @type {HTMLElement} */ (e.target).closest(CONTROLS);
+  }, true);
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') {
+      clickedControl = null;
+    }
+    onKey(e, state);
+  });
 }
 
 export default initShortcuts;

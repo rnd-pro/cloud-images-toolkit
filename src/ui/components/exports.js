@@ -1,5 +1,6 @@
-export {} from './cit-pop-msg/pop-msg.js';
-export {} from './cit-data-editor/cit-data-editor.js';
+export {} from './cit-messages/cit-messages.js';
+export {} from './cit-question/cit-question.js';
+export {} from './cit-shortcuts/cit-shortcuts.js';
 export {} from './cit-image-grid/cit-image-grid.js';
 export {} from './cit-image-viewer/cit-image-viewer.js';
 export {} from './cit-timeline/cit-timeline.js';
@@ -18,5 +19,5 @@ export {} from './cit-left-panel/cit-left-panel.js';
 export {} from './cit-folder-tree/cit-folder-tree.js';
 export {} from './cit-dropzone/cit-dropzone.js';
 export {} from './cit-collection-menu/cit-collection-menu.js';
-export {} from './cit-collection-profiles/cit-collection-profiles.js';
+export {} from './cit-settings/cit-settings.js';
 

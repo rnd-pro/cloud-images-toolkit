@@ -2,10 +2,18 @@ import Symbiote from '@symbiotejs/symbiote';
 import { configs } from '../../../node/CFG.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { getGridItems } from '../../getGridItems.js';
+import { runShortcut } from '../../shortcuts.js';
 import '../cit-image-grid/cit-image-grid.js';
 import '../cit-view-bar/cit-view-bar.js';
 import { styles } from './css.js';
 import { template } from './tpl.js';
+
+/** @type {import('../../shortcuts.js').Shortcuts} */
+const KEYS = {
+  Backspace: (state) => state.onFolderUp(),
+  Enter: (state) => state.onAddClick(),
+  'Mod+a': (state) => state.selectAll(),
+};
 
 /** The same folder view as in Images, for adding images to a widget. It has its own folder, search and selection */
 export class ImagePicker extends Symbiote {
@@ -35,7 +43,9 @@ export class ImagePicker extends Symbiote {
 
     onFolderUp: () => {
       let { folder } = this.$;
-      this.$.folder = folder.slice(0, folder.lastIndexOf('/', folder.length - 2) + 1);
+      if (folder !== this.#srcFolder) {
+        this.$.folder = folder.slice(0, folder.lastIndexOf('/', folder.length - 2) + 1);
+      }
     },
 
     onItemOpen: (/** @type {import('../../getGridItems.js').GridItem} */ { id, isFolder, content }) => {
@@ -53,7 +63,14 @@ export class ImagePicker extends Symbiote {
     onAddClick: () => {
       // As they are in the grid, not in the order of clicks
       let selected = new Set(this.$.selection);
+      if (!selected.size) {
+        return;
+      }
       this.#add(this.$.gridItems.flatMap(({ content }) => content).filter((imgPath) => selected.has(imgPath)));
+    },
+
+    onKey: (/** @type {KeyboardEvent} */ e) => {
+      runShortcut(e, this.$, KEYS);
     },
 
     onCancel: () => {
@@ -64,6 +81,10 @@ export class ImagePicker extends Symbiote {
       this.#isOpen = this.ref.dialog.open;
     },
   };
+
+  get #srcFolder() {
+    return getSrcFolder(configs[this.$['APP/collectionIndex']]);
+  }
 
   /** @param {string[]} imgPaths */
   #add(imgPaths) {
@@ -77,7 +98,7 @@ export class ImagePicker extends Symbiote {
     }
     let { folder, query, filterTags, withoutDescription } = this.$;
     this.$.gridItems = getGridItems(this.$['^images'], {
-      srcFolder: getSrcFolder(configs[this.$['APP/collectionIndex']]),
+      srcFolder: this.#srcFolder,
       folder,
       query,
       tags: filterTags,

@@ -5,6 +5,7 @@ import '../cit-menu/cit-menu.js';
 
 const SETTINGS = 'settings';
 const PROBLEMS = 'problems';
+const SHORTCUTS = 'shortcuts';
 
 export class CollectionMenu extends Symbiote {
 
@@ -13,12 +14,14 @@ export class CollectionMenu extends Symbiote {
     /** @type {import('../cit-menu/cit-menu.js').MenuItem[]} */
     items: [],
 
-    onSelect: (/** @type {string} */ value) => {
+    onSelect: async (/** @type {string} */ value) => {
       if (value === PROBLEMS) {
         this.$['^onProblemsOpen']();
       } else if (value === SETTINGS) {
-        this.$['APP/collectionProfilesActive'] = true;
-      } else if (this.$['^canLeaveWidget']()) {
+        this.$['^onSettingsOpen']();
+      } else if (value === SHORTCUTS) {
+        this.$['^onShortcutsOpen']();
+      } else if (await this.$['^canLeaveWidget']()) {
         this.$['APP/collectionIndex'] = Number(value);
       }
     },
@@ -49,6 +52,13 @@ export class CollectionMenu extends Symbiote {
         name: 'Settings',
         mark: 'settings',
         hint: '',
+        hasLine: false,
+      },
+      {
+        value: SHORTCUTS,
+        name: 'Keyboard shortcuts',
+        mark: 'keyboard',
+        hint: '?',
         hasLine: false,
       },
     ];

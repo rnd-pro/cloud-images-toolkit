@@ -82,6 +82,18 @@ class CitUi extends Symbiote {
     message: '',
     folderTree: null,
 
+    ask: (/** @type {import('../cit-question/cit-question.js').Question} */ question) => {
+      return this.ref.question.ask(question);
+    },
+
+    onSettingsOpen: () => {
+      this.ref.settings.open();
+    },
+
+    onShortcutsOpen: () => {
+      this.ref.shortcuts.open();
+    },
+
     onFilterReset: () => {
       this.#resetFilter();
     },
@@ -197,7 +209,7 @@ class CitUi extends Symbiote {
     }
     let collectionIndex = this.$['APP/collectionIndex'];
     let [images, widgets] = await Promise.all([
-      getCloudImagesData(collectionIndex, (text) => this.$.message = text),
+      getCloudImagesData(collectionIndex, (text) => this.$.message = `🔴 ${text}`),
       isWidgetList ? getWidgets(collectionIndex) : this.$.widgets,
     ]);
     if (requestId !== this.#dataRequestId) {
@@ -423,7 +435,6 @@ class CitUi extends Symbiote {
     });
 
     WsClient.onUpdate(() => {
-      this.$.message = `Update processed.`;
       this.#loadData();
     });
 

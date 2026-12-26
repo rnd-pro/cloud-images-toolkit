@@ -5,7 +5,7 @@ export const template = html`
 <div timeline ${{'@hidden': 'isHidden'}}>
   <div player>
     <button round title="Previous image" step="-1" ${{onclick: 'onStep'}}>${icon('skip_previous')}</button>
-    <button round title="Play" ${{onclick: 'onPlay'}}><span class="material-symbols-outlined">{{playIcon}}</span></button>
+    <button round title="Play" ${{onclick: '^onPlay'}}><span class="material-symbols-outlined">{{playIcon}}</span></button>
     <button round title="Next image" step="1" ${{onclick: 'onStep'}}>${icon('skip_next')}</button>
     <span>Image <b>{{current}}</b> of {{total}}</span>
   </div>

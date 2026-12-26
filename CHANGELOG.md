@@ -7,11 +7,13 @@ All notable changes to this project will be documented in this file.
 ### Changed
 - The dashboard needs only one port. `wsPort` is not used any more and can be removed from the config
 - The dashboard works without other servers: Symbiote.js, IMS widgets, icons and the logo come from the installed packages
-- A new editor for collection profiles and widget data replaces the one from `x-boost`
+- The settings of all collections are in one window: clear fields with short explanations, and JSON for the rest. It replaces the data editor from `x-boost`, and collections are switched only in the menu of the top row
+- The dashboard asks in its own windows. Before a deletion they show the images, where they are deleted from and the widgets that use them
+- Space plays and pauses the images of the folder when an image is opened. Escape or Backspace closes the image
 - Images in the sync data file are sorted by path, so changes in git stay small. The file is converted at the first start, and the original is saved with the `.v1-backup` ending. Keys and fields stay the same
 - Up to 4 images are uploaded, downloaded or deleted at the same time. Before, uploads went one by one, and downloads and deletions all at once
-- Error messages in the dashboard stay until they are closed
-- Saving a collection profile writes only your own values to the config. Before, default URLs of the connector were added
+- Messages in the dashboard are over the images. Several can be seen at once, and errors stay until they are closed
+- Saving the settings writes only your own values to the config. Before, default URLs of the connector were added
 - `cit` without a config asks for the CDN and creates a complete setup. Without a terminal it exits with an error instead of waiting for an answer
 - A second `cit` in the same project shows the address of the open dashboard. Before, both uploaded the same images
 - Cloudflare: the path of the local file is saved in the image metadata, as with custom URLs. Before, it was only the file name
@@ -34,7 +36,8 @@ All notable changes to this project will be documented in this file.
 - Your own connectors: `cdn` accepts a path to a JavaScript module
 - API keys from environment variables: `apiKeyEnv`
 - `originalUrlTemplate`: the URL for variants that are not sizes, such as `max`
-- A collection profile with an error is not saved, and the dashboard shows the reason. Before, CIT could not start after that
+- Settings with an error are not saved, and the reason is shown at the field. Before, CIT could not start after that
+- Keyboard shortcuts for zoom, playing and the image picker. Press `?` in the dashboard to see all of them
 - A clear message when the sync data file is damaged, missing or has git conflicts. CIT does not change it until it is fixed
 
 ### Security
@@ -42,9 +45,9 @@ All notable changes to this project will be documented in this file.
 - The browser gets only the config values that the dashboard needs
 
 ### Fixed
-- Saving a collection profile after a change in a list, such as image variants, no longer replaces the whole profile with this list
+- Saving the settings after a change in a list, such as image variants, no longer replaces the whole collection profile with this list
 - Numbers in widget data keep their decimals, for example map coordinates
-- The data editor keeps the focus while typing
+- Fields of the settings and widgets keep the focus while typing
 - Cloudinary, ImageKit: previews, embed code and widgets work with the default URLs. Before, they had `{PROJECT}` instead of your ID
 - Cloudinary, ImageKit, Bunny.net: variants such as `max` get a valid URL
 - Cloudflare: a message explains that the default URL needs the account hash

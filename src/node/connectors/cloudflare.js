@@ -1,3 +1,4 @@
+import { ConfigError } from '../ConfigError.js';
 import { custom } from './custom.js';
 
 const API_URL = 'https://api.cloudflare.com/client/v4/accounts/{PROJECT}/images/v1';
@@ -15,7 +16,9 @@ export const cloudflare = {
 
   applyDefaults(cfg) {
     if (!cfg.projectId) {
-      throw new Error('Missing required field in cit-config.json: projectId, it is your Cloudflare account ID');
+      throw new ConfigError('Missing required field in cit-config.json: projectId, it is your Cloudflare account ID', {
+        projectId: 'This field is required, it is your Cloudflare account ID',
+      });
     }
     cfg.uploadUrlTemplate ??= API_URL;
     cfg.fetchUrlTemplate ??= `${API_URL}/{UID}/blob`;

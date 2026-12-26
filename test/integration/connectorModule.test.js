@@ -150,7 +150,9 @@ describe('connector module of the user', () => {
     let ws = await send({
       cmd: 'SAVE_CONFIG',
       data: {
-        config: profile,
+        profiles: {
+          0: profile,
+        },
       },
     });
     await waitUntil(() => fs.readFileSync(getPath('cit-config.json'), 'utf8').includes('640'));

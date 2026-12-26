@@ -1,5 +1,11 @@
 const NO_CONNECTION = 'No connection to the CIT server.';
 
+/** The old server is stopped faster, so it is not taken for the new one */
+const RESTART_DELAY = 800;
+
+/** Longer than a usual start */
+const RESTART_LIMIT = 15000;
+
 export class WsClient {
 
   static #lastId = 0;
@@ -43,9 +49,7 @@ export class WsClient {
         } else if (wsm.cmd === 'RESULT') {
           this.#finish(wsm.data);
         } else if (wsm.cmd === 'RELOAD') {
-          setTimeout(() => {
-            window.location.reload();
-          }, 1500);
+          this.#reload(wsm.data);
         }
       } catch (err) {
         console.error('Failed to parse WS message', err);
@@ -82,6 +86,33 @@ export class WsClient {
         // Let onclose handle the reconnect
       };
     }));
+  }
+
+  /**
+   * Waits for the restarted server
+   * @param {{ port?: number } | null} data - the port can be another one after a change of the settings
+   */
+  static async #reload(data) {
+    let url = new URL(window.location.href);
+    if (data?.port) {
+      url.port = String(data.port);
+    }
+    let isReady = false;
+    window.setTimeout(() => {
+      this.textCallbacks?.forEach((cb) => cb('🔴 CIT does not answer after the restart. Look at its terminal window.'));
+    }, RESTART_LIMIT);
+    while (!isReady) {
+      await new Promise((resolve) => setTimeout(resolve, RESTART_DELAY));
+      isReady = await window.fetch(new URL('/status.json', url), {
+        // Another port is another site for the browser
+        mode: 'no-cors',
+      }).then(() => true, () => false);
+    }
+    if (url.href === window.location.href) {
+      window.location.reload();
+    } else {
+      window.location.href = url.href;
+    }
   }
 
   /**

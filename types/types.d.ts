@@ -165,6 +165,14 @@ declare type Collection = {
 
 declare type CITRawConfig = CITConfig | CITConfig[];
 
+/** Why the settings of a collection can not be used */
+declare type ProfileError = {
+  collectionIndex: number,
+  text: string,
+  /** Reasons by the names of the fields */
+  fields: Record<string, string>,
+};
+
 /** Data of an IMS widget, the other fields depend on the type */
 declare type WidgetData = {
   imsType: string,

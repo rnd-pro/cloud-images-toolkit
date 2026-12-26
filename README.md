@@ -152,7 +152,7 @@ npx skills add rnd-pro/cloud-images-toolkit --skill cit
 
 - Read: collections, folders and tags, image search, previews, embed code, widgets, and the report of `cit check`.
 - Change: descriptions and tags, uploads of new files from the image folder, downloads, new widgets. The changes of the data file are visible in git, so you can review or revert them.
-- Delete: only if you allow it. A deleted image is gone from the CDN, and pages that use it break. To turn it on for a collection, add this to its config:
+- Delete: only if you allow it. A deleted image is gone from the CDN, and pages that use it break. To turn it on for a collection, use "AI agents can delete" in the settings, or add this to its config:
 
 ```json
 { "allowAgentDelete": true }
@@ -164,7 +164,9 @@ The dashboard does not have to be open. If it is, it does the work, so images ar
 
 ## Configuration
 
-Run `cit init`, or create a `cit-config.json` file in your project root. A reference template is included in the package as [`cit-config_REFERENCE.json`](./cit-config_REFERENCE.json):
+You can change the config in the dashboard: open "Settings" in the collection menu. The values are checked before saving, and CIT restarts with them.
+
+To create it, run `cit init`, or add a `cit-config.json` file to your project root. A reference template is included in the package as [`cit-config_REFERENCE.json`](./cit-config_REFERENCE.json):
 
 ```json
 {

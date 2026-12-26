@@ -1,4 +1,5 @@
 import { fillTpl } from '../../iso/fillTpl.js';
+import { ConfigError } from '../ConfigError.js';
 
 const REQUIRED_FIELDS = [
   'projectId',
@@ -38,7 +39,7 @@ export const custom = {
   applyDefaults(cfg) {
     let missing = REQUIRED_FIELDS.filter((field) => !(field in cfg));
     if (missing.length) {
-      throw new Error(`Missing required fields in cit-config.json: ${missing.join(', ')}`);
+      throw ConfigError.missing(missing);
     }
   },
 

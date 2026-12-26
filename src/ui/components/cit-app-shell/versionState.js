@@ -1,6 +1,10 @@
 import { getPreviewUrl } from '../../../iso/getImgUrl.js';
 import { configs } from '../../../node/CFG.js';
+import { getCountText, getVersionsQuestion } from '../../deleteQuestions.js';
+import { formatDate } from '../../getFacts.js';
 import { WsClient } from '../../WsClient.js';
+
+const PREVIEW_SIZE = 80;
 
 /**
  * Old versions of the selected image
@@ -58,7 +62,13 @@ export function getVersionState(ui) {
         imgPath: ui.$.selection[0],
       };
       let result = await send('RESTORE_VERSION', version);
-      if (result?.hasLocalChanges && window.confirm('🟡 The local file has changes that are not uploaded, and they will be lost.\n\nReplace it with the old version?')) {
+      let isAgreed = result?.hasLocalChanges && await ui.$.ask({
+        title: 'Replace the local file?',
+        text: 'It has changes that are not uploaded. They will be lost if you use the old version.',
+        actionText: 'Replace',
+        isDangerous: true,
+      });
+      if (isAgreed) {
         send('RESTORE_VERSION', {
           ...version,
           isReplacing: true,
@@ -66,13 +76,20 @@ export function getVersionState(ui) {
       }
     },
 
-    onVersionsDelete: () => {
-      let { versionId } = ui.$;
-      let cdnIds = versionId ? [versionId] : getImage().oldVersions.map(({ cdnId }) => cdnId);
-      let name = cdnIds.length === 1 ? 'this old version' : `${cdnIds.length} old versions`;
-      if (window.confirm(`🟡 Delete ${name} from the CDN? Published pages that still use ${cdnIds.length === 1 ? 'it' : 'them'} will show a broken picture. The current version stays.`)) {
+    onVersionsDelete: async () => {
+      let { versionId, selection } = ui.$;
+      let [imgPath] = selection;
+      let versions = getImage().oldVersions.filter(({ cdnId }) => !versionId || cdnId === versionId);
+      let { widgetNames } = await ui.$.findWidgetUses(new Map(versions.map(({ cdnId }) => [cdnId, imgPath])));
+      let isAgreed = await ui.$.ask(getVersionsQuestion({
+        subject: versions.length === 1 ? `the version of ${formatDate(versions[0].uploadDate)}` : getCountText(versions.length, 'old version'),
+        pictures: versions.map(({ cdnId }) => ui.$.getVersionPreview(cdnId, PREVIEW_SIZE)),
+        widgetNames,
+      }));
+      if (isAgreed) {
         send('DELETE_VERSIONS', {
-          cdnIds,
+          imgPath,
+          cdnIds: versions.map(({ cdnId }) => cdnId),
         });
       }
     },

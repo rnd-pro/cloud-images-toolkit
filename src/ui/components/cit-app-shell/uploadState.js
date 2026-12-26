@@ -35,7 +35,7 @@ export function getUploadState(ui) {
     let imgTypes = getImgTypes();
     let files = sources.filter(({ path }) => imgTypes.includes(path.split('.').pop().toLowerCase()));
     if (!files.length) {
-      ui.$.message = `Supported image types: ${imgTypes.join(', ')}`;
+      ui.$.message = `🔴 These files are not added. Supported types: ${imgTypes.join(', ')}`;
       return;
     }
     let { newFiles, conflicts } = getUploadPlan(files, folder, getTakenPaths());

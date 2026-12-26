@@ -39,10 +39,6 @@ export class Timeline extends Symbiote {
       this.$['^onImageStep'](Number(e.currentTarget.getAttribute('step')));
     },
 
-    onPlay: () => {
-      this.$['^isPlaying'] = !this.$['^isPlaying'];
-    },
-
     onTrackDown: (e) => {
       this.#stop();
       this.ref.track.setPointerCapture(e.pointerId);

@@ -11,7 +11,7 @@ import { getWidgetType } from '../../widgetTypes.js';
 import { WsClient } from '../../WsClient.js';
 import { PREVIEW_SIZE } from '../cit-preview/cit-preview.js';
 import '../cit-facts/cit-facts.js';
-import '../cit-widget-json/cit-widget-json.js';
+import '../cit-json/cit-json.js';
 import '../cit-widget-settings/cit-widget-settings.js';
 import { styles } from './css.js';
 import { template } from './tpl.js';
@@ -57,6 +57,14 @@ export class WidgetPanel extends Symbiote {
     onCodeCopy: async () => {
       await navigator.clipboard.writeText(this.$.embedCode);
       this.$['^message'] = 'Embed code copied to clipboard.';
+    },
+
+    onJsonChange: (/** @type {any} */ data) => {
+      if (typeof data.imsType === 'string') {
+        this.$['^onWidgetChange'](data, 'json');
+      } else {
+        this.$['^onWidgetError']('"imsType" is required');
+      }
     },
 
     onJsonCopy: async () => {

@@ -13,7 +13,7 @@ export const template = html`
         <cit-widget-settings></cit-widget-settings>
       </div>
       <div ui-ctx="json">
-        <cit-widget-json></cit-widget-json>
+        <cit-json ${{'$.data': '^widget', '$.error': '^widgetError', '$.onChange': 'onJsonChange', '$.onError': '^onWidgetError'}}></cit-json>
       </div>
     </cit-ui-ctx>
   </div>

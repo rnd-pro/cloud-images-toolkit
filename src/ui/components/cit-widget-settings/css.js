@@ -18,11 +18,6 @@ cit-widget-settings {
     min-height: var(--icon-size-min);
     line-height: 16px;
 
-    > div {
-      display: grid;
-      min-width: 0;
-    }
-
     &[control='switch'],
     &[control='select'],
     &[control='number'] {

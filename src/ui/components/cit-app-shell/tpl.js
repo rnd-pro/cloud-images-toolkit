@@ -93,6 +93,7 @@ export const CIT_UI_TPL = html`
           <cit-image-viewer ref="viewer" ${{'@hidden': '!openedId'}}></cit-image-viewer>
           <cit-widget-editor ref="widgetEditor" ${{'@hidden': '!isWidgetShown'}}></cit-widget-editor>
         </cit-dropzone>
+        <cit-messages></cit-messages>
       </div>
     </div>
   </div>
@@ -116,10 +117,11 @@ export const CIT_UI_TPL = html`
     <cit-images-toolbar></cit-images-toolbar>
     <cit-widget-panel></cit-widget-panel>
   </cit-ui-ctx>
-  <cit-pop-msg></cit-pop-msg>
 </div>
 
 <cit-replace-dialog></cit-replace-dialog>
 <cit-image-picker ref="picker"></cit-image-picker>
-<cit-collection-profiles></cit-collection-profiles>
+<cit-settings ref="settings"></cit-settings>
+<cit-question ref="question"></cit-question>
+<cit-shortcuts ref="shortcuts"></cit-shortcuts>
 `;

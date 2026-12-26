@@ -164,6 +164,8 @@ const wss = new WebSocketServer({
   verifyClient: ({ req }) => isLocalRequest(req, host),
 });
 
+let getUsedPort = () => /** @type {import('net').AddressInfo} */ (httpServer.address()).port;
+
 /**
  * @param {WsCmdType} cmd
  * @param {any} [data]
@@ -203,7 +205,7 @@ wss.on('connection', (ws) => {
     }
   });
 
-  let commands = createCommands(send, (cmd, data) => broadcast(cmd, data, ws));
+  let commands = createCommands(send, (cmd, data) => broadcast(cmd, data, ws), getUsedPort);
 
   ws.on('message', async (message) => {
     /** @type {WsMsg} */
@@ -235,7 +237,7 @@ wss.on('error', (/** @type {NodeJS.ErrnoException} */ err) => {
 });
 
 httpServer.listen(port, host, () => {
-  let { port: usedPort } = /** @type {import('net').AddressInfo} */ (httpServer.address());
+  let usedPort = getUsedPort();
   // Lets the launcher keep the same address after a restart
   process.send?.({
     port: usedPort,

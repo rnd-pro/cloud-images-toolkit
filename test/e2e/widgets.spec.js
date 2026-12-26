@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openCollection } from './openCollection.js';
 
 /** @param {import('@playwright/test').Page} page */
 async function getSaved(page) {
@@ -31,23 +32,11 @@ test.describe('Widgets', () => {
   /** @type {string[]} */
   let pageErrors;
 
-  /** @type {string[]} */
-  let dialogs;
-
-  let isAccepted = true;
-
   test.beforeEach(async ({ page }) => {
     pageErrors = [];
-    dialogs = [];
-    isAccepted = true;
     page.on('pageerror', (err) => pageErrors.push(err.message));
-    page.on('dialog', (dialog) => {
-      dialogs.push(dialog.message());
-      return isAccepted ? dialog.accept() : dialog.dismiss();
-    });
     await page.goto('/');
-    await page.locator('cit-left-panel img').click();
-    await page.locator('cit-collection-item').nth(1).getByTitle('Activate Profile').click();
+    await openCollection(page, 'filled');
     await expect(page.locator('cit-tile [tile]:not([folder])')).toHaveCount(1);
   });
 
@@ -82,9 +71,10 @@ test.describe('Widgets', () => {
 
     await page.keyboard.press('Escape');
     await expect(page.locator('cit-tile [tile][selected]')).toHaveCount(1);
-    await page.getByRole('button', {
+    await page.locator('cit-widget-panel').getByRole('button', {
       name: 'Delete',
     }).click();
+    await page.locator('cit-question [danger]').click();
     await expect.poll(async () => Object.keys(await getSaved(page))).toEqual([firstHash]);
   });
 
@@ -93,6 +83,7 @@ test.describe('Widgets', () => {
     await createWidget(page, 'Gallery');
     await page.locator('cit-widget-strip').getByTitle('Add images').click();
     let picker = page.locator('cit-image-picker');
+    let question = page.locator('cit-question');
     await picker.getByTitle('./store-filled/shoe/').dblclick();
     await picker.getByTitle('Select All').click();
     await picker.getByRole('button', {
@@ -106,14 +97,12 @@ test.describe('Widgets', () => {
     await getSetting(page, 'Slide time').focus();
     await page.keyboard.press('ControlOrMeta+z');
     await expect(cards).toHaveCount(2);
-    isAccepted = false;
     await page.keyboard.press('Escape');
+    await question.getByText('Cancel').click();
     await expect(cards.first()).toBeVisible();
-    expect(dialogs).toHaveLength(1);
-    isAccepted = true;
     await page.keyboard.press('Escape');
+    await question.getByText('Close without saving').click();
     await expect(cards.first()).toBeHidden();
-    expect(dialogs).toHaveLength(2);
   });
 
   test('settings keep decimals and the focus while typing, and follow the JSON', async ({ page }) => {
@@ -125,11 +114,11 @@ test.describe('Widgets', () => {
     await expect(latitude).toHaveValue('50.4501');
     await expect(latitude).toBeFocused();
     await page.locator('cit-widget-panel cit-tabs').getByText('JSON').click();
-    let json = page.locator('cit-widget-json textarea');
+    let json = page.locator('cit-widget-panel cit-json textarea');
     let text = await json.inputValue();
     expect(JSON.parse(text).center[0]).toBe(50.4501);
     await json.fill(text.replace('50.4501', '50.4501.'));
-    await expect(page.locator('cit-widget-json [error-text]')).toBeVisible();
+    await expect(page.locator('cit-widget-panel cit-json [error-text]')).toBeVisible();
     await json.fill(text.replace('50.4501', '49.84'));
     await page.locator('cit-widget-panel cit-tabs').getByText('Settings').click();
     await expect(latitude).toHaveValue('49.84');
