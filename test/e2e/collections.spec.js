@@ -1,0 +1,98 @@
+import { test, expect } from '@playwright/test';
+
+test.describe('Second collection', () => {
+  /** @type {string[]} */
+  let pageErrors;
+
+  test.beforeEach(async ({ page }) => {
+    pageErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    await page.goto('/');
+    await page.locator('cit-left-panel img').click();
+    await page.locator('cit-collection-item').nth(1).getByTitle('Activate Profile').click();
+    await expect(page.locator('cit-img-item')).toHaveCount(1);
+  });
+
+  test.afterEach(() => {
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('uses its own URLs and variants', async ({ page }) => {
+    await expect(page.locator('cit-img-item img')).toHaveAttribute('src', 'https://filled.example.com/cdn-root.png/200');
+    await page.locator('cit-img-item').click();
+    await expect(page.locator('cit-images-toolbar button[variant]')).toHaveText(['200', '400', 'max']);
+    let embedCode = page.locator('cit-images-toolbar pre code');
+    await expect(embedCode).toContainText('https://filled.example.com/cdn-root.png/400 400w');
+    await expect(embedCode).not.toContainText('maxpx');
+  });
+
+  test('shows image and selection info', async ({ page }) => {
+    await page.locator('cit-img-item').click();
+    let info = page.locator('cit-images-toolbar info-row');
+    await expect(info).toHaveText([
+      '5',
+      '1',
+      'cdn-root.png',
+      './store-filled/root.png',
+      '2026-01-01',
+      'root.png',
+      'PNG',
+      '100',
+      '100',
+      '1/1',
+    ]);
+    await expect(page.locator('body')).not.toContainText('{{');
+  });
+
+  test('saves meta data for images of a selected folder', async ({ page }) => {
+    await page.locator('cit-folder-item').filter({
+      hasText: 'shoe',
+    }).click();
+    await page.getByPlaceholder('Description (alt)').fill('A shoe');
+    await page.getByRole('button', {
+      name: 'Apply for selection',
+    }).click();
+    await expect.poll(async () => {
+      let data = await (await page.request.get('/sync-data/1.json')).json();
+      return data['./store-filled/shoe/2.png'].alt;
+    }).toBe('A shoe');
+  });
+
+  test('opens a folder without files of similar folders', async ({ page }) => {
+    await page.locator('cit-folder-item').filter({
+      has: page.getByText('1', {
+        exact: true,
+      }).and(page.locator('[name]')),
+    }).dblclick();
+    await expect(page.locator('cit-img-item')).toHaveText(['a.png']);
+    await page.locator('cit-back-btn').click();
+    await expect(page.locator('cit-folder-item')).toHaveCount(3);
+  });
+
+  test('creates IMS widgets from its own images in its own folder', async ({ page }) => {
+    await page.locator('cit-img-item').click();
+    await page.locator('cit-images-toolbar button[type="gallery"]').click();
+    let composer = page.locator('cit-ims-composer');
+    await expect(composer.locator('[ui-ctx="json"] code')).toContainText('cdn-root.png');
+    await expect(composer.locator('[ui-ctx="json"] code')).toContainText('https://filled.example.com/');
+    await composer.getByRole('button', {
+      name: 'Save to IMS collection',
+    }).click();
+    await expect.poll(async () => {
+      return Object.keys(await (await page.request.get('/ims-data/1.json')).json()).length;
+    }).toBe(1);
+    expect(await (await page.request.get('/ims-data/0.json')).json()).toEqual({});
+  });
+
+  test('accepts widget texts in any language', async ({ page }) => {
+    let captions = await page.locator('cit-ims-composer').evaluate(async (composer) => {
+      let { open, $ } = /** @type {any} */ (composer);
+      open.call(composer, {
+        imsType: 'gallery',
+        captions: ['Привіт'],
+      });
+      return (await (await fetch($.imsDataUrl)).json()).captions;
+    });
+    expect(captions).toEqual(['Привіт']);
+  });
+});

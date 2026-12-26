@@ -20,6 +20,7 @@ cit
 test-results/
 .context
 .project-graph-cache.json
+planning
 
 ## cloud images src folder
 cit-store/

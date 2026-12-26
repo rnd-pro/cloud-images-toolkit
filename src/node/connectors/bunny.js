@@ -1,4 +1,17 @@
+import path from 'path';
 import { fillTpl } from '../../iso/fillTpl.js';
+import { request } from '../request.js';
+
+/**
+ * Bunny has no generated IDs, the file path is the ID.
+ * It keeps the subfolders, so images with the same name do not overwrite each other
+ * @param {string} imgPath
+ * @param {CITConfig} cfg
+ * @returns {string}
+ */
+function getStoragePath(imgPath, cfg) {
+  return path.relative(cfg.imgSrcFolder, imgPath).split(path.sep).map(encodeURIComponent).join('/');
+}
 
 /** @type {CdnConnector} */
 export const bunny = {
@@ -25,15 +38,16 @@ export const bunny = {
     cfg.previewUrlTemplate ??= cfg.imgUrlTemplate;
   },
 
-  async upload(imgBytes, fileName, cfg) {
+  async upload(imgBytes, fileName, cfg, imgPath) {
     let [storagePassword] = cfg.apiKey.split(':');
+    let cdnId = getStoragePath(imgPath, cfg);
 
     let uploadUrl = fillTpl(cfg.uploadUrlTemplate, {
       PROJECT: cfg.projectId,
-      UID: fileName,
+      UID: cdnId,
     });
 
-    await fetch(uploadUrl, {
+    await request(uploadUrl, {
       method: 'PUT',
       headers: {
         'AccessKey': storagePassword,
@@ -43,7 +57,7 @@ export const bunny = {
     });
 
     return {
-      cdnId: fileName,
+      cdnId,
       uploadDate: new Date().toISOString(),
     };
   },
@@ -56,7 +70,7 @@ export const bunny = {
       PROJECT: cfg.projectId,
     });
 
-    let response = await fetch(fetchUrl, {
+    let response = await request(fetchUrl, {
       method: 'GET',
       headers: {
         'AccessKey': storagePassword,
@@ -74,12 +88,12 @@ export const bunny = {
       PROJECT: cfg.projectId,
     });
 
-    await fetch(removeUrl, {
+    await request(removeUrl, {
       method: 'DELETE',
       headers: {
         'AccessKey': storagePassword,
       },
-    });
+    }, [404]);
   },
 };
 

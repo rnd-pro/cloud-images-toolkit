@@ -1,5 +1,7 @@
 declare type CloudImageDescriptor = {
   cdnId: string,
+  /** ID for the CDN API, if it differs from the one in image URLs */
+  remoteId?: string,
   uploadDate: string,
   imageName: string,
   alt: string,
@@ -14,14 +16,20 @@ declare type CdnType = 'cloudflare' | 'cloudinary' | 'imagekit' | 'bunny';
 
 declare type CdnUploadResult = {
   cdnId: string,
+  remoteId?: string,
   uploadDate: string,
+};
+
+declare type SyncResult = {
+  done: number,
+  failed: number,
 };
 
 declare type CdnConnector = {
   name: string,
-  upload: (imgBytes: Uint8Array<ArrayBuffer>, fileName: string, cfg: CITConfig) => Promise<CdnUploadResult>,
+  upload: (imgBytes: Uint8Array<ArrayBuffer>, fileName: string, cfg: CITConfig, imgPath: string) => Promise<CdnUploadResult>,
   fetchBlob: (cdnId: string, cfg: CITConfig) => Promise<ArrayBuffer>,
-  remove: (cdnId: string, cfg: CITConfig) => Promise<void>,
+  remove: (remoteId: string, cfg: CITConfig) => Promise<void>,
   applyDefaults: (cfg: Partial<CITConfig>) => void,
   parseApiKey: (apiKeyRaw: string) => void,
 };
@@ -47,6 +55,8 @@ declare type CITConfig = {
   imgTypes: string[],
   wsPort?: number,
   httpPort?: number,
+  /** Network address of the dashboard, 127.0.0.1 by default */
+  host?: string,
 };
 
 declare type CITRawConfig = CITConfig | CITConfig[];

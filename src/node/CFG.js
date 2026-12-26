@@ -72,7 +72,14 @@ for (let i = 0; i < configArray.length; i++) {
   let cfg = configArray[i];
   let label = cfg.name || `Collection #${i}`;
 
-  let connector = resolveConnector(cfg);
+  /** @type {CdnConnector | null} */
+  let connector;
+  try {
+    connector = resolveConnector(cfg);
+  } catch (err) {
+    console.error(`🔴 [${label}] ${err.message}`);
+    process.exit(1);
+  }
 
   let requiredFields = [...ALWAYS_REQUIRED];
   if (!connector) {
@@ -102,6 +109,10 @@ for (let i = 0; i < configArray.length; i++) {
       process.exit(1);
     }
     connector.applyDefaults(cfg);
+    if (!cfg.projectId) {
+      console.error(`🔴 [${label}] Missing required field in ${CONFIG_FILE}: projectId`);
+      process.exit(1);
+    }
     console.log(`✅ [${label}] CDN connector: ${connector.name}`);
   }
 
@@ -114,9 +125,9 @@ for (let i = 0; i < configArray.length; i++) {
   connectors.push(connector);
 }
 
-// Resolve ports: first config that defines them wins, else auto-discover
-let wsPort = configs.find((c) => c.wsPort)?.wsPort;
-let httpPort = configs.find((c) => c.httpPort)?.httpPort;
+// Resolve ports: first config that defines them wins, then the ports used before a restart, else auto-discover
+let wsPort = configs.find((c) => c.wsPort)?.wsPort || Number(process.env.CIT_WS_PORT);
+let httpPort = configs.find((c) => c.httpPort)?.httpPort || Number(process.env.CIT_HTTP_PORT);
 
 if (!wsPort || !httpPort) {
   let needed = (!wsPort ? 1 : 0) + (!httpPort ? 1 : 0);
@@ -129,7 +140,27 @@ if (!wsPort || !httpPort) {
 export { configs, connectors };
 
 /** @type {{ ws: number, http: number }} */
-export const ports = { ws: wsPort, http: httpPort };
+export const ports = {
+  ws: wsPort,
+  http: httpPort,
+};
+
+/** The dashboard can delete images and change files, so it is not visible to the network by default */
+export const host = configs.find((c) => c.host)?.host || '127.0.0.1';
+
+/**
+ * @param {number} [index=0]
+ * @returns {{ cfg: CITConfig, connector: CdnConnector | null }}
+ */
+export function getCollection(index = 0) {
+  if (!configs[index]) {
+    throw new Error(`Unknown collection: ${index}`);
+  }
+  return {
+    cfg: configs[index],
+    connector: connectors[index],
+  };
+}
 
 /**
  * @type {CITConfig}

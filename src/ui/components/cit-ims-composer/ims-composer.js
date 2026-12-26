@@ -102,7 +102,7 @@ export class ImsComposer extends Symbiote {
         data: {
           hash: this.$.currentHash,
           srcData: this.srcData,
-          collectionIndex: this.$['^activeCollectionIndex'],
+          collectionIndex: this.$['APP/collectionIndex'],
         },
       });
       this.$['^message'] = 'Saving...';
@@ -128,7 +128,6 @@ export class ImsComposer extends Symbiote {
 
     onSrcDataImageLocalPathInput: (e) => {
       this.$.srcDataImageLocalPath = e.target.value;
-      console.log(this.$.srcDataImageLocalPath);
       this.$.ableToSave = true;
     },
 
@@ -140,7 +139,7 @@ export class ImsComposer extends Symbiote {
         data: {
           localPath: this.$.srcDataImageLocalPath,
           imgData: this.$.dataImageSrc,
-          collectionIndex: this.$['^activeCollectionIndex'],
+          collectionIndex: this.$['APP/collectionIndex'],
         },
       });
       this.$['^message'] = 'Publishing to CDN...';
@@ -155,7 +154,7 @@ export class ImsComposer extends Symbiote {
   }
 
   get htmlEmbedCode() {
-    let activeCfg = configs[this.$['^activeCollectionIndex']] || CFG;
+    let activeCfg = configs[this.$['APP/collectionIndex']] || CFG;
     let url = activeCfg.imsUrlTemplate ? activeCfg.imsUrlTemplate.replace('{HASH}', this.$.currentHash) : this.$.imsDataUrl;
     let tag = this.$.useCommonViewer ? 'ims-viewer' : `ims-${this.$.imsType}`;
     return /*html*/ `<${tag} src-data="${url}"></${tag}>`;
@@ -163,14 +162,16 @@ export class ImsComposer extends Symbiote {
 
   async #applyData(srcData) {
     let srcDataString = JSON.stringify(srcData);
-    let url = 'data:application/json;base64,' + btoa(srcDataString);
+    // `btoa` accepts only single-byte characters, captions can be in any language
+    let binaryString = Array.from(new TextEncoder().encode(srcDataString), (byte) => String.fromCharCode(byte)).join('');
+    let url = 'data:application/json;base64,' + btoa(binaryString);
     this.$.imsDataUrl = url;
     this.$.dataImageSrc = await dataToImage(srcData);
     this.$.imsType = srcData.imsType;
     this.$.currentHash = await getHash(srcDataString);
     this.$.htmlCode = this.htmlEmbedCode;
     this.$.ableToSave = !this.$.savedHashes.includes(this.$.currentHash);
-    let activeCfg = configs[this.$['^activeCollectionIndex']] || CFG;
+    let activeCfg = configs[this.$['APP/collectionIndex']] || CFG;
     if (!this.$.srcDataImageLocalPath || this.$.ableToSave) {
       this.$.srcDataImageLocalPath = `${activeCfg.imgSrcFolder}ims-data-images/${srcData.imsType}_v${srcData.version}/${(new Date()).toISOString().split('T')[0] + '_' + this.$.currentHash.slice(0, 5)}.png`;
     }
@@ -204,7 +205,7 @@ export class ImsComposer extends Symbiote {
       let typeData = typeMap[val];
       let srcData = new typeData();
 
-      let activeCfg = configs[this.$['^activeCollectionIndex']] || CFG;
+      let activeCfg = configs[this.$['APP/collectionIndex']] || CFG;
 
       if (Object.hasOwn(srcData, 'urlTemplate')) {
         srcData.urlTemplate = activeCfg.imgUrlTemplate;
@@ -217,7 +218,7 @@ export class ImsComposer extends Symbiote {
       }
 
       if (Object.hasOwn(srcData, 'cdnIdList')) {
-        let imgData = await getCloudImagesData(this.$['^activeCollectionIndex']);
+        let imgData = await getCloudImagesData(this.$['APP/collectionIndex']);
         for (let uid of selection) {
           if (imgData[uid] && imgData[uid].cdnId) {
             srcData.cdnIdList.push(imgData[uid].cdnId);

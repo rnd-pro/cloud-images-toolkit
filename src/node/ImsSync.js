@@ -1,9 +1,22 @@
 import fs from 'fs';
-import { configs } from './CFG.js';
+import path from 'path';
+import { configs, getCollection } from './CFG.js';
 import { checkDir } from './FolderSync.js';
 
 /** @type {Record<string, ReturnType<typeof setTimeout>>} */
 let watchTimeouts = {};
+
+/**
+ * @param {CITConfig} cfg
+ * @param {string} hash
+ * @returns {string}
+ */
+function getDescriptorPath(cfg, hash) {
+  if (!hash || path.basename(hash) !== hash) {
+    throw new Error(`Invalid IMS descriptor name: ${hash}`);
+  }
+  return `${cfg.imsDataFolder}/${hash}.json`.replaceAll('//', '/');
+}
 
 export class ImsSync {
 
@@ -81,12 +94,12 @@ export class ImsSync {
    * @param {number} [collectionIndex=0]
    */
   static save(hash, data, collectionIndex = 0) {
-    let cfg = configs[collectionIndex];
-    if (!cfg?.imsDataFolder) return;
-    checkDir(cfg.imsDataFolder + '/tmp.json');
-    let path = `${cfg.imsDataFolder}/${hash}.json`.replaceAll('//', '/');
+    let { cfg } = getCollection(collectionIndex);
+    if (!cfg.imsDataFolder) return;
+    let descriptorPath = getDescriptorPath(cfg, hash);
+    checkDir(descriptorPath);
     let jsonStr = cfg.imsDataMinify === false ? JSON.stringify(data, null, 2) : JSON.stringify(data);
-    fs.writeFileSync(path, jsonStr);
+    fs.writeFileSync(descriptorPath, jsonStr);
   }
 
   /**
@@ -94,14 +107,10 @@ export class ImsSync {
    * @param {number} [collectionIndex=0]
    */
   static delete(hash, collectionIndex = 0) {
-    let cfg = configs[collectionIndex];
-    if (!cfg?.imsDataFolder || !fs.existsSync(cfg.imsDataFolder)) return;
-    let files = fs.readdirSync(cfg.imsDataFolder);
-    files.forEach(file => {
-      if (file.startsWith(hash) && file.endsWith('.json')) {
-        let fullPath = `${cfg.imsDataFolder}/${file}`.replaceAll('//', '/');
-        fs.unlinkSync(fullPath);
-      }
+    let { cfg } = getCollection(collectionIndex);
+    if (!cfg.imsDataFolder) return;
+    fs.rmSync(getDescriptorPath(cfg, hash), {
+      force: true,
     });
   }
 

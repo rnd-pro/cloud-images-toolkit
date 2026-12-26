@@ -1,12 +1,11 @@
 import { html } from '@symbiotejs/symbiote';
 import { icon } from '../../icon.js';
-import { CFG } from '../../../node/CFG.js';
 
 export default html`
 <div toolbar caption="Filtering & Selection">
   <div controls grow>
-    <info-row caption="Filtered: ">{{^filteredSize}}</info-row>
-    <info-row caption="Selected: ">{{^selectionSize}}</info-row>
+    <info-row caption="Filtered: " ${{textContent: '^filteredSize'}}></info-row>
+    <info-row caption="Selected: " ${{textContent: '^selectionSize'}}></info-row>
   </div>
   <input 
     type="text"
@@ -68,11 +67,7 @@ export default html`
 </div>
 
 <div toolbar caption="CDN Variants" ${{'@disabled': '!current'}}>
-  <div controls ${{onclick: '^onVariantClick'}}>
-    ${CFG.variants.map((v) => {
-      return html`<button variant="${v}">${v}</button>`;
-    }).join('')}
-  </div>
+  <div controls ${{onclick: '^onVariantClick', innerHTML: 'variantButtons'}}></div>
 </div>
 
 <div toolbar caption="Embed Code" ${{'@disabled': '!current'}}>

@@ -1,10 +1,13 @@
 import fs from 'fs';
-import { configs, connectors } from './CFG.js';
+import path from 'path';
+import { configs, connectors, getCollection } from './CFG.js';
 import { getAspectRatio } from '../iso/getAspectRatio.js';
 import { imageSize } from 'image-size';
 import { fillTpl } from '../iso/fillTpl.js';
+import { request } from './request.js';
 
 const DEFAULT_IMG_TYPES = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'];
+const UPLOAD_RETRIES = 3;
 
 /**
  * @param {CITConfig} cfg
@@ -27,11 +30,34 @@ function getImgCloudData(syncDataPath) {
   return imgCloudData;
 }
 
+/** @param {string} fullPath */
 export function checkDir(fullPath) {
-  let dirPath = fullPath.split('/').slice(0, -1).join('/');
-  if (!fs.existsSync(dirPath)) {
-    fs.mkdirSync(dirPath, { recursive: true });
-  }
+  fs.mkdirSync(path.dirname(fullPath), {
+    recursive: true,
+  });
+}
+
+/**
+ * Always reads the file before a change: requests to the CDN take time,
+ * and the data may be edited while they are in progress
+ * @param {CITConfig} cfg
+ * @param {(imgCloudData: Object<string, CloudImageDescriptor>) => void} change
+ */
+function updateSyncData(cfg, change) {
+  let imgCloudData = getImgCloudData(cfg.syncDataPath);
+  change(imgCloudData);
+  checkDir(cfg.syncDataPath);
+  fs.writeFileSync(cfg.syncDataPath, JSON.stringify(imgCloudData, null, 2));
+}
+
+/**
+ * @param {string} folder
+ * @param {string} filePath
+ * @returns {boolean}
+ */
+function isInsideFolder(folder, filePath) {
+  let relative = path.relative(path.resolve(folder), path.resolve(filePath));
+  return !!relative && relative.split(path.sep)[0] !== '..' && !path.isAbsolute(relative);
 }
 
 /**
@@ -76,109 +102,176 @@ let waitFor = (ms) => {
 };
 
 /**
- * @param {string} folderPath
+ * @param {string} imgPath
  * @param {CITConfig} cfg
  * @param {CdnConnector | null} connector
- * @param {{ retries: number }} state
+ * @returns {Promise<CloudImageDescriptor>}
  */
-async function processSrcFolder(folderPath, cfg, connector, state, onUpdate) {
+async function uploadImage(imgPath, cfg, connector) {
+  let imgBytes = fs.readFileSync(imgPath);
+  let imgDimensions = imageSize(new Uint8Array(imgBytes));
+  let fileName = imgPath.split('/').pop();
+
+  /** @type {CdnUploadResult} */
+  let uploadResult;
+
+  if (connector) {
+    uploadResult = await connector.upload(imgBytes, fileName, cfg, imgPath);
+  } else {
+    let formData = new FormData();
+    formData.append('file', new File([imgBytes], fileName));
+    formData.append('metadata', JSON.stringify({
+      localPath: imgPath,
+    }));
+    let uploadUrl = fillTpl(cfg.uploadUrlTemplate, {
+      PROJECT: cfg.projectId,
+    });
+    let response = await (await request(uploadUrl, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${cfg.apiKey}`,
+      },
+      body: formData,
+    })).json();
+    uploadResult = {
+      cdnId: response.result.id,
+      uploadDate: response.result.uploaded,
+    };
+  }
+
+  if (!uploadResult.cdnId) {
+    throw new Error('The CDN returned no image ID');
+  }
+
+  return {
+    ...uploadResult,
+    imageName: fileName,
+    alt: '',
+    tags: [],
+    width: imgDimensions.width.toString(),
+    height: imgDimensions.height.toString(),
+    aspectRatio: getAspectRatio(imgDimensions.width, imgDimensions.height),
+    srcFormat: imgPath.split('.').pop().toUpperCase(),
+  };
+}
+
+/**
+ * @param {CITConfig} cfg
+ * @param {CdnConnector | null} connector
+ * @returns {Promise<SyncResult>}
+ */
+async function uploadNewImages(cfg, connector) {
+  let result = {
+    done: 0,
+    failed: 0,
+  };
   let imgCloudData = getImgCloudData(cfg.syncDataPath);
-  let images = findAllImages(folderPath, getImgTypes(cfg));
-  let hasErrors = false;
+  let newImages = findAllImages(cfg.imgSrcFolder, getImgTypes(cfg)).filter((imgPath) => {
+    return !Object.hasOwn(imgCloudData, imgPath);
+  });
 
-  let hasUploads = false;
-
-  for (let imgPath of images) {
-    if (imgCloudData[imgPath]) {
+  for (let imgPath of newImages) {
+    if (!fs.existsSync(imgPath)) {
       continue;
     }
-    hasUploads = true;
     console.log(`[${cfg.name}] Uploading image: `, imgPath);
-
     try {
-      let imgBytes = fs.readFileSync(imgPath);
-      let imgDimensions = imageSize(new Uint8Array(imgBytes));
-      let fileName = imgPath.split('/').pop();
-
-      /** @type {CdnUploadResult} */
-      let uploadResult;
-
-      if (connector) {
-        uploadResult = await connector.upload(imgBytes, fileName, cfg);
-      } else {
-        let formData = new FormData();
-        formData.append('file', new File([imgBytes], fileName));
-        formData.append('metadata', JSON.stringify({ localPath: imgPath }));
-        let uploadUrl = fillTpl(cfg.uploadUrlTemplate, {
-          PROJECT: cfg.projectId,
-        });
-        let response = await (await fetch(uploadUrl, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${cfg.apiKey}`,
-          },
-          body: formData,
-        })).json();
-        uploadResult = {
-          cdnId: response.result.id,
-          uploadDate: response.result.uploaded,
-        };
-      }
-
-      /** @type {CloudImageDescriptor} */
-      let imgDesc = {
-        cdnId: uploadResult.cdnId,
-        uploadDate: uploadResult.uploadDate,
-        imageName: fileName,
-        alt: '',
-        tags: [],
-        width: imgDimensions.width.toString(),
-        height: imgDimensions.height.toString(),
-        aspectRatio: getAspectRatio(imgDimensions.width, imgDimensions.height),
-        srcFormat: imgPath.split('.').pop().toUpperCase(),
-      };
-      imgCloudData[imgPath] = imgDesc;
-      checkDir(cfg.syncDataPath);
-      fs.writeFileSync(cfg.syncDataPath, JSON.stringify(imgCloudData, null, 2));
+      let imgDesc = await uploadImage(imgPath, cfg, connector);
+      updateSyncData(cfg, (data) => {
+        data[imgPath] = imgDesc;
+      });
+      result.done++;
     } catch (error) {
       console.error(`[${cfg.name}] Error uploading image "${imgPath}":`, error.message || error);
-      hasErrors = true;
+      result.failed++;
     }
   }
 
-  if (hasErrors && state.retries > 0) {
-    state.retries--;
-    await waitFor(2000);
-    await processSrcFolder(folderPath, cfg, connector, state, onUpdate);
-  } else {
-    state.retries = 3;
-    if (hasUploads) {
-      console.log(`[${cfg.name}] ${hasErrors ? 'Uploading finished with errors' : 'Uploading finished successfully'}`);
-      if (onUpdate) onUpdate();
+  return result;
+}
+
+/**
+ * @param {CITConfig} cfg
+ * @param {CdnConnector | null} connector
+ * @returns {Promise<SyncResult>}
+ */
+async function processSrcFolder(cfg, connector) {
+  let done = 0;
+  let failed = 0;
+  for (let attempt = 0; attempt <= UPLOAD_RETRIES; attempt++) {
+    if (attempt) {
+      await waitFor(2000);
+    }
+    let result = await uploadNewImages(cfg, connector);
+    done += result.done;
+    failed = result.failed;
+    if (!failed) {
+      break;
     }
   }
+  return {
+    done,
+    failed,
+  };
+}
+
+/**
+ * Only one upload run per collection works at a time: parallel runs upload the same image twice.
+ * A call during a run starts one more run after it.
+ * @param {CITConfig} cfg
+ * @param {CdnConnector | null} connector
+ * @param {(result: SyncResult) => void} [onUpdate]
+ * @returns {() => Promise<void>}
+ */
+function createSyncTask(cfg, connector, onUpdate) {
+  let isRunning = false;
+  let isQueued = false;
+
+  return async () => {
+    isQueued = true;
+    if (isRunning) {
+      return;
+    }
+    isRunning = true;
+    try {
+      while (isQueued) {
+        isQueued = false;
+        let result = await processSrcFolder(cfg, connector);
+        if (result.done || result.failed) {
+          console.log(`[${cfg.name}] ${result.failed ? 'Uploading finished with errors' : 'Uploading finished successfully'}`);
+          onUpdate?.(result);
+        }
+      }
+    } catch (error) {
+      console.error(`[${cfg.name}] Sync error:`, error.message || error);
+    } finally {
+      isRunning = false;
+    }
+  };
 }
 
 export class FolderSync {
 
+  /** @param {(result: SyncResult) => void} [onUpdate] */
   static startAll(onUpdate) {
-    for (let i = 0; i < configs.length; i++) {
-      let cfg = configs[i];
-      let connector = connectors[i];
-      let state = { retries: 3 };
+    configs.forEach((cfg, i) => {
+      fs.mkdirSync(cfg.imgSrcFolder, {
+        recursive: true,
+      });
 
-      processSrcFolder(cfg.imgSrcFolder, cfg, connector, state, onUpdate);
+      let sync = createSyncTask(cfg, connectors[i], onUpdate);
+      /** @type {ReturnType<typeof setTimeout>} */
+      let watchTimeout;
+
+      sync();
 
       fs.watch(cfg.imgSrcFolder, {
         recursive: true,
       }, () => {
-        clearTimeout(state._watchTimeout);
-        state._watchTimeout = setTimeout(() => {
-          state.retries = 3;
-          processSrcFolder(cfg.imgSrcFolder, cfg, connector, state, onUpdate);
-        }, 1000);
+        clearTimeout(watchTimeout);
+        watchTimeout = setTimeout(sync, 1000);
       });
-    }
+    });
   }
 
   /** @deprecated Use startAll() */
@@ -205,98 +298,138 @@ export class FolderSync {
   }
 
   /**
+   * @param {Object<string, Partial<CloudImageDescriptor>>} update
+   * @param {number} [collectionIndex=0]
+   */
+  static edit(update, collectionIndex = 0) {
+    let { cfg } = getCollection(collectionIndex);
+    updateSyncData(cfg, (data) => {
+      Object.keys(update).forEach((imgPath) => {
+        if (Object.hasOwn(data, imgPath)) {
+          Object.assign(data[imgPath], update[imgPath]);
+        }
+      });
+    });
+  }
+
+  /**
    * @param {string[]} selection
    * @param {number} [collectionIndex=0]
+   * @returns {Promise<SyncResult>}
    */
   static async fetch(selection, collectionIndex = 0) {
-    let cfg = configs[collectionIndex];
-    let connector = connectors[collectionIndex];
+    let { cfg, connector } = getCollection(collectionIndex);
     let imgCloudData = getImgCloudData(cfg.syncDataPath);
-    let promises = [];
-    for (let imgPath of selection) {
-      if (imgCloudData[imgPath] && !fs.existsSync(imgPath)) {
-        let p = (async () => {
-          try {
-            /** @type {ArrayBuffer} */
-            let imgBytes;
-            if (connector) {
-              imgBytes = await connector.fetchBlob(imgCloudData[imgPath].cdnId, cfg);
-            } else {
-              imgBytes = await (await fetch(fillTpl(cfg.fetchUrlTemplate, {
-                UID: imgCloudData[imgPath].cdnId,
-                PROJECT: cfg.projectId,
-              }), {
-                method: 'GET',
-                headers: {
-                  'Authorization': `Bearer ${cfg.apiKey}`,
-                },
-              })).arrayBuffer();
-            }
-            checkDir(imgPath);
-            fs.writeFileSync(imgPath, Buffer.from(imgBytes), {
-              encoding: 'binary',
-            });
-          } catch (error) {
-            console.error(`[${cfg.name}] Error fetching image "${imgPath}":`, error.message || error);
-          }
-        })();
-        promises.push(p);
+    let remoteImages = selection.filter((imgPath) => {
+      return Object.hasOwn(imgCloudData, imgPath) && !fs.existsSync(imgPath);
+    });
+    let result = {
+      done: 0,
+      failed: 0,
+    };
+
+    await Promise.all(remoteImages.map(async (imgPath) => {
+      let { cdnId } = imgCloudData[imgPath];
+      try {
+        /** @type {ArrayBuffer} */
+        let imgBytes;
+        if (connector) {
+          imgBytes = await connector.fetchBlob(cdnId, cfg);
+        } else {
+          imgBytes = await (await request(fillTpl(cfg.fetchUrlTemplate, {
+            UID: cdnId,
+            PROJECT: cfg.projectId,
+          }), {
+            method: 'GET',
+            headers: {
+              'Authorization': `Bearer ${cfg.apiKey}`,
+            },
+          })).arrayBuffer();
+        }
+        checkDir(imgPath);
+        fs.writeFileSync(imgPath, Buffer.from(imgBytes));
+        result.done++;
+      } catch (error) {
+        console.error(`[${cfg.name}] Error fetching image "${imgPath}":`, error.message || error);
+        result.failed++;
       }
-    }
-    await Promise.all(promises);
+    }));
+
+    return result;
   }
 
   /**
    * @param {string[]} selection
    * @param {number} [collectionIndex=0]
+   * @returns {Promise<SyncResult>}
    */
   static async remove(selection, collectionIndex = 0) {
-    let cfg = configs[collectionIndex];
-    let connector = connectors[collectionIndex];
+    let { cfg, connector } = getCollection(collectionIndex);
     let imgCloudData = getImgCloudData(cfg.syncDataPath);
-    let promises = [];
-    for (let imgPath of selection) {
-      if (imgCloudData[imgPath]) {
-        let p = (async () => {
-          try {
-            if (connector) {
-              await connector.remove(imgCloudData[imgPath].cdnId, cfg);
-            } else {
-              await fetch(fillTpl(cfg.removeUrlTemplate, {
-                UID: imgCloudData[imgPath].cdnId,
-                PROJECT: cfg.projectId,
-              }), {
-                method: 'DELETE',
-                headers: {
-                  'Authorization': `Bearer ${cfg.apiKey}`,
-                },
-              });
-            }
-            delete imgCloudData[imgPath];
-            if (fs.existsSync(imgPath)) {
-              fs.unlinkSync(imgPath);
-            }
-            await FolderSync.writeSyncData(cfg.syncDataPath, imgCloudData);
-          } catch (error) {
-            console.error(`[${cfg.name}] Error deleting image "${imgPath}":`, error.message || error);
-          }
-        })();
-        promises.push(p);
+    /** @type {string[]} */
+    let removed = [];
+    let images = selection.filter((imgPath) => {
+      return Object.hasOwn(imgCloudData, imgPath);
+    });
+
+    await Promise.all(images.map(async (imgPath) => {
+      let { cdnId, remoteId } = imgCloudData[imgPath];
+      try {
+        if (connector) {
+          await connector.remove(remoteId || cdnId, cfg);
+        } else {
+          await request(fillTpl(cfg.removeUrlTemplate, {
+            UID: cdnId,
+            PROJECT: cfg.projectId,
+          }), {
+            method: 'DELETE',
+            headers: {
+              'Authorization': `Bearer ${cfg.apiKey}`,
+            },
+          }, [404]);
+        }
+        fs.rmSync(imgPath, {
+          force: true,
+        });
+        removed.push(imgPath);
+      } catch (error) {
+        console.error(`[${cfg.name}] Error deleting image "${imgPath}":`, error.message || error);
       }
+    }));
+
+    if (removed.length) {
+      updateSyncData(cfg, (data) => {
+        removed.forEach((imgPath) => {
+          delete data[imgPath];
+        });
+      });
     }
-    await Promise.all(promises);
+
+    return {
+      done: removed.length,
+      failed: images.length - removed.length,
+    };
   }
 
   /**
-   * @param {String} path 
-   * @param {String} srcUrl
+   * @param {string} imgPath
+   * @param {string} imgData - image data URL
+   * @param {number} [collectionIndex=0]
    */
-  static async saveImage(path, srcUrl) {
-    checkDir(path);
-    let arrBuffer = await (await (fetch(srcUrl))).arrayBuffer();
-    fs.writeFileSync(path, Buffer.from(arrBuffer), {
-      encoding: 'binary',
-    });
+  static async saveImage(imgPath, imgData, collectionIndex = 0) {
+    let { cfg } = getCollection(collectionIndex);
+    if (!isInsideFolder(cfg.imgSrcFolder, imgPath)) {
+      throw new Error(`The path is outside of the image folder: ${imgPath}`);
+    }
+    if (!imgData?.startsWith('data:image/')) {
+      throw new Error('Only images can be saved');
+    }
+    if (Object.hasOwn(getImgCloudData(cfg.syncDataPath), imgPath)) {
+      throw new Error(`${imgPath} is already in the collection. Delete it first to upload another version.`);
+    }
+    let imgBytes = await (await fetch(imgData)).arrayBuffer();
+    checkDir(imgPath);
+    fs.writeFileSync(imgPath, Buffer.from(imgBytes));
   }
 
 }

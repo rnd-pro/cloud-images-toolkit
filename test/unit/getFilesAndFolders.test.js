@@ -77,4 +77,27 @@ describe('getFilesAndFolders', () => {
     assert.equal(Object.keys(result.files).length, 1);
     assert.equal(Object.keys(result.folders).length, 1);
   });
+
+  it('shows only the opened folder, not folders with a similar name', () => {
+    let data = {
+      './store/1/a.png': mockDescriptor('a.png'),
+      './store/11/b.png': mockDescriptor('b.png'),
+      './store/1/1/c.png': mockDescriptor('c.png'),
+    };
+    let result = getFilesAndFolders(data, './store/', '1/', '', true);
+    assert.deepEqual(Object.keys(result.files), ['./store/1/a.png']);
+    assert.deepEqual(result.folders['1'].content, ['./store/1/1/c.png']);
+    assert.equal(result.folders['1'].path, '1/1');
+  });
+
+  it('does not cut folder names by a pattern', () => {
+    let data = {
+      './store/cats/big/a.png': mockDescriptor('a.png'),
+      './store/cats/b.png': mockDescriptor('b.png'),
+    };
+    let result = getFilesAndFolders(data, './store/', 'cat');
+    assert.deepEqual(Object.keys(result.files), ['./store/cats/b.png']);
+    assert.deepEqual(Object.keys(result.folders), ['big']);
+    assert.equal(result.folders['big'].path, 'cats/big');
+  });
 });

@@ -1,8 +1,9 @@
 import version from 'immersive-media-spots/lib/version.js';
 import fs from 'fs';
+import { findPackageJSON } from 'node:module';
 
 let imsVersion = version;
-let symbioteVersion = JSON.parse(fs.readFileSync('./node_modules/@symbiotejs/symbiote/package.json').toString()).version;
+let symbioteVersion = JSON.parse(fs.readFileSync(findPackageJSON('@symbiotejs/symbiote', import.meta.url)).toString()).version;
 
 export default /*html*/ `<!DOCTYPE html>
 <html lang="en">
@@ -26,7 +27,7 @@ export default /*html*/ `<!DOCTYPE html>
       }
     }
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/x-boost/tags/x-cfg.js/+esm" type="module"></script>
+  <script src="https://cdn.jsdelivr.net/npm/x-boost@0.1.1/tags/x-cfg.js/+esm" type="module"></script>
   {{SCRIPT}}
 </head>
 <body>

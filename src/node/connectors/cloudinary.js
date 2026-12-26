@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { fillTpl } from '../../iso/fillTpl.js';
+import { request } from '../request.js';
 
 /**
  * @param {Object<string, string>} params
@@ -51,7 +52,7 @@ export const cloudinary = {
       PROJECT: cfg.projectId,
     });
 
-    let response = await (await fetch(uploadUrl, {
+    let response = await (await request(uploadUrl, {
       method: 'POST',
       body: formData,
     })).json();
@@ -68,7 +69,7 @@ export const cloudinary = {
       PROJECT: cfg.projectId,
     });
 
-    let response = await fetch(fetchUrl, {
+    let response = await request(fetchUrl, {
       method: 'GET',
     });
 
@@ -92,10 +93,10 @@ export const cloudinary = {
     formData.append('timestamp', timestamp);
     formData.append('signature', signature);
 
-    await fetch(removeUrl, {
+    await request(removeUrl, {
       method: 'POST',
       body: formData,
-    });
+    }, [404]);
   },
 };
 

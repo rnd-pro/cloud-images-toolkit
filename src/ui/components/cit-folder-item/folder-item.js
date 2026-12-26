@@ -4,20 +4,20 @@ import styles from './css.js';
 export class FolderItem extends Symbiote {
 
   onClick = () => {
-    this.classList.toggle('selected');
-    let sel = this.$['^selection'];
+    let isSelected = this.classList.toggle('selected');
+    let selectionSet = new Set(this.$['^selection']);
     this.$.content.forEach((key) => {
-      if (this.classList.contains('selected')) {
-        sel.push(key);
+      if (isSelected) {
+        selectionSet.add(key);
       } else {
-        sel = sel.filter((k) => k !== key);
+        selectionSet.delete(key);
       }
     });
-    this.$['^selection'] = sel;
+    this.$['^selection'] = Array.from(selectionSet);
   }
 
   onDblClick = () => {
-    this.$['^folderHistory'] = [...this.$['^folderHistory'], this.$._KEY_];
+    this.$['^folderHistory'] = this.$.path.split('/').filter(Boolean);
     this.$['^filterSubstr'] = this.$['^folderHistory'].join('/') + '/';
     this.$['^scrollTop']();
   }
@@ -27,11 +27,7 @@ export class FolderItem extends Symbiote {
     this.addEventListener('dblclick', this.onDblClick);
     
     this.sub('^selection', (/** @type {Array<string>} */ val) => {
-      if (!val.length) {
-        this.classList.remove('selected');
-      } else if (this.$['^selection'].includes(this.$.content[0])) {
-        this.classList.add('selected');
-      }
+      this.classList.toggle('selected', this.$.content.every((key) => val.includes(key)));
     });
   }
 

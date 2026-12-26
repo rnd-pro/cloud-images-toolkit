@@ -16,7 +16,7 @@ export default class ImgItem extends Symbiote {
    * @returns 
    */
   #getImgUrl(isPreview = false) {
-    let activeCfg = configs[this.$['^activeCollectionIndex']] || CFG;
+    let activeCfg = configs[this.$['APP/collectionIndex']] || CFG;
     let variants = getVariantsNum(activeCfg.variants);
     return fillTpl(activeCfg.previewUrlTemplate || activeCfg.imgUrlTemplate, {
       UID: this.$.cdnId,

@@ -30,6 +30,12 @@ class CitUi extends Symbiote {
   /** @type {number} */
   #filterTimeout;
 
+  /** @type {Object<string, CloudImageDescriptor>} */
+  #cloudImagesData = {};
+
+  /** Only the last requested data is shown */
+  #dataRequestId = 0;
+
   init$ = {
     filesRenderData: {},
     foldersRenderData: {},
@@ -92,7 +98,7 @@ class CitUi extends Symbiote {
 
     copySelectionJson: async () => {
       let selection = sortBySubNumber(this.$.selection).map((path) => {
-        return this.$.filesRenderData[path].cdnId;
+        return this.#cloudImagesData[path].cdnId;
       });
       await navigator.clipboard.writeText(JSON.stringify(selection, undefined, 2));
       this.$.message = `Selection of ${this.$.selection.length} image${s(this.$.selection)} is copied to clipboard in JSON format`;
@@ -220,11 +226,11 @@ class CitUi extends Symbiote {
       this.$.selection.forEach((key) => {
         let partialUpdate = {};
         if (alt !== undefined) {
-          this.$.filesRenderData[key].alt = alt;
+          this.#cloudImagesData[key].alt = alt;
           partialUpdate.alt = alt;
         }
         if (tags !== undefined) {
-          this.$.filesRenderData[key].tags = tags;
+          this.#cloudImagesData[key].tags = tags;
           partialUpdate.tags = tags;
         }
         if (Object.keys(partialUpdate).length > 0) {
@@ -238,6 +244,7 @@ class CitUi extends Symbiote {
           data: { update, collectionIndex: this.$['APP/collectionIndex'] },
         });
         this.notify('filesRenderData');
+        this.#updateEmbedCode();
       }
     },
 
@@ -269,15 +276,25 @@ class CitUi extends Symbiote {
     },
   }
 
+  get #folderPath() {
+    return this.$.folderHistory.length ? this.$.folderHistory.join('/') + '/' : '';
+  }
+
+  #updateEmbedCode() {
+    let image = this.#cloudImagesData[this.$.current?.$._KEY_];
+    if (!image) {
+      return;
+    }
+    let { imgUrlTemplate, variants } = configs[this.$['APP/collectionIndex']] || CFG;
+    this.$.embedCode = getImgCode(image.cdnId, imgUrlTemplate, variants, image.alt);
+  }
+
   renderCallback() {
     this.sub('current', (val) => {
       if (!val) {
         return;
       }
-      let activeCfg = configs[this.$['APP/collectionIndex']] || CFG;
-      if (val.$.cdnId && !val.$.imsType) {
-        this.$.embedCode = getImgCode(val.$.cdnId, activeCfg.variants, val.$.alt);
-      }
+      this.#updateEmbedCode();
     });
 
     this.sub('APP/uiCtx', (val) => {
@@ -285,13 +302,21 @@ class CitUi extends Symbiote {
       this.$.current = null;
       if (val === 'ims') {
         this.loadImsData();
+      } else if (val === 'images') {
+        applyFilters();
       }
-    });
+    }, false);
     
     const applyFilters = async () => {
+      let requestId = ++this.#dataRequestId;
       let activeCfg = configs[this.$['APP/collectionIndex']] || CFG;
       let cloudImagesData = await getCloudImagesData(this.$['APP/collectionIndex']);
-      let rData = getFilesAndFolders(cloudImagesData, activeCfg.imgSrcFolder, this.$.filterSubstr, this.$.tagFilterSubstr); 
+      if (requestId !== this.#dataRequestId) {
+        return;
+      }
+      this.#cloudImagesData = cloudImagesData;
+      let filter = this.$.filterSubstr;
+      let rData = getFilesAndFolders(cloudImagesData, activeCfg.imgSrcFolder, filter, this.$.tagFilterSubstr, filter === this.#folderPath);
       this.$.filesRenderData = rData.files;
       this.$.foldersRenderData = rData.folders;
       this.$.hasItems = Object.keys(rData.files).length > 0 || Object.keys(rData.folders).length > 0;
@@ -304,14 +329,15 @@ class CitUi extends Symbiote {
     };
     
     this.sub('filterSubstr', applyFilters);
-    this.sub('tagFilterSubstr', applyFilters);
-    this.sub('APP/collectionIndex', async () => {
-      if (this.$['APP/uiCtx'] === 'images') {
-        applyFilters();
-      } else if (this.$['APP/uiCtx'] === 'ims') {
+    this.sub('tagFilterSubstr', applyFilters, false);
+    this.sub('APP/collectionIndex', () => {
+      // Folders of the previous collection do not exist in this one
+      this.$.folderHistory = [];
+      this.$.filterSubstr = '';
+      if (this.$['APP/uiCtx'] === 'ims') {
         this.loadImsData();
       }
-    });
+    }, false);
     this.sub('selection', (val) => {
       this.$.selectionSize = val.length;
       this.$.hasSelection = val.length > 0;
@@ -321,7 +347,7 @@ class CitUi extends Symbiote {
     });
 
     WsClient.onUpdateIms(() => {
-      if (this.$.isImsExplorer) {
+      if (this.$['APP/uiCtx'] === 'ims') {
         this.loadImsData();
       }
     });
@@ -346,6 +372,7 @@ class CitUi extends Symbiote {
         this.$.wsStatusIcon = 'wifi';
         this.$.wsStatusColor = '#0f0';
       } else if (status === 'disconnected') {
+        this.$.isLoading = false;
         this.$.wsStatusIcon = 'wifi_off';
         this.$.wsStatusColor = '#f00';
       } else {
@@ -375,22 +402,29 @@ class CitUi extends Symbiote {
       
       if (this.$['APP/uiCtx'] !== 'images') return;
 
-      let files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
-      if (!files.length) return;
-      
       let activeCfg = configs[this.$['APP/collectionIndex']] || CFG;
+      let files = Array.from(e.dataTransfer.files).filter((file) => {
+        return activeCfg.imgTypes.includes(file.name.split('.').pop().toLowerCase());
+      });
+      if (!files.length) {
+        this.$.message = `Supported image types: ${activeCfg.imgTypes.join(', ')}`;
+        return;
+      }
+
       let targetFolder = activeCfg.imgSrcFolder;
       if (!targetFolder.endsWith('/')) targetFolder += '/';
+      // A path typed by hand opens a new folder, any other filter is only a search pattern
+      targetFolder += this.$.filterSubstr.endsWith('/') ? this.$.filterSubstr : this.#folderPath;
       
       this.$.isLoading = true;
       this.$.message = `Uploading ${files.length} image${s(files)}...`;
       
       let uploads = files.map(file => {
-        return new Promise((resolve) => {
+        return /** @type {Promise<void>} */ (new Promise((resolve) => {
           let reader = new FileReader();
           reader.onload = async (e) => {
             let imgData = e.target.result;
-            let localPath = targetFolder + this.$.filterSubstr + file.name;
+            let localPath = targetFolder + file.name;
             await WsClient.send({
               cmd: 'PUB_DATA_IMG',
               data: { localPath, imgData, collectionIndex: this.$['APP/collectionIndex'] }
@@ -398,7 +432,7 @@ class CitUi extends Symbiote {
             resolve();
           };
           reader.readAsDataURL(file);
-        });
+        }));
       });
       
       Promise.all(uploads);

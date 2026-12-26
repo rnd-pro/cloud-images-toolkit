@@ -1,4 +1,5 @@
 import { fillTpl } from '../../iso/fillTpl.js';
+import { request } from '../request.js';
 
 /** @type {CdnConnector} */
 export const imagekit = {
@@ -32,7 +33,7 @@ export const imagekit = {
     formData.append('file', new File([new Uint8Array(imgBytes)], fileName));
     formData.append('fileName', fileName);
 
-    let response = await (await fetch(cfg.uploadUrlTemplate, {
+    let response = await (await request(cfg.uploadUrlTemplate, {
       method: 'POST',
       headers: {
         'Authorization': authHeader,
@@ -41,7 +42,9 @@ export const imagekit = {
     })).json();
 
     return {
-      cdnId: response.fileId,
+      // Image URLs are built from the file path, the file ID is only for the API
+      cdnId: response.filePath.replace(/^\//, ''),
+      remoteId: response.fileId,
       uploadDate: response.createdAt,
     };
   },
@@ -52,7 +55,7 @@ export const imagekit = {
       PROJECT: cfg.projectId,
     });
 
-    let response = await fetch(fetchUrl, {
+    let response = await request(fetchUrl, {
       method: 'GET',
     });
 
@@ -67,12 +70,12 @@ export const imagekit = {
       UID: cdnId,
     });
 
-    await fetch(removeUrl, {
+    await request(removeUrl, {
       method: 'DELETE',
       headers: {
         'Authorization': authHeader,
       },
-    });
+    }, [404]);
   },
 };
 

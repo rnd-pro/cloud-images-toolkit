@@ -1,4 +1,5 @@
 import { fillTpl } from '../../iso/fillTpl.js';
+import { request } from '../request.js';
 
 /** @type {CdnConnector} */
 export const cloudflare = {
@@ -27,7 +28,7 @@ export const cloudflare = {
       PROJECT: cfg.projectId,
     });
 
-    let response = await (await fetch(uploadUrl, {
+    let response = await (await request(uploadUrl, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${cfg.apiKey}`,
@@ -47,7 +48,7 @@ export const cloudflare = {
       PROJECT: cfg.projectId,
     });
 
-    let response = await fetch(fetchUrl, {
+    let response = await request(fetchUrl, {
       method: 'GET',
       headers: {
         'Authorization': `Bearer ${cfg.apiKey}`,
@@ -63,12 +64,12 @@ export const cloudflare = {
       PROJECT: cfg.projectId,
     });
 
-    await fetch(removeUrl, {
+    await request(removeUrl, {
       method: 'DELETE',
       headers: {
         'Authorization': `Bearer ${cfg.apiKey}`,
       },
-    });
+    }, [404]);
   },
 };
 

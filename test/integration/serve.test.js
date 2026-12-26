@@ -37,61 +37,37 @@ describe('serve', () => {
       wsPort: WS_PORT,
       httpPort: HTTP_PORT,
     };
-    // Write config to project root so the server finds node_modules
-    let configPath = path.join(PROJECT_ROOT, 'cit-config-test.json');
-    fs.writeFileSync(configPath, JSON.stringify(config));
+    fs.writeFileSync(path.join(TMP_DIR, 'cit-config.json'), JSON.stringify(config));
     fs.writeFileSync(path.join(TMP_DIR, 'API_KEY'), 'test-api-key');
 
     return new Promise((resolve, reject) => {
-      // Run server from project root but override config path via a wrapper script
-      serverProcess = spawn('node', [
-        '-e',
-        `
-          import fs from 'fs';
-          // Monkey-patch: override config file path for testing
-          let origReadFileSync = fs.readFileSync;
-          let patched = false;
-          fs.readFileSync = function(p, ...args) {
-            if (!patched && typeof p === 'string' && p.endsWith('cit-config.json')) {
-              patched = true;
-              return origReadFileSync('${configPath.replace(/\\/g, '/')}', ...args);
-            }
-            return origReadFileSync.call(this, p, ...args);
-          };
-          await import('./src/node/serve.js');
-        `,
-      ], {
-        cwd: PROJECT_ROOT,
+      serverProcess = spawn('node', [path.join(PROJECT_ROOT, 'src/node/serve.js')], {
+        cwd: TMP_DIR,
         stdio: ['pipe', 'pipe', 'pipe'],
       });
 
-      let started = false;
+      let startTimeout = setTimeout(() => {
+        reject(new Error('Server start timeout'));
+      }, 15000);
       serverProcess.stdout.on('data', (data) => {
-        let output = data.toString();
-        if (output.includes('HTTP server started') && !started) {
-          started = true;
-          setTimeout(resolve, 300);
+        if (data.toString().includes('HTTP server started')) {
+          clearTimeout(startTimeout);
+          resolve(undefined);
         }
       });
       serverProcess.stderr.on('data', (data) => {
         let msg = data.toString();
-        if (!started && !msg.includes('ExperimentalWarning')) {
+        if (!msg.includes('ExperimentalWarning')) {
+          clearTimeout(startTimeout);
           reject(new Error(`Server error: ${msg}`));
         }
       });
-      setTimeout(() => {
-        if (!started) reject(new Error('Server start timeout'));
-      }, 15000);
     });
   });
 
   after(() => {
     if (serverProcess) {
       serverProcess.kill('SIGTERM');
-    }
-    let configPath = path.join(PROJECT_ROOT, 'cit-config-test.json');
-    if (fs.existsSync(configPath)) {
-      fs.unlinkSync(configPath);
     }
     if (fs.existsSync(TMP_DIR)) {
       fs.rmSync(TMP_DIR, { recursive: true });
@@ -133,6 +109,7 @@ describe('serve', () => {
   it('unknown route returns error', async () => {
     let res = await fetch(`http://localhost:${HTTP_PORT}/unknown`);
     let body = await res.text();
+    assert.equal(res.status, 404);
     assert.ok(body.includes('ERROR'));
   });
 

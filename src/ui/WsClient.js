@@ -1,9 +1,19 @@
-import { CFG } from '../node/CFG.js';
+import { ports } from '../node/CFG.js';
 
 export class WsClient {
 
+  /**
+   * All callers share one connection, also while it is being opened
+   * @returns {Promise<void>}
+   */
   static connect() {
-    this.ws = new WebSocket(`ws://localhost:${CFG.wsPort}`);
+    this.connection ??= this.#open();
+    return this.connection;
+  }
+
+  /** @returns {Promise<void>} */
+  static #open() {
+    this.ws = new WebSocket(`ws://${window.location.hostname}:${ports.ws}`);
     let connectionTimeout = window.setTimeout(() => {
       console.log('WS connection timeout');
       this.ws.close();
@@ -28,7 +38,7 @@ export class WsClient {
       }
     };
 
-    return new Promise((resolve, reject) => {
+    return /** @type {Promise<void>} */ (new Promise((resolve, reject) => {
       this.ws.onopen = () => {
         window.clearTimeout(connectionTimeout);
         this.statusCallbacks?.forEach(cb => cb('connected'));
@@ -40,11 +50,12 @@ export class WsClient {
         console.log('🔴 WS connection closed');
         this.statusCallbacks?.forEach(cb => cb('disconnected'));
         this.ws = null;
+        this.connection = null;
         reject(new Error('WS connection closed'));
         
         // Auto-reconnect with 2s delay
         setTimeout(() => {
-          if (!this.ws) {
+          if (!this.connection) {
             this.statusCallbacks?.forEach(cb => cb('connecting'));
             this.connect().catch(() => {});
           }
@@ -54,7 +65,7 @@ export class WsClient {
         console.error('WS Error', err);
         // Let onclose handle the reconnect
       };
-    });
+    }));
   }
 
   /**
@@ -69,9 +80,7 @@ export class WsClient {
 
   /** @param {WsMsg} msg */
   static async send(msg) {
-    if (!this.ws) {
-      await this.connect();
-    }
+    await this.connect();
     this.ws.send(JSON.stringify(msg));
   }
 

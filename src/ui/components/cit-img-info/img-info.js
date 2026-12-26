@@ -17,9 +17,7 @@ class ImgInfo extends Symbiote {
 
   renderCallback() {
     this.onclick = async (e) => {
-      // @ts-expect-error
       if (e.target.tagName === 'INFO-ROW') {
-        // @ts-expect-error
         await navigator.clipboard.writeText(e.target.textContent);
         this.$['^message'] = `Value copied to clipboard.`;
       }
@@ -36,15 +34,15 @@ ImgInfo.rootStyles = css`
 `;
 
 ImgInfo.template = html`
-  <info-row caption="CDN ID: ">{{cdnId}}</info-row>
-  <info-row caption="Local path: ">{{_KEY_}}</info-row>
-  <info-row caption="Upload date: ">{{uploadDate}}</info-row>
-  <info-row caption="File name: ">{{imageName}}</info-row>
-  <info-row uppercase caption="Source image type: ">{{srcFormat}}</info-row>
+  <info-row caption="CDN ID: " ${{textContent: 'cdnId'}}></info-row>
+  <info-row caption="Local path: " ${{textContent: '_KEY_'}}></info-row>
+  <info-row caption="Upload date: " ${{textContent: 'uploadDate'}}></info-row>
+  <info-row caption="File name: " ${{textContent: 'imageName'}}></info-row>
+  <info-row uppercase caption="Source image type: " ${{textContent: 'srcFormat'}}></info-row>
   <div controls grow>
-    <info-row caption="Width: ">{{width}}</info-row>
-    <info-row caption="Height: ">{{height}}</info-row>
-    <info-row caption="Aspect ratio: ">{{aspectRatio}}</info-row>
+    <info-row caption="Width: " ${{textContent: 'width'}}></info-row>
+    <info-row caption="Height: " ${{textContent: 'height'}}></info-row>
+    <info-row caption="Aspect ratio: " ${{textContent: 'aspectRatio'}}></info-row>
   </div>
 `;
 

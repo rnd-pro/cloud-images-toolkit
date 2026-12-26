@@ -1,15 +1,15 @@
-import { CFG } from '../node/CFG.js';
 import { fillTpl } from './fillTpl.js';
 import { getVariantsNum } from './getVariantsNum.js';
 
 /**
  * 
  * @param {String} id 
- * @param {String} [alt] 
+ * @param {String} urlTemplate
  * @param {String[]} [breakpoints]
+ * @param {String} [alt] 
  * @returns {String}
  */
-export function getImgCode(id, breakpoints = [
+export function getImgCode(id, urlTemplate, breakpoints = [
   '320',
   '640',
   '860',
@@ -22,28 +22,30 @@ export function getImgCode(id, breakpoints = [
   let bpArr = getVariantsNum(breakpoints);
 
   let srcset = bpArr.map((bp) => {
-    return `${fillTpl(CFG.imgUrlTemplate, {
+    return `${fillTpl(urlTemplate, {
       UID: id,
       VARIANT: bp,
     })} ${bp}w`;
   }).join(', ');
 
-  let sizes = breakpoints.map((bp) => {
+  let sizes = bpArr.map((bp) => {
     return `(max-width: ${bp}px) ${bp}px`;
   }).join(', ');
 
   let maxSize = breakpoints[breakpoints.length - 1];
 
+  let altText = alt.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+
   return /*html*/ `<img 
   loading="lazy"
   decoding="async"
-  src="${fillTpl(CFG.imgUrlTemplate, {
+  src="${fillTpl(urlTemplate, {
     UID: id,
     VARIANT: maxSize,
   })}"
   srcset="${srcset}" 
   sizes="${sizes}"
-  alt="${alt}" />`;
+  alt="${altText}" />`;
 };
 
 export default getImgCode;
