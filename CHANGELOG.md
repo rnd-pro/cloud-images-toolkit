@@ -65,7 +65,7 @@ All notable changes to this project will be documented in this file.
 - The dashboard is available only on your own computer (`127.0.0.1`). Set the new `host` option to run it in a container
 - Bunny.net: new images are stored with their subfolders. Images uploaded before keep their URLs
 - An image that is already in the collection is not replaced by a file with the same name. Before, only the local copy changed
-- Dependencies: Symbiote.js 3.13.2, IMS 1.5.0, JSDA-Kit 1.11.1, image-size 2.4.0, TypeScript 7
+- Dependencies: Symbiote.js 3.13.2, IMS 1.6.0, JSDA-Kit 1.11.1, image-size 2.4.0, TypeScript 7
 
 ### Security
 - Other websites opened in the browser can no longer connect to CIT and change your files, images or config
