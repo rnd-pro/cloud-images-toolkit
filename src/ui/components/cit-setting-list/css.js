@@ -36,6 +36,14 @@ cit-setting-list {
       gap: 4px;
     }
 
+    &[control='range'][wide] {
+      grid-template-columns: minmax(0, 1fr) auto;
+
+      cit-setting-control {
+        grid-area: 2 / 1 / auto / -1;
+      }
+    }
+
     &[control='color'] {
       grid-template-columns: minmax(0, 1fr) 40px auto auto;
     }

@@ -4,10 +4,11 @@ export class CitTabs extends Symbiote {
 
   renderCallback() {
     let writeTo = this.getAttribute('write-to');
+    let canLeave = this.getAttribute('can-leave');
     this.tabEls = [...this.querySelectorAll('[tab]')];
     this.tabEls.forEach((/** @type {HTMLElement} */ el) => {
-      el.onclick = () => {
-        if (writeTo) {
+      el.onclick = async () => {
+        if (writeTo && (!canLeave || await this.$[canLeave]())) {
           this.$[writeTo] = el.getAttribute('tab');
         }
       };

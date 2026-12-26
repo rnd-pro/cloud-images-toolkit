@@ -104,7 +104,10 @@ export function getProblemsState(ui) {
       }
     },
 
-    onProblemsOpen: () => {
+    onProblemsOpen: async () => {
+      if (!await ui.$.canLeaveImage()) {
+        return;
+      }
       ui.$['APP/uiCtx'] = 'images';
       ui.$.isProblemsOpen = true;
       if (!ui.$.report) {
@@ -112,8 +115,8 @@ export function getProblemsState(ui) {
       }
     },
 
-    onProblemsClose: () => {
-      if (ui.$.isProblemsOpen) {
+    onProblemsClose: async () => {
+      if (ui.$.isProblemsOpen && await ui.$.canLeaveImage()) {
         ui.$.isProblemsOpen = false;
       }
     },

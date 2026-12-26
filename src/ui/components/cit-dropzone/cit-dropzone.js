@@ -37,6 +37,10 @@ cit-dropzone {
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   min-height: 0;
 
+  > * {
+    grid-area: 1 / 1;
+  }
+
   &[drag-over] {
     opacity: .7;
     background: rgba(0, 255, 255, .1);

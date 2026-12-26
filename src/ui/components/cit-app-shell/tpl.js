@@ -9,7 +9,7 @@ export const CIT_UI_TPL = html`
 <div work>
   <div viewport>
 
-    <cit-tabs write-to="APP/uiCtx" process-inner-html="false">
+    <cit-tabs write-to="APP/uiCtx" can-leave="^canLeaveImage" process-inner-html="false">
       <button tab="images" title="Images" style="--tab-color: var(--color-accent);">${icon('imagesmode')}Images</button>
       <button tab="ims" title="IMS Widgets" style="--tab-color: #00c3ffff;">${icon('animated_images')}IMS Widgets</button>
       <button tab="stories" title="IMS Stories">${icon('auto_stories')}IMS Stories</button>
@@ -18,9 +18,12 @@ export const CIT_UI_TPL = html`
       <div main-controls>
         <cit-collection-menu></cit-collection-menu>
         <cit-ui-ctx read-from="APP/uiCtx" process-inner-html="false">
-          <div ui-ctx="images">
+          <div ui-ctx="images" ${{'@hidden': 'isEditing'}}>
             <button accent ${{onclick: 'onUploadClick'}}>${icon('upload')}Upload</button>
             <input type="file" multiple hidden ref="fileInput" ${{onchange: 'onFilesChosen'}}>
+          </div>
+          <div ui-ctx="images" ${{'@hidden': '!isEditing'}}>
+            <button accent ${{'@disabled': '!canSaveEdits', onclick: 'onEditsSave'}}>${icon('save')}Save</button>
           </div>
           <div ui-ctx="ims" ${{'@hidden': 'isWidgetOpen'}}>
             <cit-menu accent icon="arrow_drop_down" label="New widget" ${{'$.items': 'newWidgetItems', '$.onSelect': 'onWidgetCreate'}}></cit-menu>
@@ -93,6 +96,7 @@ export const CIT_UI_TPL = html`
             <cit-problems></cit-problems>
           </div>
           <cit-image-viewer ref="viewer" ${{'@hidden': '!openedId'}}></cit-image-viewer>
+          <cit-image-editor ref="imageEditor" ${{'@hidden': '!isEditorShown'}}></cit-image-editor>
           <cit-widget-editor ref="widgetEditor" ${{'@hidden': '!isWidgetShown'}}></cit-widget-editor>
           <cit-story-editor ref="storyEditor" ${{'@hidden': '!isSceneShown'}}></cit-story-editor>
           <cit-story-map ref="storyMap" ${{'@hidden': '!isMapShown'}}></cit-story-map>
@@ -121,13 +125,15 @@ export const CIT_UI_TPL = html`
 
 <div panel column>
   <cit-ui-ctx read-from="APP/uiCtx" process-inner-html="false">
-    <cit-images-toolbar></cit-images-toolbar>
+    <cit-images-toolbar ${{'@hidden': '!!editTool'}}></cit-images-toolbar>
+    <cit-edit-panel ${{'@hidden': '!editTool'}}></cit-edit-panel>
     <cit-widget-panel></cit-widget-panel>
     <cit-story-panel ref="storyPanel"></cit-story-panel>
   </cit-ui-ctx>
 </div>
 
 <cit-replace-dialog></cit-replace-dialog>
+<cit-save-as ref="saveAs"></cit-save-as>
 <cit-image-picker ref="picker"></cit-image-picker>
 <cit-widget-picker ref="widgetPicker"></cit-widget-picker>
 <cit-settings ref="settings"></cit-settings>

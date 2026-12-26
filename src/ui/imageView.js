@@ -24,6 +24,9 @@ const SIZE_TOLERANCE = .01;
 /** @param {ImageView} view */
 export let getZoom = ({ scale }) => scale * window.devicePixelRatio;
 
+/** @param {ImageView} view */
+export let getZoomText = (view) => `${Math.round(getZoom(view) * 100)}%`;
+
 export let getActualScale = () => 1 / window.devicePixelRatio;
 
 let getMaxScale = () => MAX_ZOOM / window.devicePixelRatio;

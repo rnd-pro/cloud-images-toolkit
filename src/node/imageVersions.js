@@ -2,7 +2,7 @@
  * @param {CdnImageVersion} image
  * @returns {CdnImageVersion}
  */
-export function getCurrentVersion({ cdnId, remoteId, uploadDate, sha256, width, height }) {
+export function getCurrentVersion({ cdnId, remoteId, uploadDate, sha256, width, height, edits }) {
   return {
     cdnId,
     ...(remoteId && {
@@ -15,6 +15,9 @@ export function getCurrentVersion({ cdnId, remoteId, uploadDate, sha256, width, 
     ...(width && height && {
       width,
       height,
+    }),
+    ...(edits && {
+      edits,
     }),
   };
 }
@@ -58,6 +61,33 @@ export function findVersion(images, sha256, missingIds = []) {
 }
 
 /**
+ * Without the version that was edited, the edits can not be changed any more
+ * @param {CloudImageDescriptor} image
+ * @returns {CloudImageDescriptor}
+ */
+function withoutLostEdits(image) {
+  let ids = getUsedIds([image]);
+  /**
+   * @template {{ edits?: ImageEdits }} T
+   * @param {T} version
+   * @returns {T}
+   */
+  let clean = (version) => {
+    if (!version.edits || ids.has(version.edits.source)) {
+      return version;
+    }
+    let { edits, ...rest } = version;
+    return /** @type {T} */ (rest);
+  };
+  return clean({
+    ...image,
+    ...(image.oldVersions && {
+      oldVersions: image.oldVersions.map(clean),
+    }),
+  });
+}
+
+/**
  * Switches an image to another CDN copy, the previous copy stays in the list of old versions.
  * Description, tags and unknown fields are kept
  * @param {CloudImageDescriptor} image
@@ -65,15 +95,19 @@ export function findVersion(images, sha256, missingIds = []) {
  * @returns {CloudImageDescriptor}
  */
 export function setVersion(image, version) {
-  let { remoteId, sha256, oldVersions, ...rest } = image;
+  let { remoteId, sha256, edits, oldVersions, ...rest } = image;
   let previousVersions = getVersions(image).filter(({ cdnId }) => cdnId && cdnId !== version.cdnId);
-  return {
+  return withoutLostEdits({
     ...rest,
+    // The same content can be uploaded again
+    ...(edits && sha256 && sha256 === version.sha256 && {
+      edits,
+    }),
     ...version,
     ...(previousVersions.length && {
       oldVersions: previousVersions,
     }),
-  };
+  });
 }
 
 /**
@@ -84,10 +118,10 @@ export function setVersion(image, version) {
 export function withoutVersions(image, cdnIds) {
   let { oldVersions = [], ...rest } = image;
   let versions = oldVersions.filter(({ cdnId }) => !cdnIds.includes(cdnId));
-  return {
+  return withoutLostEdits({
     ...rest,
     ...(versions.length && {
       oldVersions: versions,
     }),
-  };
+  });
 }

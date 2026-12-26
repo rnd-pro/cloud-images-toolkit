@@ -1,6 +1,6 @@
 import Symbiote, { html } from '@symbiotejs/symbiote';
 import { icon } from '../../icon.js';
-import { getActualScale, getFullSize, getVisiblePart, getZoom, isSameSize } from '../../imageView.js';
+import { getActualScale, getFullSize, getVisiblePart, getZoomText, isSameSize } from '../../imageView.js';
 import { StageView } from '../../StageView.js';
 import { PREVIEW_SIZE } from '../cit-preview/cit-preview.js';
 import '../cit-version-compare/cit-version-compare.js';
@@ -45,17 +45,25 @@ export class ImageViewer extends Symbiote {
   /** @type {StageView} */
   #stage;
 
+  /** CDN ID of the version that is shown */
+  versionId = '';
+
   init$ = {
     isBroken: false,
   };
 
   #showView = () => {
     let { view, size, stage } = this.#stage;
+    if (!view) {
+      return;
+    }
     [view.x, view.y, size.width * view.scale, size.height * view.scale].forEach((value, index) => {
       this.style.setProperty(PLACE[index], `${value}px`);
     });
-    this.$['^visiblePart'] = getVisiblePart(view, size, stage);
-    this.$['^zoom'] = `${Math.round(getZoom(view) * 100)}%`;
+    if (!this.$['^isEditorShown']) {
+      this.$['^visiblePart'] = getVisiblePart(view, size, stage);
+      this.$['^zoom'] = getZoomText(view);
+    }
     this.#planDetails();
   };
 
@@ -117,6 +125,7 @@ export class ImageViewer extends Symbiote {
       if (imgPath === this.$['^openedId'] && imgPath !== this.#imgPath) {
         this.#clear();
         this.$.isBroken = true;
+        this.versionId = this.$['^images'][imgPath]?.cdnId;
         this.$['^shownId'] = imgPath;
       }
     };
@@ -143,6 +152,7 @@ export class ImageViewer extends Symbiote {
       return;
     }
     this.#imgPath = imgPath;
+    this.versionId = image.cdnId;
     this.$.isBroken = false;
     let size = getFullSize(image, picture);
     // The view stays while a zoomed object turns
@@ -232,9 +242,12 @@ export class ImageViewer extends Symbiote {
       let imgPath = this.$['^openedId'];
       if (imgPath && this.$['^getPreview'](imgPath, PREVIEW_SIZE) !== this.#previewSrc) {
         this.#imgPath = '';
+        this.#cancel(this.#loading.splice(0));
         this.#open(imgPath);
       }
     }, false);
+
+    this.sub('^isEditorShown', this.#showView, false);
 
     this.sub('^isPlaying', (isPlaying) => {
       if (!isPlaying) {

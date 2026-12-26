@@ -1,10 +1,10 @@
 import fs from 'fs';
 import { runLimited } from '../iso/runLimited.js';
 import { Activity } from './Activity.js';
-import { CDN_REQUESTS_LIMIT } from './cdn.js';
+import { CDN_REQUESTS_LIMIT, uploadToCdn } from './cdn.js';
 import { getContentHash, getFileHash, writeFileSafely } from './files.js';
 import { getFileInfo } from './getFileInfo.js';
-import { getUsedIds, getVersions, setVersion, withoutVersions } from './imageVersions.js';
+import { findVersion, getUsedIds, getVersions, setVersion, withoutVersions } from './imageVersions.js';
 import { getErrorMessage } from './request.js';
 import { SyncData } from './SyncData.js';
 
@@ -29,6 +29,81 @@ async function downloadVersion({ cfg, connector }, version) {
   } catch (error) {
     throw new Error(`This version can not be downloaded from the CDN: ${getErrorMessage(error)}`);
   }
+}
+
+/**
+ * @param {Collection} collection
+ * @param {Object} options
+ * @param {string} options.imgPath
+ * @param {string} options.cdnId - ID of the current version or of an old one
+ * @returns {Promise<Uint8Array>} the file as it was uploaded
+ */
+export async function readVersion(collection, { imgPath, cdnId }) {
+  let image = SyncData.get(collection.cfg).read()[imgPath];
+  let version = image && getVersions(image).find((item) => item.cdnId === cdnId);
+  if (!version) {
+    throw new Error('This version is not in the collection any more.');
+  }
+  let isLocal = version.sha256 && fs.existsSync(imgPath) && await getFileHash(imgPath) === version.sha256;
+  return isLocal ? fs.promises.readFile(imgPath) : downloadVersion(collection, version);
+}
+
+/**
+ * Uploads an edited image as its new version. A local file gets the same content
+ * @param {Collection} collection
+ * @param {Object} options
+ * @param {string} options.imgPath
+ * @param {Uint8Array<ArrayBuffer>} options.imgBytes
+ * @param {ImageEdits} options.edits
+ * @param {boolean} [options.isReplacing] - a local file with changes that are not uploaded is replaced only with it
+ * @returns {Promise<{ hasLocalChanges: boolean }>} nothing is changed if it is true
+ */
+export async function saveEditedImage(collection, { imgPath, imgBytes, edits, isReplacing = false }) {
+  let syncData = SyncData.get(collection.cfg);
+  let images = syncData.read();
+  let image = images[imgPath];
+  if (!image || !getUsedIds([image]).has(edits.source)) {
+    throw new Error('The version that you have edited is not in the collection any more.');
+  }
+  let hasFile = fs.existsSync(imgPath);
+  if (hasFile && !isReplacing && await hasNewContent(imgPath, image)) {
+    return {
+      hasLocalChanges: true,
+    };
+  }
+
+  let fileInfo = getFileInfo(imgPath, imgBytes);
+  let sha256 = getContentHash(imgBytes);
+  let version = findVersion(Object.values(images), sha256) || {
+    ...await uploadToCdn(collection, {
+      bytes: imgBytes,
+      fileName: fileInfo.imageName,
+      imgPath,
+      sha256,
+      isIdUsed: (cdnId) => getUsedIds(Object.values(syncData.read())).has(cdnId),
+    }),
+    sha256,
+  };
+  syncData.update((data) => {
+    if (Object.hasOwn(data, imgPath)) {
+      data[imgPath] = {
+        ...setVersion(data[imgPath], {
+          ...version,
+          edits,
+        }),
+        ...fileInfo,
+      };
+    }
+  });
+  if (hasFile) {
+    // After the sync data, otherwise the file is taken for a changed image
+    writeFileSafely(imgPath, imgBytes);
+  }
+  syncData.save();
+  Activity.get(collection.cfg).finish(imgPath, syncData.read()[imgPath]);
+  return {
+    hasLocalChanges: false,
+  };
 }
 
 /**

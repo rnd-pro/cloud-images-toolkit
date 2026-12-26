@@ -11,6 +11,8 @@ export const IMAGES_SOURCE = {
     'folderTree',
     'folder',
     'openedId',
+    'isEditing',
+    'editStatus',
   ],
   getPath: ($) => {
     let root = $['^folderTree'];
@@ -34,6 +36,7 @@ export const IMAGES_SOURCE = {
       }),
     ];
   },
+  getStatus: ($) => $['^isEditing'] ? $['^editStatus'] : '',
   getUpTitle: ($) => $['^openedId'] ? 'Back to the folder' : 'Parent folder',
   onPathClick: ($, path) => $['^onFolderOpen'](path),
   onUp: ($) => $['^onFolderUp'](),

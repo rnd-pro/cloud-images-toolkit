@@ -5,7 +5,12 @@
 export function getImageState(ui) {
   let gridTop = 0;
 
-  let getZoomTarget = () => ui.$.isMapShown ? ui.ref.storyMap : ui.ref.viewer;
+  let getZoomTarget = () => {
+    if (ui.$.isMapShown) {
+      return ui.ref.storyMap;
+    }
+    return ui.$.isEditorShown ? ui.ref.imageEditor : ui.ref.viewer;
+  };
 
   return {
     openedId: '',
@@ -35,7 +40,10 @@ export function getImageState(ui) {
       }
     },
 
-    onImageClose: () => {
+    onImageClose: async () => {
+      if (!await ui.$.canLeaveImage()) {
+        return;
+      }
       ui.$.openedId = '';
       ui.scroller.scrollTop = gridTop;
       ui.grids.forEach((grid) => grid.showSelection());

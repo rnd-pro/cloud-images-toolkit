@@ -62,6 +62,30 @@ let getOldIds = (project) => (project.readSyncData()[IMG_PATH].oldVersions || []
 /** @param {import('./TestProject.js').TestProject} project */
 let readImage = (project) => fs.readFileSync(project.getImagePath('a.png'));
 
+/**
+ * @param {string} port
+ * @param {Record<string, string>} params
+ */
+let getImageUrl = (port, params) => `http://127.0.0.1:${port}/local-images/0?${new URLSearchParams({
+  path: IMG_PATH,
+  ...params,
+})}`;
+
+/**
+ * Saves an edited image like the image editor of the dashboard
+ * @param {string} port
+ * @param {string} text
+ * @param {ImageEdits} edits
+ * @param {Record<string, string>} [params]
+ */
+let saveEdited = (port, text, edits, params) => fetch(getImageUrl(port, {
+  edits: JSON.stringify(edits),
+  ...params,
+}), {
+  method: 'PUT',
+  body: /** @type {BodyInit} */ (createImage(text)),
+});
+
 describe('versions', {
   concurrency: 4,
 }, () => {
@@ -143,6 +167,90 @@ describe('versions', {
       assert.equal(project.readSyncData()[IMG_PATH].cdnId, 'id-1');
       assert.deepEqual(readImage(project), createImage('first'));
       page.close();
+    });
+  });
+
+  testProject(TMP_DIR, 'saves an edited image as a new version that can be edited again', async (project) => {
+    await project.withDashboard(async (port) => {
+      let page = await openPage(port);
+      await uploadVersions(project, ['original']);
+      let edits = {
+        source: 'id-1',
+        turns: 1,
+      };
+
+      let answer = await saveEdited(port, 'edited', edits);
+      assert.deepEqual(await answer.json(), {
+        hasLocalChanges: false,
+      });
+      let image = project.readSyncData()[IMG_PATH];
+      assert.equal(image.cdnId, 'id-2');
+      assert.deepEqual(image.edits, edits);
+      assert.deepEqual(getOldIds(project), ['id-1']);
+      assert.deepEqual(readImage(project), createImage('edited'));
+
+      // The editor starts from the original again
+      let original = await fetch(getImageUrl(port, {
+        version: 'id-1',
+      }));
+      assert.deepEqual(Buffer.from(await original.arrayBuffer()), createImage('original'));
+
+      // Edits belong to the version that they made
+      await page.send('RESTORE_VERSION', {
+        imgPath: IMG_PATH,
+        cdnId: 'id-1',
+      });
+      image = project.readSyncData()[IMG_PATH];
+      assert.equal(Object.hasOwn(image, 'edits'), false);
+      assert.deepEqual(image.oldVersions[0].edits, edits);
+
+      // Without the original there is nothing to start from
+      await page.send('RESTORE_VERSION', {
+        imgPath: IMG_PATH,
+        cdnId: 'id-2',
+      });
+      assert.deepEqual(project.readSyncData()[IMG_PATH].edits, edits);
+      await page.send('DELETE_VERSIONS', {
+        imgPath: IMG_PATH,
+        cdnIds: ['id-1'],
+      });
+      assert.equal(Object.hasOwn(project.readSyncData()[IMG_PATH], 'edits'), false);
+
+      // The saved file is not taken for a changed image
+      assert.equal((await page.send('SYNC')).failed, 0);
+      assert.equal(project.uploadsCount, 2);
+      page.close();
+    });
+  });
+
+  testProject(TMP_DIR, 'does not lose local changes when an edited image is saved', async (project) => {
+    await project.withDashboard(async (port) => {
+      await uploadVersions(project, ['original']);
+      let edits = {
+        source: 'id-1',
+        isMirrored: true,
+      };
+      project.isUploadRefused = true;
+      project.writeImage('a.png', 'local');
+      assert.deepEqual(await (await saveEdited(port, 'edited', edits)).json(), {
+        hasLocalChanges: true,
+      });
+      assert.equal((await saveEdited(port, 'edited', edits, {
+        replace: '1',
+      })).status, 400);
+      assert.equal(project.readSyncData()[IMG_PATH].cdnId, 'id-1');
+      assert.deepEqual(readImage(project), createImage('local'));
+
+      project.isUploadRefused = false;
+      await saveEdited(port, 'edited', edits, {
+        replace: '1',
+      });
+      assert.deepEqual(project.readSyncData()[IMG_PATH].edits, edits);
+      assert.deepEqual(readImage(project), createImage('edited'));
+
+      assert.equal((await saveEdited(port, 'other', {
+        source: 'unknown',
+      })).status, 400);
     });
   });
 

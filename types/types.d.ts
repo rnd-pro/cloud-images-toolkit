@@ -7,6 +7,8 @@ declare type CloudImageDescriptor = {
   sha256?: string,
   /** Previous CDN copies of a changed image, published pages can still use them */
   oldVersions?: CdnImageVersion[],
+  /** The current version is made from another one in the dashboard */
+  edits?: ImageEdits,
   imageName: string,
   alt: string,
   tags?: string[],
@@ -29,6 +31,34 @@ declare type CdnImageVersion = CdnUploadResult & {
   sha256?: string,
   width?: string,
   height?: string,
+  edits?: ImageEdits,
+};
+
+/**
+ * Center and size of a crop in the turned picture, 1 is the whole side.
+ * The straightening makes the visible frame smaller, so this one can be too large for it
+ */
+declare type ImageCrop = {
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+};
+
+/** Settings of the image editor. Default values are not saved */
+declare type ImageEdits = {
+  /** CDN ID of the version that is edited */
+  source: string,
+  isMirrored?: boolean,
+  /** Turns by 90 degrees to the right, after the mirroring */
+  turns?: number,
+  /** Degrees to the right */
+  angle?: number,
+  crop?: ImageCrop,
+  /** Proportions that the crop keeps, such as "16:9" */
+  ratio?: string,
+  /** From 1 to 100, for formats that lose details */
+  quality?: number,
 };
 
 declare type SyncResult = {

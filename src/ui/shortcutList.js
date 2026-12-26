@@ -51,11 +51,12 @@ export const SHORTCUT_COLUMNS = [
         ['Zoom', ['+', '−'], [COMMAND, 'Wheel']],
         ['Whole image', ['0']],
         ['Actual size', ['1']],
+        ['Crop and rotate', ['C']],
         ['Close', ['Esc'], ['Backspace']],
       ],
     },
     {
-      name: 'Widget and story editors',
+      name: 'Editors of images, widgets and stories',
       rows: [
         ['Save', [COMMAND, 'S']],
         ['Undo', [COMMAND, 'Z']],

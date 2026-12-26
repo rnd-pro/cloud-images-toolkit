@@ -160,7 +160,7 @@ export function getWidgetState(ui) {
     canLeaveWidget: canLeave,
 
     onWidgetCreate: async (/** @type {string} */ type) => {
-      if (!await canLeave()) {
+      if (!await canLeave() || !await ui.$.canLeaveImage()) {
         return;
       }
       let imgPaths = ui.$['APP/uiCtx'] === 'images' ? sortBySubNumber([...ui.$.selection]) : [];

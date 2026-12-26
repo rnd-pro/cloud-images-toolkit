@@ -1,4 +1,6 @@
+import { getCollection } from './CFG.js';
 import FolderSync from './FolderSync.js';
+import { readVersion, saveEditedImage } from './versionActions.js';
 
 const URL_PATTERN = /^\/local-images\/(\d+)$/;
 
@@ -8,8 +10,48 @@ const IMAGE_FORMATS = {
 };
 
 /**
+ * @typedef {Object} LocalImageRequest
+ * @property {string} imgPath
+ * @property {number} collectionIndex
+ * @property {URLSearchParams} params
+ */
+
+/**
+ * @param {LocalImageRequest} request
+ * @param {Uint8Array<ArrayBuffer>} imgBytes
+ * @returns {Promise<object | undefined>} answer for the dashboard
+ */
+async function saveImage({ imgPath, collectionIndex, params }, imgBytes) {
+  let isReplacing = params.has('replace');
+  if (params.has('edits')) {
+    return saveEditedImage(getCollection(collectionIndex), {
+      imgPath,
+      imgBytes,
+      edits: JSON.parse(params.get('edits')),
+      isReplacing,
+    });
+  }
+  FolderSync.saveFile(imgPath, imgBytes, {
+    collectionIndex,
+    isReplacing,
+  });
+}
+
+/**
+ * @param {LocalImageRequest} request
+ * @returns {Promise<Uint8Array | null>}
+ */
+async function readImage({ imgPath, collectionIndex, params }) {
+  return params.has('version') ? readVersion(getCollection(collectionIndex), {
+    imgPath,
+    cdnId: params.get('version'),
+  }) : FolderSync.readFile(imgPath, collectionIndex);
+}
+
+/**
  * Files of the image folder: `/local-images/<collection>?path=<image path>`.
- * The dashboard shows images before they are uploaded and saves new files here
+ * The dashboard shows images before they are uploaded and saves new files here. With `version=<CDN ID>`
+ * it gets the original file of a version, and with `edits=<JSON>` an edited image is saved as a new version
  * @param {import('http').IncomingMessage} req
  * @param {import('http').ServerResponse} res
  * @returns {Promise<boolean>} false if the request is for something else
@@ -18,29 +60,36 @@ export async function handleLocalImage(req, res) {
   let { pathname, searchParams } = new URL(req.url, 'http://localhost');
   let [, collectionIndex] = pathname.match(URL_PATTERN) || [];
   let imgPath = searchParams.get('path');
-  if (!collectionIndex || !imgPath) {
+  if (!collectionIndex || !imgPath || !['GET', 'PUT'].includes(req.method)) {
     return false;
   }
 
-  if (req.method === 'PUT') {
-    try {
-      FolderSync.saveFile(imgPath, Buffer.concat(await Array.fromAsync(req)), {
-        collectionIndex: Number(collectionIndex),
-        isReplacing: searchParams.has('replace'),
+  let request = {
+    imgPath,
+    collectionIndex: Number(collectionIndex),
+    params: searchParams,
+  };
+  /** @type {Uint8Array | null} */
+  let content;
+  try {
+    if (req.method === 'PUT') {
+      let answer = await saveImage(request, Buffer.concat(await Array.fromAsync(req)));
+      res.writeHead(answer ? 200 : 204, answer && {
+        'Content-Type': 'application/json',
       });
-      res.writeHead(204);
-      res.end();
-    } catch (error) {
-      console.error('🔴 The file is not saved:', error.message);
-      res.writeHead(400, {
-        'Content-Type': 'text/plain; charset=utf-8',
-      });
-      res.end(error.message);
+      res.end(answer && JSON.stringify(answer));
+      return true;
     }
+    content = await readImage(request);
+  } catch (error) {
+    console.error(`🔴 The file is not ${req.method === 'PUT' ? 'saved' : 'available'}:`, error.message);
+    res.writeHead(400, {
+      'Content-Type': 'text/plain; charset=utf-8',
+    });
+    res.end(error.message);
     return true;
   }
 
-  let content = req.method === 'GET' && FolderSync.readFile(imgPath, Number(collectionIndex));
   if (!content) {
     return false;
   }

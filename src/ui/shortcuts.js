@@ -41,9 +41,24 @@ const VIEWER_KEYS = {
     }
   },
   Backspace: (state) => state.onImageClose(),
+  c: (state) => state.onEditToolClick('crop'),
   ArrowLeft: (state) => state.onImageStep(-1),
   ArrowRight: (state) => state.onImageStep(1),
   ' ': (state) => state.onPlay(),
+};
+
+/** @type {Shortcuts} */
+const IMAGE_EDITOR_KEYS = {
+  ...ZOOM_KEYS,
+  Escape: (state) => {
+    if (state.editTool) {
+      state.onEditToolClose();
+    } else {
+      VIEWER_KEYS.Escape(state);
+    }
+  },
+  Enter: (state) => state.onEditToolClose(),
+  c: VIEWER_KEYS.c,
 };
 
 /** @type {Shortcuts} */
@@ -110,12 +125,18 @@ let clickedControl = null;
  */
 function getViewKeys(state) {
   let views = {
-    images: state.openedId ? VIEWER_KEYS : GRID_KEYS,
+    images: state.isEditing ? IMAGE_EDITOR_KEYS : state.openedId ? VIEWER_KEYS : GRID_KEYS,
     ims: state.isWidgetShown ? EDITOR_KEYS : LIST_KEYS,
     stories: state.isMapShown ? MAP_KEYS : state.isStoryShown ? STORY_KEYS : LIST_KEYS,
   };
   return views[state['APP/uiCtx']] || {};
 }
+
+/**
+ * With a layout of another alphabet the place of the key is used
+ * @param {KeyboardEvent} e
+ */
+let getKey = ({ key, code }) => /^[^\x00-\x7f]$/.test(key) && code.startsWith('Key') ? code.at(-1).toLowerCase() : key;
 
 /**
  * @param {KeyboardEvent} e
@@ -130,7 +151,7 @@ export function runShortcut(e, state, shortcuts) {
   if (isFieldKey || isPressing || e.altKey) {
     return;
   }
-  let key = e.ctrlKey || e.metaKey ? `Mod+${e.key.toLowerCase()}` : e.key;
+  let key = e.ctrlKey || e.metaKey ? `Mod+${getKey(e).toLowerCase()}` : getKey(e);
   if (Object.hasOwn(shortcuts, key)) {
     e.preventDefault();
     shortcuts[key](state);
@@ -142,6 +163,13 @@ export function runShortcut(e, state, shortcuts) {
  * @returns {{ save: () => void, undo: () => void, redo: () => void } | null} actions of the opened editor
  */
 function getEditor(state) {
+  if (state.isEditing) {
+    return {
+      save: state.onEditsSave,
+      undo: state.onEditsUndo,
+      redo: state.onEditsRedo,
+    };
+  }
   if (state.isWidgetShown) {
     return {
       save: state.onWidgetSave,
@@ -166,14 +194,14 @@ function onKey(e, state) {
   }
   let hasCommand = e.ctrlKey || e.metaKey;
   let editor = getEditor(state);
-  if (editor && hasCommand && e.key === 's') {
+  if (editor && hasCommand && getKey(e) === 's') {
     e.preventDefault();
     editor.save();
     return;
   }
 
   let isTyping = /** @type {HTMLElement} */ (e.target).closest(TEXT_FIELDS);
-  let isUndo = hasCommand && e.key.toLowerCase() === 'z' && !isTyping;
+  let isUndo = hasCommand && getKey(e).toLowerCase() === 'z' && !isTyping;
   if (editor && isUndo) {
     e.preventDefault();
     if (e.shiftKey) {

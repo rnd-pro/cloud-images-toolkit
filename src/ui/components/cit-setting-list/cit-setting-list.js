@@ -8,16 +8,20 @@ import { styles } from './css.js';
  *   name: string,
  *   unit?: string,
  *   isWide?: boolean,
- * }} ListSetting - a wide one has the control under its name
+ *   defaultValue?: number,
+ * }} ListSetting - a wide one has the control under its name, a double click returns the default value
  */
 
 /** @param {ListSetting} setting */
-function getValueText({ control, unit = '', value }) {
+function getValueText({ control, min, unit = '', value }) {
   if (control === 'color') {
     return value || 'Default';
   }
   if (control !== 'range') {
     return '';
+  }
+  if (min < 0) {
+    return `${value > 0 ? '+' : ''}${value}${unit}`;
   }
   return unit === 'ms' && value >= 1000 ? `${value / 1000} s` : `${value}${unit.length > 1 ? ' ' : ''}${unit}`;
 }
@@ -38,6 +42,13 @@ class SettingRow extends Symbiote {
       // Otherwise a click on the name presses the first color
       if (this.$.control === 'swatches' && !e.target.closest('cit-swatches')) {
         e.preventDefault();
+      }
+    },
+
+    onDoubleClick: () => {
+      let { id, defaultValue } = this.$.setting;
+      if (defaultValue !== undefined) {
+        this.$['^onSettingChange'](id, defaultValue);
       }
     },
 
@@ -62,7 +73,7 @@ class SettingRow extends Symbiote {
 }
 
 SettingRow.template = html`
-<label ${{'@control': 'control', '@wide': 'isWide', onclick: 'onLabelClick'}}>
+<label ${{'@control': 'control', '@wide': 'isWide', onclick: 'onLabelClick', ondblclick: 'onDoubleClick'}}>
   <span>{{name}}</span>
   <cit-setting-control ${{'$.setting': 'setting'}}></cit-setting-control>
   <output>{{text}}</output>

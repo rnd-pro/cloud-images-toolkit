@@ -77,7 +77,7 @@ export class Timeline extends Symbiote {
 
   #updateFrames = () => {
     let { length } = this.#imgPaths;
-    this.$.isHidden = !this.$['^openedId'] || length < 2;
+    this.$.isHidden = !this.$['^openedId'] || length < 2 || this.$['^isEditing'];
     if (this.$.isHidden) {
       return;
     }
@@ -130,6 +130,8 @@ export class Timeline extends Symbiote {
       this.#updateFrames();
       this.#updateCurrent();
     });
+
+    this.sub('^isEditing', this.#updateFrames, false);
 
     this.sub('^openedId', (openedId) => {
       if (!openedId) {

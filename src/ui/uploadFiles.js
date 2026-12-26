@@ -4,6 +4,21 @@ import { getLocalUrl } from './getLocalUrl.js';
 const FILES_LIMIT = 4;
 
 /**
+ * @param {string} url
+ * @param {RequestInit} [options]
+ * @returns {Promise<Response>}
+ */
+export async function requestFile(url, options) {
+  let response = await window.fetch(url, options).catch((error) => {
+    throw error instanceof TypeError ? new Error('no connection to the CIT server') : error;
+  });
+  if (!response.ok) {
+    throw new Error(await response.text());
+  }
+  return response;
+}
+
+/**
  * Saves the files to the image folder, the server uploads them to the CDN after that
  * @param {import('./uploadPlan.js').UploadFile[]} files
  * @param {number} collectionIndex
@@ -15,18 +30,14 @@ export async function uploadFiles(files, collectionIndex, isReplacing = false) {
   let errors = [];
   await runLimited(files, FILES_LIMIT, async ({ imgPath, file }) => {
     try {
-      let response = await window.fetch(getLocalUrl(collectionIndex, imgPath, isReplacing ? {
+      await requestFile(getLocalUrl(collectionIndex, imgPath, isReplacing ? {
         replace: 1,
       } : {}), {
         method: 'PUT',
         body: file,
       });
-      if (!response.ok) {
-        throw new Error(await response.text());
-      }
     } catch (error) {
-      let isOffline = error instanceof TypeError;
-      errors.push(`${file.name}: ${isOffline ? 'no connection to the CIT server' : error.message}`);
+      errors.push(`${file.name}: ${error.message}`);
     }
   });
   return errors;

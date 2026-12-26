@@ -1,6 +1,7 @@
 import { getPreviewUrl } from '../../../iso/getImgUrl.js';
 import { configs } from '../../../node/CFG.js';
 import { getCountText } from '../../../iso/getCountText.js';
+import { askLocalFile } from '../../askLocalFile.js';
 import { getVersionsQuestion } from '../../deleteQuestions.js';
 import { formatDate } from '../../getFacts.js';
 import { WsClient } from '../../WsClient.js';
@@ -62,18 +63,11 @@ export function getVersionState(ui) {
         cdnId: ui.$.versionId,
         imgPath: ui.$.selection[0],
       };
-      let result = await send('RESTORE_VERSION', version);
-      let isAgreed = result?.hasLocalChanges && await ui.$.ask({
-        title: 'Replace the local file?',
-        text: 'It has changes that are not uploaded. They will be lost if you use the old version.',
-        actionText: 'Replace',
-        isDangerous: true,
-      });
-      if (isAgreed) {
-        send('RESTORE_VERSION', {
+      if (await ui.$.canLeaveImage()) {
+        askLocalFile((isReplacing) => send('RESTORE_VERSION', {
           ...version,
-          isReplacing: true,
-        });
+          isReplacing,
+        }), ui.$.ask);
       }
     },
 

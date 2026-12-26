@@ -5,6 +5,8 @@ export const PROBLEMS_SOURCE = {
   pathFields: [
     'openedId',
     'checkTime',
+    'isEditing',
+    'editStatus',
   ],
   getPath: ($) => {
     let openedId = $['^openedId'];
@@ -25,7 +27,12 @@ export const PROBLEMS_SOURCE = {
       ] : [],
     ];
   },
-  getStatus: ($) => $['^checkTime'] && !$['^openedId'] ? `Checked at ${$['^checkTime']}` : '',
+  getStatus: ($) => {
+    if ($['^openedId']) {
+      return $['^isEditing'] ? $['^editStatus'] : '';
+    }
+    return $['^checkTime'] && `Checked at ${$['^checkTime']}`;
+  },
   getUpTitle: ($) => $['^openedId'] ? 'Back to the problems' : 'Back to the images',
   onPathClick: ($, path) => path === LIST_PATH ? $['^onImageClose']() : $['^onProblemsClose'](),
   onUp: ($) => $['^onFolderUp'](),

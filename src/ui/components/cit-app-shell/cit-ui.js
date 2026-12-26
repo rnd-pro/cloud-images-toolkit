@@ -8,6 +8,7 @@ import { CONTROLS_CSS } from '../../styles/controls.js';
 import { CIT_UI_CSS } from './css.js';
 import { CIT_UI_TPL } from './tpl.js';
 import { getActivityState } from './activityState.js';
+import { getEditState } from './editState.js';
 import { getImageState } from './imageState.js';
 import { LIST_VIEWS } from './listViews.js';
 import { getProblemsState } from './problemsState.js';
@@ -52,6 +53,7 @@ class CitUi extends Symbiote {
     ...getUploadState(this),
     ...getSelectionState(this),
     ...getVersionState(this),
+    ...getEditState(this),
     ...getProblemsState(this),
     ...getWidgetState(this),
     ...getStoryState(this),
@@ -86,7 +88,7 @@ class CitUi extends Symbiote {
     message: '',
     folderTree: null,
 
-    canLeave: async () => await this.$.canLeaveWidget() && await this.$.canLeaveStory(),
+    canLeave: async () => await this.$.canLeaveWidget() && await this.$.canLeaveStory() && await this.$.canLeaveImage(),
 
     ask: (/** @type {import('../cit-question/cit-question.js').Question} */ question) => {
       return this.ref.question.ask(question);
@@ -151,9 +153,12 @@ class CitUi extends Symbiote {
       }
     },
 
-    onFolderOpen: (/** @type {string} */ path) => {
+    onFolderOpen: async (/** @type {string} */ path) => {
       if (this.$.openedId && path === this.$.folder) {
         this.$.onImageClose();
+        return;
+      }
+      if (!await this.$.canLeaveImage()) {
         return;
       }
       this.$.openedId = '';
@@ -381,6 +386,10 @@ class CitUi extends Symbiote {
 
     ['selection', 'images'].forEach((name) => {
       this.sub(name, () => this.$.updateVersion(), false);
+    });
+
+    ['openedId', 'images'].forEach((name) => {
+      this.sub(name, () => this.$.updateEditing(), false);
     });
 
     ['folder', 'query', 'filterTags', 'withoutDescription'].forEach((name) => {

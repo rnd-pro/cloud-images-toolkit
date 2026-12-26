@@ -52,6 +52,8 @@ export function getUploadState(ui) {
      */
     conflicts: [],
 
+    getTakenPaths,
+
     onUploadClick: () => {
       ui.ref.fileInput.accept = getImgTypes().map((type) => `.${type}`).join(',');
       ui.ref.fileInput.click();

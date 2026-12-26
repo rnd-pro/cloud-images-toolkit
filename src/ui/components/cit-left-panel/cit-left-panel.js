@@ -29,6 +29,10 @@ export class CitLeftPanel extends Symbiote {
   wsStatusIcon = WS_STATUSES.connecting.icon;
   wsStatusColor = WS_STATUSES.connecting.color;
 
+  onToolClick(e) {
+    this.$['^onEditToolClick'](e.currentTarget.getAttribute('tool'));
+  }
+
   renderCallback() {
     this.sub('^folderTree', (val) => {
       this.$.hasFolders = val?.folders.length > 0;
@@ -48,6 +52,11 @@ export class CitLeftPanel extends Symbiote {
     ['openedId', 'isMapShown'].forEach((name) => {
       this.sub(`^${name}`, () => {
         this.$.canZoom = Boolean(this.$['^openedId']) || this.$['^isMapShown'];
+      });
+    });
+    this.sub('^editTool', (tool) => {
+      this.querySelectorAll('[tool]').forEach((el) => {
+        el.toggleAttribute('current', el.getAttribute('tool') === tool);
       });
     });
     this.sub('^areScenesFolded', (val) => {
@@ -77,6 +86,13 @@ cit-left-panel {
     }
   }
 
+  hr {
+    width: 20px;
+    margin: 4px auto;
+    border: none;
+    border-top: var(--edge-light);
+  }
+
   button[text] {
     padding: 0;
     font-size: var(--text-min);
@@ -104,6 +120,12 @@ CitLeftPanel.template = html`
       <span class="material-symbols-outlined">{{sceneListIcon}}</span>
     </button>
   </div>
+  <div ui-ctx="images" ${{'@hidden': '!^openedId'}}>
+    <button round tool="crop"
+      ${{'@disabled': '!^canEditImage', onclick: 'onToolClick'}}
+      title="Crop and Rotate">${icon('crop')}</button>
+    <hr>
+  </div>
   <div ui-ctx="images stories" ${{'@hidden': '!canZoom'}}>
     <button round
       ${{onclick: '^onZoomOut'}}
@@ -119,6 +141,13 @@ CitLeftPanel.template = html`
       title="Actual Size">1:1</button>
   </div>
   <div ui-ctx="images" ${{'@hidden': '!^openedId'}}>
+    <hr>
+    <button round
+      ${{'@disabled': '!^canUndoEdits', onclick: '^onEditsUndo'}}
+      title="Undo">${icon('undo')}</button>
+    <button round
+      ${{'@disabled': '!^canRedoEdits', onclick: '^onEditsRedo'}}
+      title="Redo">${icon('redo')}</button>
     <button round
       ${{onclick: '^onTabOpen'}}
       title="Open in a New Tab">${icon('open_in_new')}</button>

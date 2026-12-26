@@ -31,6 +31,7 @@ A powerful toolkit for managing image collections directly in your codebase, wit
   - [Bunny.net](https://bunny.net/)
 - Custom CDN endpoints via URL templates, or your own connector module for any other storage
 - Data-to-image encoding for the uniform asset control workflow (store your widgets data directly in image CDN)
+- Image editing in the dashboard: crop, rotate, straighten and mirror. The original stays, and the edits can be changed later
 - MCP server for AI agents: describe images, find them, get the embed code, create widgets and stories
 
 ## Coming soon
@@ -40,8 +41,6 @@ A powerful toolkit for managing image collections directly in your codebase, wit
 - Image modifications and transformations:
   - Watermarks
   - Filters
-  - Cropping
-  - Rotating
 - Additional tag-based grouping and filtering
 
 ## Requirements
@@ -314,12 +313,23 @@ CIT watches the image folder while it is running and checks it at each start. Fi
 - An image that is missing on the CDN can be uploaded again from its local file, see "Check for problems" in the collection menu. Bunny.net gives it the same URL. Other CDNs give a new ID, so rebuild the pages.
 - Deleting an image in the dashboard deletes all its versions. A CDN copy that another image uses stays.
 
+### Image editing
+
+Open an image and choose the crop tool in the left strip, or press `C`.
+
+- "Save" uploads the result as a new version in the format of the file, and the old version stays. A local file gets the same content.
+- The settings are saved too. Choose the tool again to change them: CIT starts from the original, so the quality does not get worse with each change. "Reset" and "Save" return the original. If you delete the original version, the next edit starts from the saved picture.
+- "Save as new image" makes another image in the same folder, also in another format. The opened image does not change.
+- JPG and PNG files can be saved in any browser. Safari can not save WEBP files, and most browsers can not save AVIF files: there the result can only be saved as a new image. SVG and GIF files can not be edited.
+- An edited file has no camera data, such as the place of the photo.
+
 ### Sync data file
 
 The file from `syncDataPath` belongs to git: it lets the whole team use the same collection without storing images in the repository. Its keys are image paths, sorted alphabetically, so changes in git stay small. Besides the CDN ID, size, description and tags, an image can have:
 
 - `sha256` - hash of the uploaded file.
 - `oldVersions` - previous CDN copies of a changed image.
+- `edits` - settings of the image editor for a version that was made in it. `source` is the CDN ID of the original.
 
 If somebody else uploaded a new version of an image and you still have the old file, CIT does not replace the new version. It names such images in the server log. "Check for problems" in the collection menu shows all of them and updates the files.
 
