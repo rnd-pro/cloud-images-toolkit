@@ -163,6 +163,10 @@ SettingControl.rootStyles = css`
 cit-setting-control {
   display: grid;
   min-width: 0;
+
+  &[hidden] {
+    display: none;
+  }
 }
 `;
 

@@ -6,7 +6,7 @@
  * @typedef {Point & Size} Frame
  */
 
-/** @typedef {Required<Omit<ImageEdits, 'source'>>} FullEdits */
+/** @typedef {Required<Omit<ImageEdits, 'source' | 'mark'>> & { mark: ImageMark | null }} FullEdits */
 
 /** @type {ImageCrop} */
 const WHOLE = {
@@ -24,6 +24,7 @@ export const NO_EDITS = {
   crop: WHOLE,
   ratio: '',
   light: {},
+  mark: null,
   quality: 90,
 };
 
@@ -82,6 +83,7 @@ export function getChangedEdits(edits) {
   return Object.fromEntries(Object.entries({
     ...edits,
     crop,
+    mark: hasMark(edits) ? edits.mark : null,
   }).filter(([name, value]) => JSON.stringify(value) !== JSON.stringify(NO_EDITS[name])));
 }
 
@@ -103,6 +105,12 @@ export function setLight(edits, changes) {
 
 /** @param {FullEdits} edits */
 export let hasLight = ({ light }) => Object.keys(light).length > 0;
+
+/**
+ * An empty text is not a watermark yet
+ * @param {FullEdits} edits
+ */
+export let hasMark = ({ mark }) => Boolean(mark?.text || mark?.cdnId);
 
 /**
  * @param {FullEdits} edits

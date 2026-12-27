@@ -1,5 +1,6 @@
-import { getResultArea, getTurnedSize, hasLight } from './imageEdits.js';
+import { getResultArea, getTurnedSize, hasLight, hasMark } from './imageEdits.js';
 import { renderLight } from './renderLight.js';
+import { drawMark } from './renderMark.js';
 
 /** @type {Record<string, string>} */
 const MIME_TYPES = {
@@ -35,7 +36,7 @@ export function canSaveType(type) {
 }
 
 /**
- * Only the crop and the turns, without light and color
+ * Only the crop and the turns
  * @param {HTMLImageElement | HTMLCanvasElement} picture - all pixels of the original
  * @param {import('./imageEdits.js').FullEdits} edits
  * @param {Object} [options]
@@ -79,13 +80,19 @@ export function drawEdits(picture, edits, { density = 1, ground = '' } = {}) {
  * @param {HTMLImageElement} picture - the original
  * @param {import('./imageEdits.js').FullEdits} edits
  * @param {string} type - of the new file
+ * @param {HTMLImageElement | null} markPicture - if the watermark is not a text
  * @returns {Promise<Blob>}
  */
-export async function renderEdits(picture, edits, type) {
+export async function renderEdits(picture, edits, type, markPicture) {
   let canvas = drawEdits(hasLight(edits) ? renderLight(picture, edits.light) : picture, edits, {
     // It has no transparency
     ground: type === 'image/jpeg' ? '#fff' : '',
   });
+  if (hasMark(edits)) {
+    let ctx = canvas.getContext('2d');
+    ctx.resetTransform();
+    drawMark(ctx, canvas, edits.mark, markPicture);
+  }
   /** @type {Blob | null} */
   let blob = await new Promise((resolve) => canvas.toBlob(resolve, type, edits.quality / 100));
   if (blob?.type !== type) {

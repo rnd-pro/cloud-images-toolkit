@@ -8,8 +8,8 @@ import { styles } from './css.js';
  *   name: string,
  *   unit?: string,
  *   isWide?: boolean,
- *   defaultValue?: number,
- * }} ListSetting - a wide one has the control under its name, a double click returns the default value
+ *   defaultValue?: number | string,
+ * }} ListSetting - a wide one has the control under its name, a double click on a slider returns the default value
  */
 
 /** @param {ListSetting} setting */
@@ -46,15 +46,16 @@ class SettingRow extends Symbiote {
     },
 
     onDoubleClick: () => {
-      let { id, defaultValue } = this.$.setting;
-      if (defaultValue !== undefined) {
+      let { id, control, defaultValue } = this.$.setting;
+      if (control === 'range' && defaultValue !== undefined) {
         this.$['^onSettingChange'](id, defaultValue);
       }
     },
 
     onReset: (e) => {
       e.preventDefault();
-      this.$['^onSettingChange'](this.$.setting.id, '');
+      let { id, defaultValue = '' } = this.$.setting;
+      this.$['^onSettingChange'](id, defaultValue);
     },
   };
 
@@ -67,7 +68,7 @@ class SettingRow extends Symbiote {
       this.$.control = setting.control;
       this.$.text = getValueText(setting);
       this.$.isWide = Boolean(setting.isWide);
-      this.$.canReset = setting.control === 'color' && Boolean(setting.value);
+      this.$.canReset = setting.control === 'color' && Boolean(setting.value) && setting.value !== setting.defaultValue;
     });
   }
 }

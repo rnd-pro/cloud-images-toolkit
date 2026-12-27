@@ -22,6 +22,12 @@ export class Picker extends Symbiote {
   /** What it adds */
   itemName = '';
 
+  /** Text of the button that chooses one item */
+  chooseText = '';
+
+  /** @type {((id: string) => void) | null} */
+  #onChoose = null;
+
   /** The windows add their title, search and filters to it */
   commonState = {
     title: '',
@@ -67,7 +73,11 @@ export class Picker extends Symbiote {
   /** @param {string[]} ids */
   #add(ids) {
     this.ref.dialog.close();
-    this.onAdd(ids);
+    if (this.#onChoose) {
+      this.#onChoose(ids[0]);
+    } else {
+      this.onAdd(ids);
+    }
   }
 
   /** @param {GridItem} item */
@@ -84,8 +94,11 @@ export class Picker extends Symbiote {
   }
 
   /** @param {number} count - of the selected items */
-  getAddState(count) {
-    return {
+  #getAddState(count) {
+    return this.#onChoose ? {
+      canAdd: count === 1,
+      addText: this.chooseText,
+    } : {
       canAdd: count > 0,
       addText: `Add ${count ? getCountText(count, this.itemName) : getPlural(this.itemName)}`,
     };
@@ -98,9 +111,15 @@ export class Picker extends Symbiote {
     }
   };
 
-  /** @param {string} name - of the widget or the story that gets the items */
-  show(name) {
+  /**
+   * @param {string} title
+   * @param {string} name - what gets the items
+   * @param {((id: string) => void) | null} [onChoose] - for one item, otherwise all selected ones are added
+   */
+  show(title, name, onChoose = null) {
+    this.#onChoose = onChoose;
     this.isOpen = true;
+    this.$.title = title;
     this.$.name = name;
     this.$.selection = [];
     this.ref.dialog.showModal();
@@ -117,7 +136,7 @@ export class Picker extends Symbiote {
       }, false);
     });
     this.sub('selection', ({ length }) => {
-      this.set$(this.getAddState(length));
+      this.set$(this.#getAddState(length));
     });
   }
 }

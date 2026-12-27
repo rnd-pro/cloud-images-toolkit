@@ -9,8 +9,7 @@ export class WidgetPicker extends Picker {
 
   itemName = 'scene';
 
-  /** @type {((hash: string) => void) | null} */
-  #onChoose = null;
+  chooseText = 'Use widget';
 
   init$ = {
     ...this.commonState,
@@ -24,19 +23,7 @@ export class WidgetPicker extends Picker {
 
   /** @param {string[]} hashes */
   onAdd(hashes) {
-    if (this.#onChoose) {
-      this.#onChoose(hashes[0]);
-    } else {
-      this.$['^onScenesAdd'](hashes);
-    }
-  }
-
-  /** @param {number} count */
-  getAddState(count) {
-    return this.#onChoose ? {
-      canAdd: count === 1,
-      addText: 'Use widget',
-    } : super.getAddState(count);
+    this.$['^onScenesAdd'](hashes);
   }
 
   getItems() {
@@ -54,19 +41,17 @@ export class WidgetPicker extends Picker {
   /**
    * @param {string} title
    * @param {string} name
-   * @param {((hash: string) => void) | null} onChoose
+   * @param {(hash: string) => void} [onChoose]
    */
   #open(title, name, onChoose) {
-    this.#onChoose = onChoose;
-    this.$.title = title;
     this.$.widgetQuery = '';
     this.$.widgetTypes = [];
-    this.show(name);
+    this.show(title, name, onChoose);
   }
 
   /** @param {string} name - of the story */
   open(name) {
-    this.#open('Add scenes to', name, null);
+    this.#open('Add scenes to', name);
   }
 
   /**

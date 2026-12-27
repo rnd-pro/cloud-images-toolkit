@@ -7,6 +7,7 @@ import { LightHistogram } from '../../LightHistogram.js';
 import { canSaveType, getMimeType, hasQuality } from '../../renderEdits.js';
 import '../cit-facts/cit-facts.js';
 import '../cit-histogram/cit-histogram.js';
+import '../cit-mark-settings/cit-mark-settings.js';
 import '../cit-setting-list/cit-setting-list.js';
 import { styles } from './css.js';
 import { template } from './tpl.js';
@@ -47,6 +48,7 @@ export class EditPanel extends Symbiote {
     isLocked: true,
     isCropping: false,
     isLighting: false,
+    isMarking: false,
     /** @type {import('../cit-setting-list/cit-setting-list.js').ListSetting[]} */
     angleSettings: [],
     /** @type {import('../../getFacts.js').Fact[]} */
@@ -209,6 +211,7 @@ export class EditPanel extends Symbiote {
     this.$.isLocked = !isLoaded || this.$['^isSavingEdits'];
     this.$.isCropping = this.$['^editTool'] === 'crop';
     this.$.isLighting = this.$['^editTool'] === 'light';
+    this.$.isMarking = this.$['^editTool'] === 'mark';
     this.$.canResetCrop = Object.keys(NO_CROP).some((name) => name in changes);
     this.#updateLight();
     this.#showRatios();

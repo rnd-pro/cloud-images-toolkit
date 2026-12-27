@@ -4,6 +4,7 @@ import { getZoomText } from '../../imageView.js';
 import { LightPreview } from '../../LightPreview.js';
 import { StageView } from '../../StageView.js';
 import '../cit-divider/cit-divider.js';
+import '../cit-mark-layer/cit-mark-layer.js';
 import { styles } from './css.js';
 
 /** @typedef {import('../../imageEdits.js').FullEdits} FullEdits */
@@ -90,6 +91,10 @@ export class ImageEditor extends Symbiote {
     if (this.#isCropping) {
       this.#showFrame(center, scale);
     }
+    this.ref.mark.show(this.#isCropping ? null : {
+      ...view,
+      size,
+    });
     this.$['^zoom'] = getZoomText(view);
   };
 
@@ -232,6 +237,7 @@ export class ImageEditor extends Symbiote {
       this.#drag = null;
       this.#stage.close();
       this.#light.close();
+      this.ref.mark.show(null);
       this.ref.original.replaceChildren();
     } else if (isChanged) {
       this.ref.original.replaceChildren(picture);
@@ -322,6 +328,7 @@ ImageEditor.template = html`
 <div picture result><div ref="light"></div></div>
 <svg><path ref="shade" fill-rule="evenodd"></path></svg>
 <div frame ref="frame">${HANDLES.map((side) => `<i handle="${side.join(' ')}"></i>`).join('')}</div>
+<cit-mark-layer ref="mark"></cit-mark-layer>
 <cit-divider before="Original" after="Edited" ref="divider"></cit-divider>
 `;
 

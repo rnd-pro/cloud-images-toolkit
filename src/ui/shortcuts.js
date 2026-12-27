@@ -43,6 +43,7 @@ const VIEWER_KEYS = {
   Backspace: (state) => state.onImageClose(),
   c: (state) => state.onEditToolClick('crop'),
   l: (state) => state.onEditToolClick('light'),
+  w: (state) => state.onEditToolClick('mark'),
   ArrowLeft: (state) => state.onImageStep(-1),
   ArrowRight: (state) => state.onImageStep(1),
   ' ': (state) => state.onPlay(),
@@ -63,6 +64,7 @@ const IMAGE_EDITOR_KEYS = {
   Enter: (state) => state.onEditToolClose(),
   c: VIEWER_KEYS.c,
   l: VIEWER_KEYS.l,
+  w: VIEWER_KEYS.w,
   o: (state) => state.onCompareClick(),
 };
 

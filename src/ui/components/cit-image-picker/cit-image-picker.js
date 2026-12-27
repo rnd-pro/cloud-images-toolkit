@@ -4,19 +4,22 @@ import { getGridItems } from '../../getGridItems.js';
 import { Picker } from '../cit-picker/Picker.js';
 import { getPickerTemplate } from '../cit-picker/tpl.js';
 
-/** Folders of images, for adding images to a widget */
+/** Folders of images, for adding images to a widget or for a watermark */
 export class ImagePicker extends Picker {
 
   itemName = 'image';
 
+  chooseText = 'Use image';
+
   init$ = {
     ...this.commonState,
-    title: 'Add images to',
     folder: '',
     query: '',
     /** @type {string[]} */
     filterTags: [],
     withoutDescription: false,
+    // The bar shows only the list
+    editStatus: '',
 
     onFolderOpen: (/** @type {string} */ path) => {
       this.$.folder = path;
@@ -61,15 +64,34 @@ export class ImagePicker extends Picker {
   }
 
   /**
-   * @param {string} name - of the widget
-   * @param {string} folder
+   * @param {string} title
+   * @param {string} name
+   * @param {string} place - a folder, or an image in it
+   * @param {(imgPath: string) => void} [onChoose]
    */
-  open(name, folder) {
+  #open(title, name, place, onChoose) {
     this.$.query = '';
     this.$.filterTags = [];
     this.$.withoutDescription = false;
-    this.$.folder = folder;
-    this.show(name);
+    this.$.folder = place.slice(0, place.lastIndexOf('/') + 1);
+    this.show(title, name, onChoose);
+  }
+
+  /**
+   * @param {string} name - of the widget
+   * @param {string} place
+   */
+  open(name, place) {
+    this.#open('Add images to', name, place);
+  }
+
+  /**
+   * @param {string} name - of what the image is for
+   * @param {string} place
+   * @param {(imgPath: string) => void} onChoose
+   */
+  choose(name, place, onChoose) {
+    this.#open('Choose an image for', name, place, onChoose);
   }
 
   renderCallback() {

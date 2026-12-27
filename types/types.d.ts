@@ -57,6 +57,28 @@ declare type ImageLight = {
   blur?: number,
 };
 
+/** A watermark: a text or a picture. Sizes and distances are in percent of the width of the result */
+declare type ImageMark = {
+  text?: string,
+  font?: 'sans' | 'serif' | 'mono',
+  color?: string,
+  /** CDN ID of the picture */
+  cdnId?: string,
+  /** Width of a picture, height of a text */
+  size: number,
+  opacity: number,
+  /** The mark keeps the distance to this side: -1 is left or top, 1 is right or bottom, 0 is the middle */
+  sideX: number,
+  sideY: number,
+  x: number,
+  y: number,
+  /** It covers the whole result, with the same gap in both directions */
+  isRepeated?: boolean,
+  gap?: number,
+  /** Degrees to the right */
+  angle?: number,
+};
+
 /** Settings of the image editor. Default values are not saved */
 declare type ImageEdits = {
   /** CDN ID of the version that is edited */
@@ -70,6 +92,7 @@ declare type ImageEdits = {
   /** Proportions that the crop keeps, such as "16:9" */
   ratio?: string,
   light?: ImageLight,
+  mark?: ImageMark,
   /** From 1 to 100, for formats that lose details */
   quality?: number,
 };

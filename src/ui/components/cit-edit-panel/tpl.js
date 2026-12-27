@@ -37,6 +37,11 @@ export const template = html`
   </div>
 </details>
 
+<details toolbar block="mark" ${{'@inert': 'isLocked', '@hidden': '!isMarking'}}>
+  <summary>Watermark</summary>
+  <cit-mark-settings></cit-mark-settings>
+</details>
+
 <details toolbar block="edited-file" ${{'@inert': 'isLocked'}}>
   <summary>File</summary>
   <cit-setting-list ${{'@hidden': '!hasQuality', '$.settings': 'fileSettings', '$.onChange': 'onSetting'}}></cit-setting-list>

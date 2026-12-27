@@ -45,7 +45,8 @@ cit-setting-list {
     }
 
     &[control='color'] {
-      grid-template-columns: minmax(0, 1fr) 40px auto auto;
+      grid-template-columns: minmax(0, 1fr) 40px auto;
+      grid-auto-flow: column;
     }
 
     &:not([control='range'], [control='color']) output {

@@ -132,6 +132,9 @@ CitLeftPanel.template = html`
     <button round tool="light"
       ${{'@disabled': '!^canEditImage', onclick: 'onToolClick'}}
       title="Light and Color">${icon('tune')}</button>
+    <button round tool="mark"
+      ${{'@disabled': '!^canEditImage', onclick: 'onToolClick'}}
+      title="Watermark">${icon('branding_watermark')}</button>
     <hr>
   </div>
   <div ui-ctx="images stories" ${{'@hidden': '!canZoom'}}>

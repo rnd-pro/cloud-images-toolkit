@@ -61,11 +61,15 @@ cit-image-editor {
     }
   }
 
-  canvas {
+  [result] canvas {
     position: absolute;
     top: 0;
     left: 0;
     transform-origin: 0 0;
+  }
+
+  &[comparing] cit-mark-layer {
+    clip-path: inset(0 0 0 var(--divider));
   }
 
   &[cropping] [picture] {

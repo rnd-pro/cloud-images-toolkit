@@ -1,4 +1,5 @@
 import { LightRenderer, getReach } from './LightRenderer.js';
+import { shrinkPicture } from './shrinkPicture.js';
 
 /** Larger pictures are drawn in parts, because the graphics card has a limit */
 const PART_SIZE = 2048;
@@ -19,15 +20,8 @@ const PART_STEP = 64;
  * @param {Area} area
  * @param {number} [density] - pixels of the result for a pixel of the picture
  */
-export function cutPicture(picture, { left, top, width, height }, density = 1) {
-  let canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(width * density));
-  canvas.height = Math.max(1, Math.round(height * density));
-  let ctx = canvas.getContext('2d');
-  ctx.imageSmoothingEnabled = density !== 1;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(picture, left, top, width, height, 0, 0, canvas.width, canvas.height);
-  return canvas;
+export function cutPicture(picture, area, density = 1) {
+  return shrinkPicture(picture, area, Math.max(1, Math.round(area.width * density)), Math.max(1, Math.round(area.height * density)));
 }
 
 /**

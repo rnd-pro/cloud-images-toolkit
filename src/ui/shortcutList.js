@@ -53,6 +53,7 @@ export const SHORTCUT_COLUMNS = [
         ['Actual size', ['1']],
         ['Crop and rotate', ['C']],
         ['Light and color', ['L']],
+        ['Watermark', ['W']],
         ['Compare the changes with the original', ['O']],
         ['Close', ['Esc'], ['Backspace']],
       ],

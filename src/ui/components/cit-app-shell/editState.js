@@ -3,13 +3,15 @@ import { EditHistory } from '../../EditHistory.js';
 import { getLocalUrl } from '../../getLocalUrl.js';
 import { getChangedEdits, getFullEdits, hasLight } from '../../imageEdits.js';
 import { canChangeLight } from '../../LightRenderer.js';
+import { loadPicture } from '../../loadPicture.js';
 import { canSaveType, getMimeType, renderEdits } from '../../renderEdits.js';
 import { requestFile, uploadFiles } from '../../uploadFiles.js';
 import { WsClient } from '../../WsClient.js';
+import { getMarkState } from './markState.js';
 
 /** @typedef {import('../../imageEdits.js').FullEdits} FullEdits */
 
-/** @typedef {'' | 'crop' | 'light'} EditTool */
+/** @typedef {'' | 'crop' | 'light' | 'mark'} EditTool */
 
 /** The saved picture is shown a little later if the CDN is slow */
 const SHOW_LIMIT = 5000;
@@ -21,21 +23,6 @@ const SHOW_LIMIT = 5000;
  * @property {number} collectionIndex
  * @property {AbortController} loading
  */
-
-/**
- * @param {string} url
- * @param {AbortSignal} signal
- */
-async function loadPicture(url, signal) {
-  let response = await requestFile(url, {
-    signal,
-  });
-  let picture = new Image();
-  picture.draggable = false;
-  picture.src = URL.createObjectURL(await response.blob());
-  await picture.decode();
-  return picture;
-}
 
 /**
  * Editing of the opened image. It starts with the first tool and stays until the changes are saved or dropped
@@ -53,6 +40,12 @@ export function getEditState(ui) {
 
   /** @param {FullEdits} edits */
   let getText = (edits) => JSON.stringify(getChangedEdits(edits));
+
+  /**
+   * An empty text of a watermark is not saved, but it can be typed
+   * @param {FullEdits} edits
+   */
+  let getState = (edits) => getText(edits) + JSON.stringify(edits.mark);
 
   let hasChanges = () => {
     let { editPicture, imageEdits, images } = ui.$;
@@ -81,6 +74,7 @@ export function getEditState(ui) {
   /** @param {FullEdits} edits */
   let show = (edits) => {
     ui.$.imageEdits = edits;
+    ui.$.updateMark();
     updateStatus();
   };
 
@@ -101,6 +95,7 @@ export function getEditState(ui) {
     ui.$.isComparing = false;
     ui.$.editPicture = null;
     ui.$.imageEdits = null;
+    ui.$.clearMark();
     ui.$.canSaveEdits = false;
     ui.$.canUndoEdits = false;
     ui.$.canRedoEdits = false;
@@ -173,7 +168,7 @@ export function getEditState(ui) {
         isReplacing,
       });
     }
-    let body = await renderEdits(editPicture, imageEdits, getMimeType(imgPath));
+    let body = await renderEdits(editPicture, imageEdits, getMimeType(imgPath), await ui.$.getMarkPicture());
     return async (isReplacing) => {
       let response = await requestFile(getLocalUrl(collectionIndex, imgPath, {
         edits: JSON.stringify({
@@ -216,6 +211,7 @@ export function getEditState(ui) {
   });
 
   return {
+    ...getMarkState(ui),
     /** The opened image has the format of a picture that can be changed */
     canEditImage: false,
     /**
@@ -301,9 +297,13 @@ export function getEditState(ui) {
     },
 
     onEditsChange: (/** @type {FullEdits} */ edits, /** @type {string} */ field, isDrag = false) => {
-      if (ui.$.editPicture && !ui.$.isSavingEdits && getText(edits) !== getText(ui.$.imageEdits)) {
+      if (ui.$.editPicture && !ui.$.isSavingEdits && getState(edits) !== getState(ui.$.imageEdits)) {
+        let isMarkChanged = edits.mark !== ui.$.imageEdits.mark;
         history.add(edits, field, isDrag);
         show(edits);
+        if (isMarkChanged) {
+          ui.$.rememberMark();
+        }
       }
     },
 
@@ -342,7 +342,7 @@ export function getEditState(ui) {
       let blob = await renderEdits(editPicture, {
         ...imageEdits,
         quality,
-      }, getMimeType(imgPath));
+      }, getMimeType(imgPath), await ui.$.getMarkPicture());
       let name = imgPath.split('/').pop();
       let [error] = await uploadFiles([
         {

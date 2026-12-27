@@ -2,20 +2,21 @@ import { test, expect } from '@playwright/test';
 import { openCollection } from './openCollection.js';
 
 /**
- * The first image has a red corner on a transparent ground, and the CDN is broken
+ * All images have a red square on a transparent ground, and the CDN is broken
  * @param {import('@playwright/test').Page} page
+ * @param {number} [place] - of the square, from the left and from the top
  */
-async function openImage(page) {
+async function openImage(page, place = 0) {
   await page.goto('/');
-  let picture = await page.evaluate(() => {
+  let picture = await page.evaluate((place) => {
     let canvas = document.createElement('canvas');
     canvas.width = 80;
     canvas.height = 40;
     let ctx = canvas.getContext('2d');
     ctx.fillStyle = '#f00';
-    ctx.fillRect(0, 0, 10, 10);
+    ctx.fillRect(place, place, 10, 10);
     return canvas.toDataURL().split(',')[1];
-  });
+  }, place);
   /** @type {{ url: URL, body: Buffer }[]} */
   let saved = [];
   await page.route('**/local-images/**', async (route) => {
@@ -40,6 +41,24 @@ async function openImage(page) {
   await page.getByTitle('./store-filled/shoe/').dblclick();
   await page.locator('cit-tile [tile]').first().dblclick();
   return saved;
+}
+
+/**
+ * @param {import('@playwright/test').Page} page
+ * @param {Buffer} body - the saved PNG file
+ * @returns {Promise<number[][]>} rows of pixels, each has 80 colors with 4 values
+ */
+async function readPixels(page, body) {
+  return page.evaluate(async (data) => {
+    let picture = new Image();
+    picture.src = `data:image/png;base64,${data}`;
+    await picture.decode();
+    let ctx = new OffscreenCanvas(80, 40).getContext('2d');
+    ctx.drawImage(picture, 0, 0);
+    return Array.from({
+      length: 40,
+    }, (_, y) => [...ctx.getImageData(0, y, 80, 1).data]);
+  }, body.toString('base64'));
 }
 
 test('keeps the edits of an image until they are saved', async ({ page }) => {
@@ -102,14 +121,54 @@ test('saves light and color, and the keys work after a slider', async ({ page })
   expect(JSON.parse(url.searchParams.get('edits')).light).toEqual({
     saturation: -100,
   });
-  let pixels = await page.evaluate(async (data) => {
-    let picture = new Image();
-    picture.src = `data:image/png;base64,${data}`;
-    await picture.decode();
-    let ctx = new OffscreenCanvas(80, 40).getContext('2d');
-    ctx.drawImage(picture, 0, 0);
-    return [[5, 5], [40, 20]].map(([x, y]) => [...ctx.getImageData(x, y, 1, 1).data]);
-  }, body.toString('base64'));
+  let rows = await readPixels(page, body);
   // The light of red, and nothing on the transparent ground
-  expect(pixels).toEqual([[54, 54, 54, 255], [0, 0, 0, 0]]);
+  expect([rows[5].slice(20, 24), rows[20].slice(160, 164)]).toEqual([[54, 54, 54, 255], [0, 0, 0, 0]]);
+});
+
+test('saves a watermark, and the next image gets the same one', async ({ page }) => {
+  let saved = await openImage(page, 10);
+  await page.getByTitle('Watermark').click();
+  let settings = page.locator('cit-mark-settings');
+  let kind = settings.getByText('Image', {
+    exact: true,
+  });
+  await kind.click();
+  let picker = page.locator('cit-image-picker dialog');
+  await picker.locator('cit-tile [tile]').nth(1).dblclick();
+  await expect(page.locator('cit-mark-layer [box]')).toBeVisible();
+  let logo = await settings.locator('[picture] span').innerText();
+  await settings.getByText('Repeat over the picture').click();
+  let sliders = ['Size', 'Opacity'].map((name) => settings.locator('label').filter({
+    hasText: name,
+  }));
+  for (let slider of sliders) {
+    await slider.locator('input').press('End');
+    await expect(slider.locator('output')).toHaveText('100%');
+  }
+  await page.keyboard.press('ControlOrMeta+s');
+
+  await expect.poll(() => saved.length).toBe(1);
+  let [{ url, body }] = saved;
+  let { source, mark } = JSON.parse(url.searchParams.get('edits'));
+  expect(mark.cdnId).toMatch(/^cdn-shoe/);
+  expect(mark.cdnId).not.toBe(source);
+  expect(mark).toMatchObject({
+    isRepeated: true,
+    size: 100,
+    opacity: 100,
+  });
+  // The turned logo has smooth edges
+  let alphas = (await readPixels(page, body)).flatMap((row) => row.filter((_, index) => index % 4 === 3));
+  expect(alphas.filter((value) => value && value < 255).length).toBeGreaterThan(0);
+
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.locator('cit-question dialog').getByText('Close without saving').click();
+  await page.locator('cit-tile [tile]:visible').nth(1).dblclick();
+  await page.getByTitle('Watermark').click();
+  await kind.click();
+  await expect(settings.locator('[picture] span')).toHaveText(logo);
+  await expect(sliders[0].locator('output')).toHaveText('100%');
+  await expect(picker).toBeHidden();
 });
