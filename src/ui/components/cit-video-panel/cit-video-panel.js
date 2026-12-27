@@ -22,7 +22,7 @@ import { template } from './tpl.js';
 
 const MAX_THUMBS = 10;
 
-const DOCS_URL = 'https://github.com/rnd-pro/cloud-images-toolkit#videos-on-';
+const DOCS_URL = 'https://github.com/rnd-pro/cloud-images-toolkit/blob/main/docs/videos.md#videos-on-';
 
 /** @type {Record<VideoVisibility, string>} */
 const VISIBILITY_NOTES = {

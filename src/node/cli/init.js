@@ -131,7 +131,7 @@ export async function init(args) {
     console.log([
       '',
       'Next steps:',
-      `- Save the API key of your CDN to ${apiKeyPath}. Its format is described in the README: https://github.com/rnd-pro/cloud-images-toolkit#cdn-connectors`,
+      `- Save the API key of your CDN to ${apiKeyPath}. Its format is described here: https://github.com/rnd-pro/cloud-images-toolkit/blob/main/docs/connectors.md`,
       ...(cdn === 'cloudflare' ? [`- Replace <ACCOUNT_ID> and <ACCOUNT_HASH> in ${CONFIG_FILE} with the values from the Cloudflare Images dashboard`] : []),
       '- Run "cit" to open the dashboard',
     ].join('\n'));

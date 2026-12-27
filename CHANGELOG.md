@@ -107,7 +107,7 @@ All notable changes to this project will be documented in this file.
 - An invalid message does not stop the server
 - Deleting an IMS widget does not delete other widgets with a similar name
 - Bunny.net: images with the same name in different folders do not overwrite each other
-- ImageKit: images are displayed. Images uploaded before need to be uploaded again, see the README
+- ImageKit: images are displayed. Images uploaded before need to be uploaded again, see [Troubleshooting](./docs/troubleshooting.md#imagekit-images-are-not-displayed)
 - Several collections: previews, embed code, variants and IMS widgets use the settings and the folder of the active collection
 - The info panel shows values instead of `{{...}}` placeholders
 - Descriptions, tags and "Copy selection JSON" work for selected folders
