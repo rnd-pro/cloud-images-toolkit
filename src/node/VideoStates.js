@@ -22,7 +22,8 @@ let isUnknown = ({ state, visibility }) => state === 'processing' || !visibility
  * @param {VideoInfo} info
  * @returns {CloudImageDescriptor}
  */
-function withInfo({ state: oldState, error: oldError, posterUrl: oldPosterUrl, ...video }, { state, error, duration, width, height, visibility, posterUrl }) {
+function withInfo({ state: oldState, error: oldError, posterUrl: oldPosterUrl, fileUrl: oldFileUrl, ...video }, info) {
+  let { state, error, duration, width, height, visibility, posterUrl, fileUrl } = info;
   return {
     ...video,
     ...(visibility && {
@@ -38,6 +39,9 @@ function withInfo({ state: oldState, error: oldError, posterUrl: oldPosterUrl, .
     }),
     ...(posterUrl && {
       posterUrl,
+    }),
+    ...(fileUrl && {
+      fileUrl,
     }),
     ...(state !== 'ready' && {
       state,

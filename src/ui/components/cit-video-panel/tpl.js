@@ -26,7 +26,7 @@ export const template = html`
   <cit-video-subtitles></cit-video-subtitles>
 </details>
 
-<details toolbar block="video-visibility" ${{'@hidden': '!hasSelection'}}>
+<details toolbar block="video-visibility" ${{'@hidden': '!hasVisibility'}}>
   <summary>Who can see it</summary>
   <div controls grow ref="visibility" ${{onclick: 'onVisibilityClick'}}>
     ${Object.entries(VISIBILITY_NAMES).map(([value, name]) => `<button visibility="${value}">${name}</button>`).join('')}
@@ -47,9 +47,10 @@ export const template = html`
 <details toolbar block="video-code" ${{'@hidden': '!isOne'}}>
   <summary>Links and code</summary>
   <div controls grow>
-    <button ${{onclick: '^onVideoPageOpen'}}>${icon('open_in_new')}YouTube</button>
+    <button ${{onclick: '^onVideoPageOpen'}}>${icon('open_in_new')}{{^serviceName}}</button>
     <button ${{onclick: 'onLinkCopy'}}>${icon('link')}Copy link</button>
   </div>
+  <div note ${{'@hidden': '!playerNote'}}>{{playerNote}}</div>
   <pre><code>{{playerCode}}</code></pre>
   <button ${{onclick: 'onCodeCopy'}}>${icon('content_copy')}Copy embed code</button>
 </details>
@@ -63,14 +64,14 @@ export const template = html`
   <summary>Files</summary>
   <div controls grow>
     <button title="Copy the video IDs" ${{onclick: '^copySelectionJson'}}>${icon('copy_all')}Copy JSON</button>
-    <button title="Delete from YouTube and the local folder" ${{onclick: '^onVideosDelete'}}>${icon('delete')}Delete</button>
+    <button title="Delete from the video service and the local folder" ${{onclick: '^onVideosDelete'}}>${icon('delete')}Delete</button>
   </div>
 </details>
 
 <details toolbar block="video-account" ${{'@hidden': '!accountText'}}>
-  <summary>YouTube<b>{{channel}}</b></summary>
+  <summary>{{^serviceName}}<b>{{accountName}}</b></summary>
   <div note>{{accountText}}</div>
-  <a target="_blank" href="https://github.com/rnd-pro/cloud-images-toolkit#videos-on-youtube" ${{'@hidden': '!needsClient'}}>How to do it</a>
-  <button ${{onclick: '^onSignIn', '@hidden': '^needsSignIn'}}>${icon('link')}Connect another channel</button>
+  <a target="_blank" ${{'@href': 'helpUrl', '@hidden': '!needsHelp'}}>How to do it</a>
+  <button ${{onclick: '^onSignIn', '@hidden': '!canChangeAccount'}}>${icon('link')}Connect another channel</button>
 </details>
 `;

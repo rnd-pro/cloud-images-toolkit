@@ -75,7 +75,7 @@ export function getVideoFacts(imgPath, video, srcFolder) {
   return [
     path,
     uploaded,
-    // YouTube tells them after the processing
+    // The service tells them after the processing
     ...(size.text ? [
       size,
     ] : []),

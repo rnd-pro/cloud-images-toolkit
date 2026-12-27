@@ -30,6 +30,8 @@ const BROWSER_FIELDS = [
   'pageUrlTemplate',
   'playerUrlTemplate',
   'widgetFields',
+  'subtitlesUrlTemplate',
+  'videoService',
 ];
 
 /** @param {CITConfig} cfg */

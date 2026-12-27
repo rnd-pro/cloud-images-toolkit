@@ -58,8 +58,8 @@ export function createCommands(send, sendToOthers, getPort) {
     },
     SIGN_IN: async ({ collectionIndex }) => {
       let { cfg, videoConnector } = getCollection(collectionIndex);
-      let { url, result } = await videoConnector.signIn(cfg, Activity.get(cfg).request);
-      result.then(async () => {
+      let { request } = Activity.get(cfg);
+      let startWork = async () => {
         [
           send,
           sendToOthers,
@@ -67,7 +67,18 @@ export function createCommands(send, sendToOthers, getPort) {
         send('TEXT', `${videoConnector.name} is connected.`);
         FolderSync.sync(collectionIndex);
         await FolderSync.updateVideos(collectionIndex);
-      }).catch((error) => send('TEXT', `🔴 ${error.message}`));
+      };
+      if (!videoConnector.signIn) {
+        // The user has added the key
+        let { isConnected, error } = await videoConnector.getAccount(cfg, request);
+        if (!isConnected) {
+          throw new Error(error);
+        }
+        await startWork();
+        return {};
+      }
+      let { url, result } = await videoConnector.signIn(cfg, request);
+      result.then(startWork).catch((error) => send('TEXT', `🔴 ${error.message}`));
       return {
         url,
       };

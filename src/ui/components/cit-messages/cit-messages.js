@@ -63,7 +63,7 @@ cit-messages {
   max-height: calc(100% - 24px);
   overflow: auto;
 
-  /* Nothing may lie over the player of YouTube */
+  /* Nothing may lie over the player of a video service */
   cit-dropzone:has(iframe) + & {
     position: static;
     align-self: flex-end;

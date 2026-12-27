@@ -142,6 +142,10 @@ cit-settings {
     padding: 8px 0;
     scroll-margin-top: 40px;
 
+    &[hidden] {
+      display: none;
+    }
+
     label {
       display: grid;
       grid-template-columns: 170px minmax(0, 1fr);

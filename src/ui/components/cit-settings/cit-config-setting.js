@@ -17,8 +17,9 @@ export class ConfigSetting extends Symbiote {
   #update = () => {
     let id = this.getAttribute('field');
     let { profile, savedProfile, fieldErrors } = this.$['^shown'];
-    let { name, note = '', ...setting } = getSetting(id, profile);
+    let { name, note = '', isHidden, ...setting } = getSetting(id, profile);
     let error = fieldErrors[id];
+    this.hidden = isHidden;
     this.$.setting = setting;
     this.$.name = name;
     this.$.note = error || note;

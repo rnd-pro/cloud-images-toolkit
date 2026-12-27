@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { getLanguageName } from '../iso/getLanguageName.js';
 import { parseSubtitles } from '../iso/parseSubtitles.js';
 import { getBasePath, getSubtitlePath, parseSubtitlePath, SUBTITLE_TYPES } from '../iso/subtitleFiles.js';
 import { Activity } from './Activity.js';
@@ -82,6 +83,7 @@ export class VideoSubtitles {
         state,
         // The service has refused the previous content, not the changed one
         error: this.#errors.get(path) || (state ? undefined : subtitle.error),
+        isAvailable: subtitle?.videoId === cdnId && Boolean(subtitle.trackId),
       }];
     }));
   }
@@ -230,6 +232,7 @@ export class VideoSubtitles {
       }
       trackId = await videoConnector.setSubtitles(cdnId, {
         language,
+        label: getLanguageName(language),
         content,
         trackId,
       }, cfg, Activity.get(cfg).request);

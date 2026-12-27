@@ -32,6 +32,8 @@ declare type CdnImageVersion = CdnUploadResult & {
   width?: string,
   height?: string,
   edits?: ImageEdits,
+  /** Only for videos, see `VideoFields` */
+  posterUrl?: string,
 };
 
 /**
@@ -236,6 +238,10 @@ declare type CITConfig = {
   playerUrlTemplate?: string,
   /** Fields of the IMS video widget that play a video of the service, only in the config of the videos */
   widgetFields?: Partial<import('immersive-media-spots/wgt/video/ImsVideoData.js').ImsVideoData>,
+  /** Address of the subtitles, only in the config of the videos if pages can use them */
+  subtitlesUrlTemplate?: string,
+  /** Only in the config of the videos */
+  videoService?: VideoServiceType,
 };
 
 /** Number of a collection in the config. Its videos are a collection too, with an ID such as `0-video` */

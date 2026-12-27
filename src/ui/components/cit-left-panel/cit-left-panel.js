@@ -26,6 +26,7 @@ export class CitLeftPanel extends Symbiote {
   canUndo = false;
   canRedo = false;
   canCompare = false;
+  pageHint = '';
   wsStatus = 'connecting';
   wsStatusIcon = WS_STATUSES.connecting.icon;
   wsStatusColor = WS_STATUSES.connecting.color;
@@ -63,6 +64,9 @@ export class CitLeftPanel extends Symbiote {
           el.toggleAttribute('current', el.getAttribute('tool') === tool);
         });
       });
+    });
+    this.sub('^serviceName', (val) => {
+      this.$.pageHint = `Open on ${val}`;
     });
     this.sub('^areScenesFolded', (val) => {
       this.$.sceneListIcon = val ? 'left_panel_open' : 'left_panel_close';
@@ -169,8 +173,7 @@ CitLeftPanel.template = html`
   <div ui-ctx="video" ${{'@hidden': '!^openedId'}}>
     <hr ${{'@hidden': '!canZoom'}}>
     <button round
-      ${{onclick: '^onVideoPageOpen'}}
-      title="Open on YouTube">${icon('open_in_new')}</button>
+      ${{onclick: '^onVideoPageOpen', '@title': 'pageHint'}}>${icon('open_in_new')}</button>
   </div>
   <div ui-ctx="images video" ${{'@hidden': '!^isBrowsing'}}>
     <button round

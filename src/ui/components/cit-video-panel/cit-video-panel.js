@@ -1,11 +1,11 @@
 import Symbiote from '@symbiotejs/symbiote';
-import { isVideoId } from '../../../iso/collectionId.js';
+import { getCollectionIndex, isVideoId } from '../../../iso/collectionId.js';
 import { getCountText } from '../../../iso/getCountText.js';
-import { getPlayerCode } from '../../../iso/getPlayerCode.js';
+import { getPlayerCode, getPlayerNote } from '../../../iso/getPlayerCode.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { fillTpl } from '../../../iso/fillTpl.js';
 import { getCommonValue } from '../../getFacts.js';
-import { getLibraryConfig } from '../../library.js';
+import { getLibraryConfig, getVideoService } from '../../library.js';
 import { initBlocks } from '../../initBlocks.js';
 import { withNewImages } from '../../newImages.js';
 import { showReport } from '../../showReport.js';
@@ -20,6 +20,8 @@ import { styles } from './css.js';
 import { template } from './tpl.js';
 
 const MAX_THUMBS = 10;
+
+const DOCS_URL = 'https://github.com/rnd-pro/cloud-images-toolkit#videos-on-';
 
 /** @type {Record<VideoVisibility, string>} */
 const VISIBILITY_NOTES = {
@@ -51,11 +53,15 @@ export class VideoPanel extends Symbiote {
     canCheck: false,
     changedText: '',
     changedAction: '',
+    hasVisibility: false,
     visibilityNote: '',
     playerCode: '',
-    channel: '',
+    playerNote: '',
+    accountName: '',
     accountText: '',
-    needsClient: false,
+    canChangeAccount: false,
+    needsHelp: false,
+    helpUrl: '',
 
     onVisibilityClick: (e) => {
       let visibility = e.target.getAttribute('visibility');
@@ -110,12 +116,14 @@ export class VideoPanel extends Symbiote {
     let video = this.$['^images'][imgPath];
     this.$.subject = imgPath.split('/').pop();
     this.$.facts = getVideoFacts(imgPath, video, getSrcFolder(this.#cfg));
-    this.$.playerCode = getPlayerCode(this.#cfg.playerUrlTemplate, imgPath, video);
+    this.$.playerCode = getPlayerCode(imgPath, video, this.#cfg, getLibraryConfig(getCollectionIndex(this.$['^libraryId'])));
+    this.$.playerNote = getPlayerNote(video, this.#cfg);
   }
 
   /** @param {CloudImageDescriptor[]} videos */
   #showVisibility(videos) {
     let visibility = getCommonValue(videos.map((video) => video.visibility));
+    this.$.hasVisibility = videos.length > 0 && getVideoService(this.$['^libraryId']).hasVisibility;
     this.$.visibilityNote = VISIBILITY_NOTES[visibility] || '';
     this.ref.visibility.querySelectorAll('button').forEach((/** @type {HTMLButtonElement} */ button) => {
       button.toggleAttribute('current', button.getAttribute('visibility') === visibility);
@@ -128,8 +136,27 @@ export class VideoPanel extends Symbiote {
     let { length } = videos.filter(({ localFile }) => localFile === 'changed');
     let isUploading = this.#selection.some((imgPath) => ['waiting', 'running'].includes(this.$['^tasks'].get(imgPath)?.state));
     this.$.changedAction = getUploadChangedText(length);
-    this.$.changedText = !length || isUploading ? '' : 'YouTube can not replace a video. The new one gets another link, the old one stays until you delete it.';
+    this.$.changedText = !length || isUploading ? '' : `${this.$['^serviceName']} can not replace a video. The new one gets another link, the old one stays until you delete it.`;
   }
+
+  #showAccount = () => {
+    /** @type {VideoAccount | null} */
+    let account = this.$['^account'];
+    if (!account || this.$['^selection'].length || !isVideoId(this.$['^libraryId'])) {
+      this.$.accountText = '';
+      return;
+    }
+    let { name, hasSignIn } = getVideoService(this.$['^libraryId']);
+    let { isConnected, canSignIn, error } = account;
+    let connectedText = hasSignIn
+      ? 'New videos are uploaded to this channel, unlisted'
+      : 'New videos are uploaded to this library, everybody with the address can watch them';
+    this.$.accountName = account.name || '';
+    this.$.accountText = isConnected ? connectedText : error || 'Connect your channel to upload videos';
+    this.$.canChangeAccount = isConnected && hasSignIn;
+    this.$.needsHelp = !isConnected && !canSignIn;
+    this.$.helpUrl = `${DOCS_URL}${name.toLowerCase().replaceAll(' ', '-')}`;
+  };
 
   #update = () => {
     if (!isVideoId(this.$['^libraryId'])) {
@@ -179,15 +206,7 @@ export class VideoPanel extends Symbiote {
     });
 
     ['^account', '^selection'].forEach((name) => {
-      this.sub(name, () => {
-        /** @type {VideoAccount | null} */
-        let account = this.$['^account'];
-        this.$.channel = account?.name || '';
-        this.$.needsClient = account?.canSignIn === false;
-        this.$.accountText = !account || this.$['^selection'].length ? '' : account.isConnected
-          ? 'New videos are uploaded to this channel, unlisted'
-          : account.error || 'Connect your channel to upload videos';
-      });
+      this.sub(name, this.#showAccount);
     });
   }
 }

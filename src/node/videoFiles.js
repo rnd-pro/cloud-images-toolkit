@@ -72,6 +72,8 @@ export const VIDEO_FILES = {
           width: undefined,
           height: undefined,
           aspectRatio: undefined,
+          posterUrl: undefined,
+          fileUrl: undefined,
         };
       },
     };

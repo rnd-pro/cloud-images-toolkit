@@ -29,5 +29,6 @@ cit-videos/
 ## api key
 CIT_API_KEY
 CIT_YOUTUBE_KEY
+CIT_BUNNY_STREAM_KEY
 cit-config.json
 

@@ -7,6 +7,8 @@ const FRAME_WAIT = 100;
  */
 export function createHiddenVideo(url) {
   let video = document.createElement('video');
+  // The frames of a video from another site can be read only with it
+  video.crossOrigin = 'anonymous';
   video.muted = true;
   video.playsInline = true;
   video.preload = 'auto';

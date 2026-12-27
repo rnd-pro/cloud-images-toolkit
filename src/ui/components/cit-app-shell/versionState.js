@@ -1,4 +1,3 @@
-import { isVideoId } from '../../../iso/collectionId.js';
 import { getCountText } from '../../../iso/getCountText.js';
 import { askLocalFile } from '../../askLocalFile.js';
 import { getVersionsQuestion } from '../../deleteQuestions.js';
@@ -76,7 +75,7 @@ export function getVersionState(ui) {
         pictures: versions.map(({ cdnId }) => ui.$.getVersionPreview(cdnId, PREVIEW_SIZE)),
         widgetNames,
         videoNames,
-        isVideo: isVideoId(ui.$.libraryId),
+        serviceName: ui.$.serviceName,
       }));
       if (isAgreed) {
         send('DELETE_VERSIONS', {

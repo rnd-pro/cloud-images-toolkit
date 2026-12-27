@@ -75,9 +75,9 @@ The video tools exist only if a collection has videos. They have their own folde
 - If the state of subtitles is "old", the video service has newer ones than the local file. Do not translate or change this file, tell the user.
 - A new video file is uploaded with `cit_sync`, everybody with the link can watch it. The service processes it for minutes or hours after that.
 - For a cover, choose an image of the collection, or save a good frame as JPG or PNG to the folder `covers` of the image folder, and call `cit_set_cover`. If the answer has an `error`, show it to the user.
-- Get the player code from `cit_video_code`. For a player that shows the cover first, or for a scene of a story, call `cit_save_widget` with the type "video" and the path in `video`. Visitors can not watch private videos and videos that are not ready: tell the user before you insert the code.
-- A widget keeps the cover that the video had when the widget was saved. After a new cover or a new upload, save the widget again and replace its code.
-- In a story, the hotspots of a YouTube video are on its cover, so give them `x` and `y` without times. Look at the cover with `cit_view_videos` first.
+- Get the player code from `cit_video_code`. For a player that shows the cover first, or for a scene of a story, call `cit_save_widget` with the type "video" and the path in `video`. Visitors can not watch private videos and videos that are not ready: tell the user before you insert the code. If the answer has a `note`, show it to the user too.
+- A widget keeps the cover and the list of subtitles that the video had when the widget was saved, and so does the code with a `<video>` tag. After a new cover, a new language or a new upload, get them again and replace the code in the pages.
+- In a story, the hotspots of a YouTube video are on its cover, so give them `x` and `y` without times. Look at the cover with `cit_view_videos` first. Videos of other services can have hotspots with times.
 
 Who can see a video, the upload of a changed file and the deletion belong to the user, in the dashboard. Do not do this in another way.
 
@@ -91,7 +91,7 @@ If deletion is off, do not turn it on in the config and do not delete images in 
 
 - `cit_check` shows files that are not uploaded, old local files, and a damaged data file. With `checkCdn` it asks the CDN for every image, which takes long for large collections, and the video service about the videos.
 - Videos in `missingOnCdn`: they are deleted on the video service, or private on another channel than the connected one. The user can upload or remove them with "Check for problems" in the dashboard.
-- The video service is not connected: only the user can sign in, in the Video tab of the dashboard.
+- The video service is not connected: only the user can sign in or save the key, the Video tab of the dashboard tells how.
 - "cit-config.json was changed": the user has to restart the MCP server, or the dashboard if the message names it.
 - A damaged data file or git conflicts in it: show the message to the user. Do not delete the file, it is the only place with descriptions and CDN IDs.
 - A refused upload usually means a wrong API key. Do not open the key file and do not ask for the key in the conversation.

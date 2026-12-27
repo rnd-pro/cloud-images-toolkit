@@ -1,28 +1,29 @@
 import Symbiote, { html, css } from '@symbiotejs/symbiote';
 import { isVideoId } from '../../../iso/collectionId.js';
+import { getLanguageName } from '../../../iso/getLanguageName.js';
 import { SUBTITLE_TYPES } from '../../../iso/subtitleFiles.js';
 import { icon } from '../../icon.js';
-import { getLanguageName } from '../../languages.js';
 
-/** @type {Record<VideoSubtitleInfo['state'], string>} */
+/** @type {Record<VideoSubtitleInfo['state'], (serviceName: string) => string>} */
 const NOTES = {
-  waiting: 'YouTube does not have them yet',
-  changed: 'Changed, YouTube gets them in a minute',
-  old: 'YouTube has newer ones than this file',
-  none: 'Only on YouTube, not on this computer',
-  missing: 'Only the old version of the video has them',
+  waiting: (name) => `${name} does not have them yet`,
+  changed: (name) => `Changed, ${name} gets them in a minute`,
+  old: (name) => `${name} has newer ones than this file`,
+  none: (name) => `Only on ${name}, not on this computer`,
+  missing: () => 'Only the old version of the video has them',
 };
 
 /**
  * @param {VideoSubtitleInfo} subtitle
  * @param {CloudImageDescriptor['state']} videoState
+ * @param {string} serviceName
  * @returns {string}
  */
-function getNote({ state, error }, videoState) {
+function getNote({ state, error }, videoState, serviceName) {
   if (error) {
     return error;
   }
-  return state === 'waiting' && videoState === 'processing' ? 'YouTube gets them after the processing' : NOTES[state] || '';
+  return state === 'waiting' && videoState === 'processing' ? `${serviceName} gets them after the processing` : NOTES[state]?.(serviceName) || '';
 }
 
 /** Subtitles of the selected video, a click on a language shows them over the opened video */
@@ -67,7 +68,7 @@ export class CitVideoSubtitles extends Symbiote {
       id: language,
       name: getLanguageName(language),
       fileName: subtitle.path.split('/').pop(),
-      note: getNote(subtitle, video.state),
+      note: getNote(subtitle, video.state, this.$['^serviceName']),
       isError: Boolean(subtitle.error),
       isShown: language === this.$['^shownLanguage'],
       canShow: this.$['^canShowSubtitles'] && Boolean(subtitle.sha256),

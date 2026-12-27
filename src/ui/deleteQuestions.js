@@ -2,6 +2,8 @@ import { getCountText } from '../iso/getCountText.js';
 
 /** @typedef {import('./components/cit-question/cit-question.js').Question} Question */
 
+/** @typedef {import('../iso/videoServices.js').VideoService} VideoService */
+
 const MAX_NAMES = 3;
 
 /**
@@ -90,9 +92,10 @@ export function getImagesQuestion({ imgPaths, oldVersionCount, usedCount, widget
  * @param {number} options.usedCount - videos that are used in widgets
  * @param {string[]} options.widgetNames
  * @param {boolean} options.haveSubtitles
+ * @param {VideoService} options.service
  * @returns {Question}
  */
-export function getVideosQuestion({ imgPaths, oldVersionCount, usedCount, widgetNames, haveSubtitles }) {
+export function getVideosQuestion({ imgPaths, oldVersionCount, usedCount, widgetNames, haveSubtitles, service }) {
   let { length } = imgPaths;
   let isOne = length === 1;
   let parts = [
@@ -106,11 +109,11 @@ export function getVideosQuestion({ imgPaths, oldVersionCount, usedCount, widget
     facts: [
       {
         icon: 'delete',
-        text: `From YouTube, from the disk and from the collection${parts && `, with ${parts}`}`,
+        text: `From ${service.name}, from the disk and from the collection${parts && `, with ${parts}`}`,
       },
       {
         icon: 'error',
-        text: `YouTube does not give the original ${isOne ? 'file' : 'files'} back, and views and comments are lost`,
+        text: `${service.name} does not give the original ${isOne ? 'file' : 'files'} back${service.hasVisibility ? ', and views and comments are lost' : ''}`,
         isWarning: true,
       },
       ...getUseFacts(getUsedSubject(isOne, usedCount), widgetNames),
@@ -125,15 +128,16 @@ export function getVideosQuestion({ imgPaths, oldVersionCount, usedCount, widget
 }
 
 /**
- * YouTube does not have these videos any more
+ * The service does not have these videos any more
  * @param {Object} options
  * @param {string[]} options.imgPaths
  * @param {number} options.oldVersionCount
  * @param {boolean} options.haveFiles - on this computer
- * @param {string} [options.channel] - the connected one
+ * @param {VideoService} options.service
+ * @param {string} [options.account] - the connected one
  * @returns {Question}
  */
-export function getLostVideosQuestion({ imgPaths, oldVersionCount, haveFiles, channel }) {
+export function getLostVideosQuestion({ imgPaths, oldVersionCount, haveFiles, service, account }) {
   let { length } = imgPaths;
   return {
     title: 'Remove from the collection',
@@ -147,12 +151,12 @@ export function getLostVideosQuestion({ imgPaths, oldVersionCount, haveFiles, ch
       ...oldVersionCount ? [
         {
           icon: 'delete',
-          text: `${getCountText(oldVersionCount, 'old version')} from YouTube`,
+          text: `${getCountText(oldVersionCount, 'old version')} from ${service.name}`,
         },
       ] : [],
       {
         icon: 'error',
-        text: `Private videos of another channel look lost too${channel ? `. Connected now: ${channel}` : ''}`,
+        text: `${service.hasSignIn ? 'Private videos of another channel' : 'Videos of another library'} look lost too${account ? `. Connected now: ${account}` : ''}`,
         isWarning: true,
       },
     ],
@@ -161,20 +165,21 @@ export function getLostVideosQuestion({ imgPaths, oldVersionCount, haveFiles, ch
   };
 }
 
-/** @type {Partial<Record<VideoSubtitleInfo['state'], string>>} */
+/** @type {Partial<Record<VideoSubtitleInfo['state'], (serviceName: string) => string>>} */
 const SUBTITLE_PLACES = {
-  waiting: 'From the disk, YouTube does not have them',
-  none: 'From YouTube. There is no file on this computer, so there is no other copy',
-  missing: 'From the collection',
+  waiting: (name) => `From the disk, ${name} does not have them`,
+  none: (name) => `From ${name}. There is no file on this computer, so there is no other copy`,
+  missing: () => 'From the collection',
 };
 
 /**
  * @param {Object} options
  * @param {string} options.name
  * @param {VideoSubtitleInfo['state']} options.state
+ * @param {string} options.serviceName
  * @returns {Question}
  */
-export function getSubtitlesQuestion({ name, state }) {
+export function getSubtitlesQuestion({ name, state, serviceName }) {
   return {
     title: 'Delete the subtitles',
     subject: name,
@@ -182,7 +187,7 @@ export function getSubtitlesQuestion({ name, state }) {
     facts: [
       {
         icon: 'delete',
-        text: SUBTITLE_PLACES[state] || 'From YouTube and from the disk',
+        text: SUBTITLE_PLACES[state]?.(serviceName) || `From ${serviceName} and from the disk`,
       },
     ],
     actionText: 'Delete',
@@ -196,10 +201,10 @@ export function getSubtitlesQuestion({ name, state }) {
  * @param {string[]} options.pictures
  * @param {string[]} options.widgetNames
  * @param {string[]} options.videoNames
- * @param {boolean} [options.isVideo]
+ * @param {string} [options.serviceName] - of videos
  * @returns {Question}
  */
-export function getVersionsQuestion({ subject, pictures, widgetNames, videoNames, isVideo }) {
+export function getVersionsQuestion({ subject, pictures, widgetNames, videoNames, serviceName }) {
   let isOne = pictures.length === 1;
   return {
     title: 'Delete',
@@ -208,13 +213,13 @@ export function getVersionsQuestion({ subject, pictures, widgetNames, videoNames
     facts: [
       {
         icon: 'delete',
-        text: `From ${isVideo ? 'YouTube' : 'the CDN'}, the current version stays`,
+        text: `From ${serviceName || 'the CDN'}, the current version stays`,
       },
       ...getUseFacts(isOne ? 'It is' : 'They are', widgetNames),
       ...getCoverFacts(videoNames),
       {
         icon: 'link',
-        text: `Pages that still use ${isOne ? 'it' : 'them'} will show ${isVideo ? 'an error' : 'a broken picture'}`,
+        text: `Pages that still use ${isOne ? 'it' : 'them'} will show ${serviceName ? 'an error' : 'a broken picture'}`,
       },
     ],
     actionText: 'Delete',

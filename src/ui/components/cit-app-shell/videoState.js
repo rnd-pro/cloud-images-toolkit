@@ -1,5 +1,6 @@
 import { isVideoId } from '../../../iso/collectionId.js';
 import { getLostVideosQuestion, getVideosQuestion } from '../../deleteQuestions.js';
+import { getVideoService } from '../../library.js';
 import { getVersionPaths } from '../../pathsById.js';
 import { WsClient } from '../../WsClient.js';
 
@@ -38,6 +39,11 @@ export function getVideoState(ui) {
     },
 
     onSignIn: async () => {
+      if (!getVideoService(ui.$.libraryId).hasSignIn) {
+        // Only the key is checked
+        await send('SIGN_IN');
+        return;
+      }
       if (!ui.$.account?.canSignIn) {
         // The user could add the file of the client in the meantime
         await ui.$.updateAccount();
@@ -81,17 +87,18 @@ export function getVideoState(ui) {
     },
 
     deleteVideos: async (/** @type {string[]} */ selection) => {
-      let { images, report, account } = ui.$;
+      let { images, report, account, libraryId } = ui.$;
       let areLost = selection.every((imgPath) => report?.missingOnCdn.includes(imgPath));
       let versions = getVersionPaths(images, selection);
       let options = {
         imgPaths: selection,
         oldVersionCount: versions.length - selection.length,
+        service: getVideoService(libraryId),
       };
       let isAgreed = await ui.$.ask(areLost ? getLostVideosQuestion({
         ...options,
         haveFiles: selection.some((imgPath) => images[imgPath].localFile !== 'none'),
-        channel: account?.name,
+        account: account?.name,
       }) : getVideosQuestion({
         ...options,
         ...await ui.$.findImageUses(new Map(versions)),

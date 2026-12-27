@@ -10,7 +10,7 @@ import { VideoPlayer } from '../../VideoPlayer.js';
 import { styles } from './css.js';
 
 /**
- * What is shown for a video: the local file, the player of the service, or only the reason why there is nothing to play
+ * What is shown for a video: the local file, the file of the service, its player, or only the reason why there is nothing to play
  * @typedef {Object} VideoSource
  * @property {string} [fileUrl]
  * @property {string} [playerUrl]
@@ -24,10 +24,10 @@ const FILE_PROBLEMS = {
   old: 'The file on this computer is older than the video',
 };
 
-/** The opened video. A local file is shown without the service, frame by frame and with zoom */
+/** The opened video. A file is shown frame by frame and with zoom */
 export class VideoViewer extends Symbiote {
 
-  /** @type {VideoPlayer | null} Only for a local file */
+  /** @type {VideoPlayer | null} Only for a file */
   player = null;
 
   /** @type {StageView} */
@@ -36,8 +36,11 @@ export class VideoViewer extends Symbiote {
   #videoId = '';
   #fileUrl = '';
 
-  /** The browser can not play the file of the opened video */
-  #isUnsupported = false;
+  /**
+   * Files of the opened video that the browser can not play
+   * @type {Set<string>}
+   */
+  #unsupportedUrls = new Set();
 
   init$ = {
     hasFile: false,
@@ -66,16 +69,19 @@ export class VideoViewer extends Symbiote {
 
   /** @returns {VideoSource} */
   #getSource() {
-    let { cdnId, srcFormat, localFile, state, error, visibility } = this.#video;
+    let { cdnId, srcFormat, localFile, state, error, visibility, fileUrl } = this.#video;
     let libraryId = this.$['^libraryId'];
     let versionId = this.$['^versionId'];
-    let problem = versionId ? 'This is an old version' : this.#isUnsupported ? `This browser can not play the ${srcFormat} file` : FILE_PROBLEMS[localFile];
+    let service = this.$['^serviceName'];
+    let localUrl = getLocalUrl(libraryId, this.#videoId, {
+      // A new file has the same path
+      file: localFile || cdnId,
+    });
+    let isUnsupported = this.#unsupportedUrls.has(localUrl);
+    let problem = versionId ? 'This is an old version' : isUnsupported ? `This browser can not play the ${srcFormat} file` : FILE_PROBLEMS[localFile];
     if (!problem) {
       return {
-        fileUrl: getLocalUrl(libraryId, this.#videoId, {
-          // A new file has the same path
-          file: localFile || cdnId,
-        }),
+        fileUrl: localUrl,
       };
     }
     if (state && !versionId) {
@@ -85,14 +91,21 @@ export class VideoViewer extends Symbiote {
     }
     if (visibility === 'private') {
       return {
-        text: `${problem}, and private videos can be watched only on YouTube`,
+        text: `${problem}, and private videos can be watched only on ${service}`,
+      };
+    }
+    let note = `${problem}, ${service} plays it`;
+    if (fileUrl && !versionId && !this.#unsupportedUrls.has(fileUrl)) {
+      return {
+        fileUrl,
+        note,
       };
     }
     return {
       playerUrl: fillTpl(getLibraryConfig(libraryId).playerUrlTemplate, {
         UID: versionId || cdnId,
       }),
-      note: `${problem}, YouTube plays it`,
+      note,
     };
   }
 
@@ -131,6 +144,8 @@ export class VideoViewer extends Symbiote {
     this.#closeFile();
     this.#fileUrl = fileUrl;
     let video = document.createElement('video');
+    // The frames of a video from another site can be read only with it
+    video.crossOrigin = 'anonymous';
     video.playsInline = true;
     video.preload = 'auto';
     video.muted = this.$['^isVideoMuted'];
@@ -154,7 +169,7 @@ export class VideoViewer extends Symbiote {
     };
     let onUnsupported = () => {
       if (player === this.player) {
-        this.#isUnsupported = true;
+        this.#unsupportedUrls.add(fileUrl);
         this.#update();
       }
     };
@@ -195,7 +210,7 @@ export class VideoViewer extends Symbiote {
     let openedId = isVideoId(this.$['^libraryId']) ? this.$['^openedId'] : '';
     if (openedId !== this.#videoId) {
       this.#closeFile();
-      this.#isUnsupported = false;
+      this.#unsupportedUrls.clear();
       this.#videoId = openedId;
     }
     let { fileUrl = '', playerUrl = '', text = '', note = '' } = this.#video ? this.#getSource() : {};
@@ -219,11 +234,11 @@ export class VideoViewer extends Symbiote {
     });
 
     this.sub('playerUrl', (url) => {
-      // Without the address of the page YouTube shows an error
+      // Without the address of the page YouTube shows an error, and Bunny Stream can have a list of allowed sites
       this.ref.player.replaceChildren(...url ? [
         Object.assign(document.createElement('iframe'), {
           src: url,
-          title: 'YouTube',
+          title: this.$['^serviceName'],
           referrerPolicy: 'strict-origin-when-cross-origin',
           allow: 'encrypted-media; picture-in-picture',
           allowFullscreen: true,
@@ -264,7 +279,7 @@ VideoViewer.template = html`
 <div empty-state ${{'@hidden': '!text'}}>
   ${icon('movie')}
   <div sub>{{text}}</div>
-  <button ${{'@hidden': '!canOpenPage', onclick: '^onVideoPageOpen'}}>${icon('open_in_new')}YouTube</button>
+  <button ${{'@hidden': '!canOpenPage', onclick: '^onVideoPageOpen'}}>${icon('open_in_new')}{{^serviceName}}</button>
 </div>
 `;
 

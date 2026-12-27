@@ -55,7 +55,7 @@ export class AddSubtitles extends Symbiote {
         value: this.#language,
       },
     ];
-    this.$.note = old ? `It replaces ${old.path.split('/').pop()}, here and on YouTube.` : '';
+    this.$.note = old ? `It replaces ${old.path.split('/').pop()}, here and on ${this.$['^serviceName']}.` : '';
     this.$.actionText = old ? 'Replace' : 'Add';
     this.$.canSave = Boolean(this.#language);
   }

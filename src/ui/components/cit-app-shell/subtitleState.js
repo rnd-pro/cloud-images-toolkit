@@ -80,8 +80,9 @@ export function getSubtitleState(ui) {
       let { path, state, error } = images[imgPath].subtitles[language];
       let isAgreed = await ui.$.ask(getSubtitlesQuestion({
         name: path.split('/').pop(),
-        // Without a state YouTube has got the file, but it can refuse it
+        // Without a state the service has got the file, but it can refuse it
         state: error && !state ? 'waiting' : state,
+        serviceName: ui.$.serviceName,
       }));
       if (isAgreed) {
         send('REMOVE_SUBTITLES', {

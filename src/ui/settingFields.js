@@ -1,3 +1,5 @@
+import { VIDEO_SERVICES } from '../iso/videoServices.js';
+
 /**
  * @typedef {Object} SettingField
  * @property {string} id - name of the field in the config, `video.service` is a field of `video`
@@ -8,6 +10,8 @@
  * @property {string} [placeholder]
  * @property {Record<string, string>} [options] - names by values
  * @property {Record<string, Partial<SettingField>>} [byCdn] - what is different for a CDN
+ * @property {Partial<Record<VideoServiceType, Partial<SettingField>>>} [byVideoService]
+ * @property {VideoServiceType} [videoService] - the field is only for this service
  */
 
 /** @type {Record<string, string>} */
@@ -172,8 +176,28 @@ export const SETTING_GROUPS = [
         note: 'Stores the videos and shows them on your pages',
         options: {
           '': 'No videos',
-          youtube: 'YouTube',
+          ...Object.fromEntries(Object.entries(VIDEO_SERVICES).map(([type, { name }]) => [type, name])),
         },
+        byVideoService: {
+          bunny: {
+            note: 'Everybody with the address of a video can watch it. Switch on "MP4 Fallback" in the settings of the library, then pages can use the usual video tag',
+          },
+        },
+      },
+      {
+        id: 'video.libraryId',
+        name: 'Library ID',
+        control: 'text',
+        note: 'On bunny.net: Stream, your library, API',
+        videoService: 'bunny',
+      },
+      {
+        id: 'video.host',
+        name: 'Host name',
+        control: 'text',
+        note: 'CDN Hostname from the same page',
+        placeholder: 'my-zone.b-cdn.net',
+        videoService: 'bunny',
       },
       {
         id: 'video.srcFolder',
@@ -194,13 +218,26 @@ export const SETTING_GROUPS = [
         name: 'Google client file',
         control: 'text',
         note: 'File of a "Desktop app" client from Google Cloud. CIT adds your sign-in to it. Keep this file out of Git',
-        placeholder: './CIT_YOUTUBE_KEY',
+        placeholder: VIDEO_SERVICES.youtube.apiKeyPath,
+        byVideoService: {
+          bunny: {
+            name: 'API key file',
+            note: 'The API key of the library. Keep this file out of Git',
+            placeholder: VIDEO_SERVICES.bunny.apiKeyPath,
+          },
+        },
       },
       {
         id: 'video.apiKeyEnv',
         name: 'Client variable',
         control: 'text',
         note: 'Name of the environment variable with the text of this file, for CI. It is used before the file',
+        byVideoService: {
+          bunny: {
+            name: 'API key variable',
+            note: 'Name of the environment variable with the key, for CI. It is used before the file',
+          },
+        },
       },
     ],
   },
@@ -281,12 +318,15 @@ export let getConfigValue = (profile, id) => id.split('.').reduce((value, name) 
  * @param {CITConfig} profile
  */
 export function getSetting(id, profile) {
-  let { byCdn, defaultValue, ...field } = FIELDS.get(id);
+  let { byCdn, byVideoService, videoService, defaultValue, ...field } = FIELDS.get(id);
   let cdn = profile.cdn || '';
+  let service = profile.video?.service;
   let isOwnModule = id === 'cdn' && !Object.hasOwn(CDN_NAMES, cdn);
   return {
     ...field,
     ...byCdn?.[cdn],
+    ...byVideoService?.[service],
+    isHidden: Boolean(videoService) && videoService !== service,
     ...isOwnModule && {
       options: {
         ...CDN_NAMES,
@@ -310,6 +350,12 @@ function withSavedOrder(changed, saved) {
   return Object.fromEntries(names.map((name) => [name, changed[name]]));
 }
 
+/** @param {VideoConfig} [video] */
+let getVideoFiles = ({ srcFolder, syncDataPath } = /** @type {any} */ ({})) => ({
+  srcFolder,
+  syncDataPath,
+});
+
 /**
  * An empty value and a default value do not need a line in the config
  * @param {CITConfig} profile
@@ -329,9 +375,13 @@ export function withConfigValue(profile, saved, id, value) {
     }, saved));
   }
   let name = id.replace('video.', '');
-  let video = withSavedOrder({
-    // The service is chosen again
-    ...(profile.video || name === 'service' && saved.video),
+  let video = withSavedOrder(name === 'service' ? {
+    // The keys of another service do not fit
+    ...(newValue === saved.video?.service && saved.video),
+    ...getVideoFiles(profile.video || saved.video),
+    service: newValue,
+  } : {
+    ...profile.video,
     [name]: newValue,
   }, saved.video || {});
   let isUsed = Object.keys(video).length > 0 && !(name === 'service' && isEmpty);

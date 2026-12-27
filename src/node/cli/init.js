@@ -4,7 +4,7 @@ import { parseArgs } from 'util';
 import { CONFIG_FILE, readProfiles } from '../config.js';
 import { BUILT_IN_CDNS, resolveConnector } from '../connectors/index.js';
 import { writeFileSafely } from '../files.js';
-import { VIDEO_DEFAULTS } from '../createVideoCollection.js';
+import { withVideoDefaults } from '../createVideoCollection.js';
 import { getPath } from '../getPath.js';
 import { ask } from './ask.js';
 
@@ -91,10 +91,7 @@ export async function init(args) {
   }
 
   let profiles = readProfiles();
-  let videos = profiles.filter(({ video }) => video).map(({ video }) => ({
-    ...VIDEO_DEFAULTS,
-    ...video,
-  }));
+  let videos = profiles.filter(({ video }) => video).map(({ video }) => withVideoDefaults(video));
   let folders = [
     ...profiles.map(({ imgSrcFolder }) => imgSrcFolder),
     ...videos.map(({ srcFolder }) => srcFolder),

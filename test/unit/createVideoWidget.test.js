@@ -17,10 +17,11 @@ const VIDEO_CFG = {
 
 const VIDEO = {
   cdnId: 'video-2',
+  subtitles: {},
 };
 
 /**
- * @param {Partial<CloudImageDescriptor>} [video]
+ * @param {Partial<VideoDescriptor>} [video]
  * @param {Partial<CITConfig>} [cfg]
  */
 let getWidget = (video, cfg) => createVideoWidget({

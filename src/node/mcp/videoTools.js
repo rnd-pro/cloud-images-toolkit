@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { isCoverType } from '../../iso/coverTypes.js';
 import { fillTpl } from '../../iso/fillTpl.js';
-import { getPlayerCode } from '../../iso/getPlayerCode.js';
+import { getPlayerCode, getPlayerNote } from '../../iso/getPlayerCode.js';
 import { isCoverWaiting } from '../../iso/isCoverWaiting.js';
 import { getCollection } from '../CFG.js';
 import { compareImages } from '../compareImages.js';
@@ -71,7 +71,7 @@ function getCoverInfo(video) {
  * @param {VideoDescriptor} video
  * @param {number} [collection]
  */
-async function getCoverPreview({ cdnId, cover, state }, collection) {
+async function getCoverPreview({ cdnId, cover, posterUrl, state }, collection) {
   if (cover) {
     return getPreview(getCollection(collection).cfg, /** @type {any} */ (cover), PREVIEW_WIDTH);
   }
@@ -80,6 +80,7 @@ async function getCoverPreview({ cdnId, cover, state }, collection) {
   }
   return getPreview(getCollection(getVideosId(collection)).cfg, /** @type {any} */ ({
     cdnId,
+    posterUrl,
   }), PREVIEW_WIDTH);
 }
 
@@ -142,7 +143,7 @@ export const VIDEO_TOOLS = {
               oldVersions: video.oldVersions?.length || 0,
               localFile: await getLocalFileState(path, video),
               cover: getCoverInfo(video),
-              subtitles: Object.fromEntries(Object.entries(video.subtitles).map(([language, { sha256, ...info }]) => [language, info])),
+              subtitles: Object.fromEntries(Object.entries(video.subtitles).map(([language, { sha256, isAvailable, ...info }]) => [language, info])),
               previewError,
             }),
           }),
@@ -165,15 +166,19 @@ export const VIDEO_TOOLS = {
     run: async ({ collection, paths }) => {
       let id = getVideosId(collection);
       let { cfg } = getCollection(id);
+      let imageCfg = getCollection(collection).cfg;
+      getImagesByPath(paths, id);
+      let videos = getVideos(id);
       return {
-        videos: getImagesByPath(paths, id).map(([path, video]) => ({
+        videos: paths.map((/** @type {string} */ path) => [path, videos[path]]).map(([path, video]) => ({
           path,
           visibility: video.visibility,
           state: video.state || 'ready',
           link: fillTpl(cfg.pageUrlTemplate, {
             UID: video.cdnId,
           }),
-          code: getPlayerCode(cfg.playerUrlTemplate, path, video),
+          code: getPlayerCode(path, video, cfg, imageCfg),
+          note: getPlayerNote(video, cfg) || undefined,
         })),
       };
     },

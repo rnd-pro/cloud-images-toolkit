@@ -30,7 +30,7 @@ A powerful toolkit for managing image collections directly in your codebase, wit
   - [ImageKit](https://imagekit.io/)
   - [Bunny.net](https://bunny.net/)
 - Custom CDN endpoints via URL templates, or your own connector module for any other storage
-- [Videos on YouTube](#videos-on-youtube): put a file into a folder and get the player code for your page
+- [Videos](#videos) on YouTube or Bunny Stream: put a file into a folder and get the player code for your page
 - Data-to-image encoding for the uniform asset control workflow (store your widgets data directly in image CDN)
 - Image editing in the dashboard: crop, rotate, straighten, light, color and watermarks, also for many images at once. The original stays, and the edits can be changed later
 - MCP server for AI agents: describe images and videos, find them, get the embed code, create widgets and stories
@@ -91,7 +91,7 @@ npm run cit
 - `cit init` creates the config, the image folder and the `.gitignore` entries. Existing files keep their content. You can name the CDN, for example `cit init cloudinary`.
 - `cit sync` uploads new and changed images, and new videos with their subtitles, and exits.
 - `cit mcp` gives an AI agent access to the collections, see [AI agents](#ai-agents).
-- `cit check` finds problems without changing anything: images that are not uploaded, images that are missing on the CDN, old local files and a damaged sync data file. It requests every image from the CDN, use `cit check --offline` to skip this. YouTube is asked about all videos too, see [Videos that are lost on YouTube](#videos-that-are-lost-on-youtube). "Check for problems" in the collection menu of the dashboard does the same check, shows the images and can repair most of the problems.
+- `cit check` finds problems without changing anything: images that are not uploaded, images that are missing on the CDN, old local files and a damaged sync data file. It requests every image from the CDN, use `cit check --offline` to skip this. The video service is asked about all videos too, see [Lost videos](#lost-videos). "Check for problems" in the collection menu of the dashboard does the same check, shows the images and can repair most of the problems.
 
 `cit sync` and `cit check` exit with code 1 if something is wrong, so they can stop a commit or a CI job. Without installation, use `npx cloud-images-toolkit` instead of `cit`, for example `npx cloud-images-toolkit init`.
 
@@ -298,9 +298,16 @@ Omit the `cdn` field and provide all URL templates manually. CIT will use `Beare
 }
 ```
 
-## Videos on YouTube
+## Videos
 
-A collection can have videos too. They have their own folder and their own data file, images do not change. Choose YouTube in "Settings", "Video", or add this to the config of the collection:
+A collection can have videos too, on [YouTube](#videos-on-youtube) or on [Bunny Stream](#videos-on-bunny-stream). They have their own folder and their own data file, images do not change. Choose the service in "Settings", "Video", or add the `video` part to the config of the collection.
+
+- YouTube is free. Pages show its player, and you choose who can see a video: only you, people with the link, or everybody.
+- Bunny Stream is paid by storage and traffic. Pages play the videos without a player of another site, so hotspots can be in front of them. Everybody with the address of a video can watch it.
+
+A collection uses one video service. For another one, choose another data file.
+
+### Videos on YouTube
 
 ```json
 {
@@ -315,8 +322,6 @@ A collection can have videos too. They have their own folder and their own data 
 
 Only `service` is required, the other values are the defaults.
 
-### Connect your channel
-
 CIT uploads videos through your own project in Google Cloud, so your files and your sign-in go only to Google:
 
 1. Create a project in the [Google Cloud console](https://console.cloud.google.com/) and enable "YouTube Data API v3" in its API library.
@@ -328,16 +333,42 @@ After the sign-in CIT adds it to the same file. Everybody who has this file can 
 
 - While the project in Google Cloud is in the "Testing" state, the sign-in ends after 7 days, and you connect the channel again. Publish the app there to keep it longer. Google shows a warning about an unverified app then, because only you know this project.
 - To upload from a CI server, set the name of an environment variable in `apiKeyEnv` of the `video` part. Its value is the text of the file after the sign-in.
+- YouTube allows 100 uploads a day for a project, about 20 subtitle files a day, and videos over 15 minutes only from a verified account. Whether videos are made for kids comes from the settings of your channel.
+
+### Videos on Bunny Stream
+
+```json
+{
+  "video": {
+    "service": "bunny",
+    "libraryId": "<LIBRARY_ID>",
+    "host": "<YOUR_ZONE>.b-cdn.net"
+  }
+}
+```
+
+The other fields are the same as for YouTube, the default key file is `./CIT_BUNNY_STREAM_KEY`.
+
+1. Create a video library on [bunny.net](https://bunny.net/), in the section "Stream".
+2. Switch on "MP4 Fallback" in the encoding settings of the library. Only videos that are uploaded after that get a file for the usual video tag.
+3. Copy the library ID and the CDN hostname from the API page of the library to the settings of CIT.
+4. Save the API key from the same page as `CIT_BUNNY_STREAM_KEY` in the project folder. This is the key of the library, not of your account.
+
+Everybody who has the key can change and delete the videos of the library, so keep it and the video folder out of git. `cit init` adds both to `.gitignore`. On a CI server, take the key from an environment variable with `apiKeyEnv` of the `video` part.
+
+- There are no private videos. Everybody with the address can watch a video, so do not put files into the folder that nobody should see.
+- "Copy embed code" gives the usual `<video>` tag with the cover and the subtitles. Its file is an MP4 with a height of up to 720 pixels. Widgets use the stream with all sizes of the video.
+- Without "MP4 Fallback" the code has the player of Bunny Stream instead, and the right panel tells you about it.
 
 ### How videos are uploaded
 
-- A new file in the video folder is uploaded at once, as an unlisted video: only people with the link and visitors of your pages can see it. Its title is the name of the file. "Who can see it" in the right panel makes it private or public.
+- A new file in the video folder is uploaded at once. Its title is the name of the file. On YouTube it is an unlisted video: only people with the link and visitors of your pages can see it. "Who can see it" in the right panel makes it private or public.
 - Videos are uploaded one after another. After a lost connection CIT goes on from the same place.
-- YouTube processes a new video for minutes or hours. The dashboard shows it, and the length and the cover appear at the end.
-- YouTube can not replace a video. If you change a file, CIT only marks it. "Upload as new video" in the right panel uploads it with a new link, the old video stays until you delete it.
-- The description and the tags at the time of the upload go to YouTube too. Later changes stay in CIT.
-- YouTube does not give the original file back, so keep your own copy of it.
-- "Copy embed code" gives the player for your page, "Copy link" the address on YouTube.
+- The service processes a new video, on YouTube for minutes or hours. The dashboard shows it, and the length and the cover appear at the end.
+- The services can not replace a video. If you change a file, CIT only marks it. "Upload as new video" in the right panel uploads it with a new link, the old video stays until you delete it.
+- YouTube also gets the description and the tags that a video has at the time of the upload. Later changes stay in CIT.
+- CIT does not download videos, so keep your own copy of the files.
+- "Copy embed code" gives the player for your page, "Copy link" the address of the video on the service.
 
 ### Watch a video and choose its cover
 
@@ -345,29 +376,31 @@ A double click opens a video. Its local file is played, so it also works before 
 
 - Click or drag along the line with frames to see any moment. The left and right arrow keys show the previous and the next frame, with Shift they go one second. Space plays and pauses, M switches the sound.
 - "Use this frame" makes the visible frame the cover, "Image..." takes an image of the collection. The frame is saved to the folder `covers` of the image folder and is uploaded to your image CDN like other images.
-- YouTube gets the cover at once, or after the processing if it does not take it before. A new version of the video keeps the cover.
+- The video service gets the cover at once, or after the processing if it does not take it before. A new version of the video keeps the cover.
 - YouTube takes own covers only from verified accounts, verify yours at [youtube.com/verify](https://www.youtube.com/verify). The right panel shows the reason if a cover is refused, and "Try again" sends it once more.
-- Without a local file, for old versions and for formats that the browser can not play, the YouTube player is shown, without single frames and zoom. Private videos can be watched only on YouTube then.
+- Without a local file, the MP4 file of Bunny Stream is played in the same way. If there is no such file, and always for YouTube, the player of the service is shown, without single frames and zoom. Private videos can be watched only on YouTube then.
 
 ### Videos in widgets and stories
 
-"Video" under "Create widget" in the right panel makes an IMS video widget. Visitors see the cover with a round button, and the YouTube player opens after a click. When the video ends, the cover comes back.
+"Video" under "Create widget" in the right panel makes an IMS video widget. Visitors see the cover with a round button, and the video starts after a click.
 
 - Before the click the page loads nothing from YouTube if the video has its own cover. Without one, the widget shows the picture that YouTube has made.
-- In a story, the hotspots of such a scene are on the cover. While the player is open, the buttons of the story are in a bar above it, because YouTube does not allow anything in front of its player.
-- Safari can ask for a second click, in the player.
-- Private videos do not play on your pages. The player also shows an error if your site sends the header `Referrer-Policy: no-referrer`.
-- For a video that is not in the collection, choose "New widget", "Video" in the IMS Widgets tab and paste its link.
+- YouTube does not allow anything in front of its player. In a story, the hotspots of such a scene are on the cover, and the buttons of the story are in a bar above the opened player. When the video ends, the cover comes back.
+- With Bunny Stream the hotspots can appear at any second of the video.
+- Safari can ask for a second click in the player of YouTube.
+- Private videos do not play on your pages. The player of YouTube also shows an error if your site sends the header `Referrer-Policy: no-referrer`.
+- For a YouTube video that is not in the collection, choose "New widget", "Video" in the IMS Widgets tab and paste its link.
 
 ### Subtitles
 
 Subtitles are files next to the video, with the same name and the language: `pump-tour.en.vtt` for `pump-tour.mp4`. CIT takes WebVTT (`.vtt`) and SubRip (`.srt`) files, one for each language.
 
 - Put a file into the folder, drop it into the Video tab, or press "Add subtitles" in the right panel. If the name does not tell the language, CIT asks for it.
-- YouTube gets a new file at once, or after the processing of its video. A changed file goes there by itself when it has not changed for one minute, `cit sync` sends it without waiting. The link of the video stays the same.
+- The video service gets a new file at once, or after the processing of its video. A changed file goes there by itself when it has not changed for one minute, `cit sync` sends it without waiting. The link of the video stays the same.
 - An opened video shows the text over the picture, and blue marks under the frames. A click on a mark goes to its moment, a click on a language shows it, C switches the subtitles on and off. To correct a text, change the file in your editor.
-- The trash button deletes the subtitles of a language from YouTube and from the disk.
-- Subtitles that you have made on YouTube are never replaced. Delete them in YouTube Studio first if you want to use a file for the same language.
+- The trash button deletes the subtitles of a language from the video service and from the disk.
+- Subtitles that you have made on YouTube are never replaced. Delete them in YouTube Studio first if you want to use a file for the same language. On Bunny Stream your file replaces the subtitles of the same language.
+- The usual video tag and the widgets of Bunny Stream name the subtitle files. After a new language, get the code again or save the widget again.
 
 The video folder is not in git, also the subtitles in it. To keep only them in git, replace its line in `.gitignore`:
 
@@ -378,19 +411,15 @@ cit-videos/**
 !cit-videos/**/*.srt
 ```
 
-### Videos that are lost on YouTube
+### Lost videos
 
-A video can be deleted on the website of YouTube, or by YouTube. "Check for problems" in the collection menu of the Video tab finds such videos, and `cit check` too:
+A video can be deleted on the website of its service, or by the service. "Check for problems" in the collection menu of the Video tab finds such videos, and `cit check` too:
 
 - "Upload again" uploads the local file. The description, tags, cover, subtitles and the choice who can see it stay, but the video gets a new link, so get the code for your pages again.
 - Without a local file, the video can only be removed from the collection.
-- Private videos of another channel look the same, because YouTube does not show them. Check the connected channel first.
+- Private videos of another YouTube channel look the same, because YouTube does not show them. Check the connected channel first.
 
 The same list shows changed video files, so you can upload them as new videos together.
-
-### Limits of YouTube
-
-100 uploads a day for a project, about 20 subtitle files a day, and videos over 15 minutes only from a verified account. Whether videos are made for kids comes from the settings of your channel.
 
 ## Synchronization
 
@@ -541,7 +570,7 @@ The dashboard uses one port. If `httpPort` from your config is already in use, s
 ### Network access
 The dashboard can delete images and change the config, so it is available only on your own computer (`127.0.0.1`). To run CIT in a container, set `"host": "0.0.0.0"` in the config and publish the port only for your computer, for example `-p 127.0.0.1:8081:8081`.
 
-The dashboard itself does not load anything from other servers. The internet is needed only for the images of your CDN, for videos on YouTube, for map tiles, and for the preview of widgets that were saved with another IMS version.
+The dashboard itself does not load anything from other servers. The internet is needed only for the images of your CDN, for videos without a local file, for map tiles, and for the preview of widgets that were saved with another IMS version.
 
 ### Upload failures
 CIT automatically retries failed uploads up to 3 times. When the CDN limits the number of requests, CIT waits as long as the CDN asks for. The status line of the dashboard shows the progress and the number of errors, press it to see the reasons, to repeat failed work or to delete files that can not be uploaded. The same reasons are in the server log. Check your API key and network connection if uploads consistently fail.

@@ -1,4 +1,5 @@
 import { html } from '@symbiotejs/symbiote';
+import { VIDEO_SERVICES } from '../../../iso/videoServices.js';
 import { icon } from '../../icon.js';
 
 export const CIT_UI_TPL = html`
@@ -38,7 +39,7 @@ export const CIT_UI_TPL = html`
           </div>
           <div ui-ctx="video" ${{'@hidden': 'needsVideoService'}}>
             <button accent ${{'@hidden': 'needsSignIn', onclick: 'onUploadClick'}}>${icon('upload')}Upload</button>
-            <button accent ${{'@hidden': '!needsSignIn', onclick: 'onSignIn'}}>${icon('link')}Connect YouTube</button>
+            <button accent ${{'@hidden': '!needsSignIn', onclick: 'onSignIn'}}>${icon('link')}Connect {{serviceName}}</button>
           </div>
         </cit-ui-ctx>
         <input type="file" multiple hidden ref="fileInput" ${{onchange: 'onFilesChosen'}}>
@@ -84,7 +85,7 @@ export const CIT_UI_TPL = html`
                 <div empty-state>
                   ${icon('movie')}
                   <div title>This collection has no videos</div>
-                  <div sub>Choose a video service in the settings, for example YouTube</div>
+                  <div sub>Choose a video service in the settings: ${Object.values(VIDEO_SERVICES).map(({ name }) => name).join(' or ')}</div>
                   <button ${{onclick: 'onVideoSettingsOpen'}}>Open settings</button>
                 </div>
               </div>

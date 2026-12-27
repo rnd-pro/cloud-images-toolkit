@@ -33,4 +33,14 @@ export function getPreviewUrl({ previewUrlTemplate, originalUrlTemplate, variant
   }, id, variant);
 }
 
+/**
+ * @param {Partial<CITConfig>} cfg
+ * @param {CdnImageVersion} item - image or video
+ * @param {number} [minSize]
+ * @returns {string} for services where the ID is not enough the address is in the data
+ */
+export function getItemPreviewUrl(cfg, { cdnId, posterUrl }, minSize) {
+  return cfg.previewUrlTemplate ? getPreviewUrl(cfg, cdnId, minSize) : posterUrl || '';
+}
+
 export default getImgUrl;

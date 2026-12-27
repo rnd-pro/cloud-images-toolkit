@@ -1,13 +1,14 @@
 import { it } from 'node:test';
 import fs from 'fs';
 import path from 'path';
+import { VIDEO_SERVICES } from '../../src/iso/videoServices.js';
+import { FakeBunnyStream } from './FakeBunnyStream.js';
 import { FakeYouTube } from './FakeYouTube.js';
 import { PROJECT_ROOT, TestProject } from './TestProject.js';
 
 /**
  * @typedef {Object} VideoTest
  * @property {TestProject} project
- * @property {FakeYouTube} youtube
  * @property {(name: string) => string} getVideoPath
  * @property {() => Record<string, CloudImageDescriptor>} readVideos
  * @property {string} keyPath
@@ -21,35 +22,29 @@ import { PROJECT_ROOT, TestProject } from './TestProject.js';
 export let getTmpDir = (folder) => path.join(PROJECT_ROOT, 'TMP', folder);
 
 /**
- * A test with a project that has a folder for videos and is connected to a channel
  * @param {string} tmpDir
  * @param {string} name
+ * @param {FakeYouTube | FakeBunnyStream} service
+ * @param {() => { video: VideoConfig, key: string }} getSettings - called after the start of the service
  * @param {(test: VideoTest) => Promise<void>} run
  */
-export function testVideos(tmpDir, name, run) {
+function testService(tmpDir, name, service, getSettings, run) {
   it(name, async () => {
     let project = new TestProject(path.join(tmpDir, name.replaceAll(/\W+/g, '-')));
-    let youtube = new FakeYouTube();
     let dataPath = path.join(project.folder, 'cit-video-data.json');
     try {
       await project.create();
-      await youtube.start();
+      await service.start();
+      let { video, key } = getSettings();
       project.changeConfig((config) => ({
         ...config,
-        video: {
-          service: 'youtube',
-          apiUrl: youtube.url,
-        },
+        video,
       }));
       fs.mkdirSync(path.join(project.folder, 'cit-videos'));
-      let keyPath = path.join(project.folder, 'CIT_YOUTUBE_KEY');
-      fs.writeFileSync(keyPath, JSON.stringify({
-        ...youtube.client,
-        refresh_token: youtube.refreshToken,
-      }));
+      let keyPath = path.join(project.folder, VIDEO_SERVICES[video.service].apiKeyPath);
+      fs.writeFileSync(keyPath, key);
       await run({
         project,
-        youtube,
         keyPath,
         dataPath,
         getVideoPath: (fileName) => path.join(project.folder, 'cit-videos', fileName),
@@ -57,9 +52,49 @@ export function testVideos(tmpDir, name, run) {
       });
     } finally {
       await project.destroy();
-      youtube.stop();
+      service.stop();
     }
   });
+}
+
+/**
+ * A test with a project that has a folder for videos and is connected to a channel
+ * @param {string} tmpDir
+ * @param {string} name
+ * @param {(test: VideoTest & { youtube: FakeYouTube }) => Promise<void>} run
+ */
+export function testVideos(tmpDir, name, run) {
+  let youtube = new FakeYouTube();
+  testService(tmpDir, name, youtube, () => ({
+    video: {
+      service: 'youtube',
+      apiUrl: youtube.url,
+    },
+    key: JSON.stringify({
+      ...youtube.client,
+      refresh_token: youtube.refreshToken,
+    }),
+  }), (test) => run({
+    ...test,
+    youtube,
+  }));
+}
+
+/**
+ * The same with a library of Bunny Stream
+ * @param {string} tmpDir
+ * @param {string} name
+ * @param {(test: VideoTest & { bunny: FakeBunnyStream }) => Promise<void>} run
+ */
+export function testBunnyVideos(tmpDir, name, run) {
+  let bunny = new FakeBunnyStream();
+  testService(tmpDir, name, bunny, () => ({
+    video: bunny.config,
+    key: bunny.key,
+  }), (test) => run({
+    ...test,
+    bunny,
+  }));
 }
 
 export default testVideos;

@@ -42,7 +42,9 @@ function getFileName(url) {
  * @returns {string} folder of the images. If there is no folder, name of the file or the type
  */
 export function getWidgetName(data, pathsById, srcFolder) {
-  let cdnIds = data.cdnIdList || [data.youtubeId];
+  // The addresses of other services have the ID too
+  let videoId = data.youtubeId || data.hlsSrc?.split('/').find((/** @type {string} */ part) => pathsById.has(part));
+  let cdnIds = data.cdnIdList || [videoId];
   let imgPath = cdnIds.map((cdnId) => pathsById.get(cdnId)).find(Boolean);
   if (imgPath) {
     let [fileName, folderName] = imgPath.replace(srcFolder, '').split('/').reverse();

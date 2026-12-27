@@ -1,8 +1,8 @@
 import { getCollectionIndex, getVideoId, isVideoId } from '../../../iso/collectionId.js';
-import { getPreviewUrl } from '../../../iso/getImgUrl.js';
+import { getItemPreviewUrl, getPreviewUrl } from '../../../iso/getImgUrl.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { videoConfigs } from '../../../node/CFG.js';
-import { getLibraryConfig } from '../../library.js';
+import { getLibraryConfig, getVideoService } from '../../library.js';
 import { getLocalUrl } from '../../getLocalUrl.js';
 
 /** @param {CollectionId} libraryId */
@@ -41,6 +41,8 @@ export function getLibraryState(ui) {
     libraryId: 0,
     /** @type {Object<string, CloudImageDescriptor>} Images or videos */
     images: {},
+    /** Name of the video service for the texts of the Video tab */
+    serviceName: '',
     /** The Video tab has nothing to show without a service in the settings */
     needsVideoService: false,
 
@@ -58,6 +60,7 @@ export function getLibraryState(ui) {
       } else {
         places.set(libraryId, getPlace());
       }
+      ui.$.serviceName = getVideoService(newId)?.name || '';
       ui.$.libraryId = newId;
       ui.$.images = {};
       Object.entries(places.get(newId) || getFirstPlace(newId)).forEach(([name, value]) => {
@@ -66,19 +69,28 @@ export function getLibraryState(ui) {
     },
 
     getVersionPreview: (/** @type {string} */ cdnId, /** @type {number} */ size) => {
-      return getPreviewUrl(getLibraryConfig(ui.$.libraryId), cdnId, size * window.devicePixelRatio);
+      let { libraryId, images, selection } = ui.$;
+      let image = images[selection[0]];
+      let version = [image, ...image?.oldVersions || []].find((item) => item?.cdnId === cdnId);
+      return getItemPreviewUrl(getLibraryConfig(libraryId), version || {
+        cdnId,
+      }, size * window.devicePixelRatio);
     },
 
     getPreview: (/** @type {string} */ imgPath, /** @type {number} */ size) => {
       let { libraryId, tasks, localPaths, images, report } = ui.$;
       let image = images[imgPath];
+      if (!image && URL.canParse(imgPath)) {
+        // Old versions, and pictures of widgets that are not in the collection
+        return imgPath;
+      }
       if (isVideoId(libraryId)) {
         if (image?.cover) {
           return getPreviewUrl(getLibraryConfig(getCollectionIndex(libraryId)), image.cover.cdnId, size * window.devicePixelRatio);
         }
         // Without an own cover the service makes one during the processing
         let isAvailable = image?.cdnId && !image.state && !report?.missingOnCdn.includes(imgPath);
-        return isAvailable ? ui.$.getVersionPreview(image.cdnId, size) : '';
+        return isAvailable ? getItemPreviewUrl(getLibraryConfig(libraryId), image, size * window.devicePixelRatio) : '';
       }
       let task = tasks.get(imgPath);
       if (task?.type === 'upload' && task.state !== 'done') {
@@ -89,11 +101,7 @@ export function getLibraryState(ui) {
       if (localPaths.has(imgPath)) {
         return getLocalUrl(libraryId, imgPath);
       }
-      if (image) {
-        return ui.$.getVersionPreview(image.cdnId, size);
-      }
-      // Widgets can have pictures that are not in the collection
-      return URL.canParse(imgPath) ? imgPath : '';
+      return image ? ui.$.getVersionPreview(image.cdnId, size) : '';
     },
   };
 }

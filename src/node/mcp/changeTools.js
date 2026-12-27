@@ -6,6 +6,7 @@ import { getDataUrl, getWidgetCode } from '../../iso/getWidgetCode.js';
 import { getCollection } from '../CFG.js';
 import { isInsideFolder } from '../files.js';
 import { ImsSync } from '../ImsSync.js';
+import { getVideos } from '../videoActions.js';
 import { checkDeletionAllowed, runChange } from './changes.js';
 import { createCollectionSchema, createPathsProperty, getImagesByPath, getVideosId, HAS_VIDEOS } from './collectionInput.js';
 import { createTextsSchema, EDIT_ANNOTATIONS, editTexts } from './editTexts.js';
@@ -47,8 +48,8 @@ function getLocalSelection(paths, collection) {
  */
 function getVideoWidget(imgPath, collection) {
   let id = getVideosId(collection);
-  let [[, video]] = getImagesByPath([imgPath], id);
-  return createVideoWidget(video, getCollection(id).cfg, getCollection(collection).cfg);
+  getImagesByPath([imgPath], id);
+  return createVideoWidget(getVideos(id)[imgPath], getCollection(id).cfg, getCollection(collection).cfg);
 }
 
 /** @type {Record<string, McpTool>} */

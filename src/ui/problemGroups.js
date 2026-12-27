@@ -135,7 +135,7 @@ function getMissingText(report, images) {
   let { missingOnCdn, canUploadAgain, service } = report;
   if (isAllMissing(report)) {
     return service
-      ? 'No video is available, so check the connected channel first'
+      ? 'No video is available, so check the connected channel or library first'
       : 'No image is available, so check the image URLs in the settings first';
   }
   let imgPaths = missingOnCdn.filter((imgPath) => Object.hasOwn(images, imgPath));

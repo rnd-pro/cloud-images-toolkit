@@ -1,8 +1,8 @@
-import fs from 'fs';
 import path from 'path';
 import { fillTpl } from '../iso/fillTpl.js';
 import { ConfigError } from './ConfigError.js';
 import { resolveConnector } from './connectors/index.js';
+import { readKey } from './readKey.js';
 
 const REQUIRED_FIELDS = [
   'syncDataPath',
@@ -24,14 +24,14 @@ const PUBLIC_URL_FIELDS = [
  * @returns {string}
  */
 function readApiKey({ apiKeyEnv, apiKeyPath }) {
-  let envKey = apiKeyEnv && process.env[apiKeyEnv]?.trim();
-  if (envKey) {
-    return envKey;
+  let key = readKey({
+    apiKeyEnv,
+    apiKeyPath,
+  });
+  if (key !== null) {
+    return key;
   }
   let keyPath = apiKeyPath && path.resolve(apiKeyPath);
-  if (keyPath && fs.existsSync(keyPath)) {
-    return fs.readFileSync(keyPath, 'utf8').trim();
-  }
   throw new ConfigError([
     apiKeyEnv && `The environment variable with the API key is not set: ${apiKeyEnv}.`,
     keyPath && `API key file not found: ${keyPath}. Create the file or update "apiKeyPath" in cit-config.json.`,

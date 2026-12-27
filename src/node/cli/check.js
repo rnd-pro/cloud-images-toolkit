@@ -23,7 +23,7 @@ function printMissing({ service, imagesCount, missingOnCdn, canUploadAgain }) {
   printList(`Missing on ${service || 'the CDN'}`, missingOnCdn);
   if (imagesCount > 1 && missingOnCdn.length === imagesCount) {
     console.log(service
-      ? '    No video is available, so check the connected channel first: private videos of another channel are not visible'
+      ? '    No video is available, so check the connected channel or library first: private videos of another channel are not visible'
       : '    No image is available, so check "imgUrlTemplate" and "variants" in the config first');
   } else if (missingOnCdn.length) {
     console.log(`    With a local file: ${canUploadAgain.length}. To upload them again, press "Upload again" in the problem report of the dashboard`);

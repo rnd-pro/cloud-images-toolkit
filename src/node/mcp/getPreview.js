@@ -1,5 +1,5 @@
 import { imageSize } from 'image-size';
-import { getPreviewUrl } from '../../iso/getImgUrl.js';
+import { getItemPreviewUrl } from '../../iso/getImgUrl.js';
 import { request } from '../request.js';
 
 /** Formats that AI models can see, by the names of `image-size` */
@@ -20,8 +20,8 @@ const MAX_SVG_SIZE = 20 * 1024;
  * @param {number} width
  * @returns {Promise<McpContent>} the picture, or the source text of an SVG file
  */
-export async function getPreview(cfg, { cdnId }, width) {
-  let response = await request(getPreviewUrl(cfg, cdnId, width), {
+export async function getPreview(cfg, image, width) {
+  let response = await request(getItemPreviewUrl(cfg, image, width), {
     headers: {
       Accept: Object.values(MIME_TYPES).join(','),
     },

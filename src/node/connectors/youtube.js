@@ -1,6 +1,7 @@
 import crypto from 'crypto';
+import { VIDEO_SERVICES } from '../../iso/videoServices.js';
 import { SignInError, getAccessToken, hasSignIn, startSignIn } from '../googleAuth.js';
-import { uploadInParts } from './uploadInParts.js';
+import { GOOGLE_PARTS, uploadInParts } from './uploadInParts.js';
 
 const API_URL = 'https://www.googleapis.com';
 
@@ -277,7 +278,7 @@ async function getSnippet({ title, alt, tags, oldId }, cfg, request) {
 
 /** @type {VideoConnector} */
 export const youtube = {
-  name: 'YouTube',
+  name: VIDEO_SERVICES.youtube.name,
 
   applyDefaults(cfg) {
     // The size of the widest cover without black bars that each video has
@@ -349,12 +350,15 @@ export const youtube = {
           },
         }),
       }, cfg, request);
-      return response.headers.get('location');
+      return {
+        url: response.headers.get('location'),
+      };
     };
-    let response = await uploadInParts({
+    let { response } = await uploadInParts({
       id: `${filePath}:${sha256}`,
       filePath,
       fileSize,
+      protocol: GOOGLE_PARTS,
       start,
       send: (url, init) => send(url, init, cfg, request, PART_STATUSES),
       onProgress,

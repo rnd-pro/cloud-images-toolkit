@@ -43,7 +43,8 @@ All notable changes to this project will be documented in this file.
 - The cover of a video: a frame of it or an image of the collection. It is saved as an image on your CDN and is sent to YouTube
 - Subtitles of a video in many languages, from files next to it such as `pump-tour.en.vtt`. They are shown over the picture and under the line with frames, and new and changed files go to YouTube by themselves
 - Widgets and stories with YouTube videos: the cover with its hotspots first, the player after a click, and the cover again at the end. Before a video is deleted, the dashboard names the widgets that use it
-- "Check for problems" and `cit check` find videos that are lost on YouTube. The dashboard can upload them again or remove them from the collection
+- Videos on Bunny Stream, as another service for a collection: pages get the usual `<video>` tag with the cover and the subtitles, and hotspots of a story can appear at any second. It needs only the key of the video library
+- "Check for problems" and `cit check` find videos that are lost on the video service. The dashboard can upload them again or remove them from the collection
 - Old versions of an image in the dashboard: compare them with the current one, go back to one of them, or delete them
 - `cit mcp`: an MCP server that lets AI agents find, describe and upload images, get the embed code, create widgets and stories. They can also describe and upload videos, add subtitles, choose covers and make widgets from videos. Deletion is off until you set `allowAgentDelete` for a collection, and videos are deleted only by you
 - An agent skill in `skills/cit`

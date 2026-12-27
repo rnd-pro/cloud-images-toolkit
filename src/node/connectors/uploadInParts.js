@@ -7,49 +7,128 @@ const PART_SIZE = 8 * 1024 * 1024;
 /** Pauses after a lost connection, in milliseconds. The number starts again when a part is uploaded */
 const PAUSES = [1000, 2000, 4000, 8000, 16000];
 
+/** The service does not know the upload any more */
+const EXPIRED_STATUSES = [401, 404, 410];
+
 /**
- * Addresses of the uploads that are not finished, so a new attempt goes on from the same place
- * @type {Map<string, string>}
+ * An upload that the service has started
+ * @typedef {Object} UploadSession
+ * @property {string} url
+ * @property {Record<string, string>} [headers] - for all requests of this upload
+ * @property {string} [videoId] - if the service gives it before the upload
  */
-let startedUploads = new Map();
+
+/** @typedef {{ method: string, headers: Record<string, string>, body?: Uint8Array<ArrayBuffer> }} PartRequest */
+
+/**
+ * The language of a service for uploads in parts
+ * @typedef {Object} PartsProtocol
+ * @property {(offset: number, size: number, fileSize: number) => PartRequest} createPart
+ * @property {(fileSize: number) => PartRequest} createQuestion - asks how many bytes are uploaded
+ * @property {(response: Response, fileSize: number) => { isDone: boolean, uploadedSize?: number }} read - without the size the answer is an error
+ */
 
 /**
  * @typedef {Object} PartsUpload
  * @property {string} id - the same file has the same one
  * @property {string} filePath
  * @property {number} fileSize
- * @property {() => Promise<string>} start - returns the address for the parts
- * @property {(url: string, init: { method: string, headers: Record<string, string>, body?: Uint8Array<ArrayBuffer> }) => Promise<Response>} send
+ * @property {PartsProtocol} protocol
+ * @property {() => Promise<UploadSession>} start
+ * @property {(url: string, init: PartRequest) => Promise<Response>} send
+ * @property {(session: UploadSession) => Promise<void>} [cancel] - the upload will not go on
  * @property {(progress: number) => void} onProgress - from 0 to 1
  */
 
 /**
- * @param {Response} response - with the status 308 for an upload that is not finished
- * @returns {number} how many bytes are uploaded
+ * Uploads that are not finished, so a new attempt goes on from the same place
+ * @type {Map<string, UploadSession>}
  */
-function getUploadedSize(response) {
-  let [, last] = response.headers.get('range')?.match(/-(\d+)$/) || [];
-  return last ? Number(last) + 1 : 0;
-}
+let sessions = new Map();
+
+/** @type {PartsProtocol} */
+export const GOOGLE_PARTS = {
+  createPart: (offset, size, fileSize) => ({
+    method: 'PUT',
+    headers: {
+      'Content-Range': `bytes ${offset}-${offset + size - 1}/${fileSize}`,
+    },
+  }),
+  createQuestion: (fileSize) => ({
+    method: 'PUT',
+    headers: {
+      'Content-Range': `bytes */${fileSize}`,
+    },
+  }),
+  read(response) {
+    if (response.status !== 308) {
+      return {
+        isDone: response.ok,
+      };
+    }
+    let [, last] = response.headers.get('range')?.match(/-(\d+)$/) || [];
+    return {
+      isDone: false,
+      uploadedSize: last ? Number(last) + 1 : 0,
+    };
+  },
+};
 
 /**
- * Uploads a large file with the protocol of resumable uploads of Google
- * @param {PartsUpload} upload
- * @returns {Promise<Response>} the answer to the last part
+ * The open protocol of resumable uploads, version 1.0.0
+ * @type {PartsProtocol}
  */
-export async function uploadInParts({ id, filePath, fileSize, start, send, onProgress }) {
+export const TUS_PARTS = {
+  createPart: (offset) => ({
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/offset+octet-stream',
+      'Upload-Offset': String(offset),
+    },
+  }),
+  createQuestion: () => ({
+    method: 'HEAD',
+    headers: {},
+  }),
+  read(response, fileSize) {
+    let offset = response.ok && response.headers.get('upload-offset');
+    return offset ? {
+      isDone: Number(offset) === fileSize,
+      uploadedSize: Number(offset),
+    } : {
+      isDone: false,
+    };
+  },
+};
+
+/**
+ * @param {PartsUpload} upload
+ * @returns {Promise<{ response: Response, session: UploadSession }>} the answer to the last part
+ */
+export async function uploadInParts({ id, filePath, fileSize, protocol, start, send, cancel, onProgress }) {
   let part = Buffer.alloc(Math.min(PART_SIZE, fileSize));
   let fails = 0;
   /**
    * How many bytes the service has. It is unknown after a lost connection, so it is asked first
    * @type {number | null}
    */
-  let offset = startedUploads.has(id) ? null : 0;
+  let offset = sessions.has(id) ? null : 0;
+
+  let forget = async () => {
+    let session = sessions.get(id);
+    sessions.delete(id);
+    if (session) {
+      await cancel?.(session);
+    }
+  };
 
   /** @param {Error} error */
   let pause = async (error) => {
     if (fails === PAUSES.length) {
-      throw error;
+      // The next attempt can go on from here
+      throw Object.assign(error, {
+        isPaused: true,
+      });
     }
     await waitFor(PAUSES[fails++]);
     offset = null;
@@ -60,53 +139,62 @@ export async function uploadInParts({ id, filePath, fileSize, start, send, onPro
     while (true) {
       // The user can delete the file to stop the upload
       await fs.promises.access(filePath);
-      if (!startedUploads.has(id)) {
-        startedUploads.set(id, await start());
+      if (!sessions.has(id)) {
+        sessions.set(id, await start());
         offset = 0;
       }
+      let session = sessions.get(id);
       let size = offset === null ? 0 : Math.min(part.length, fileSize - offset);
       if (size && (await file.read(part, 0, size, offset)).bytesRead < size) {
         throw new Error('The file was changed during the upload');
       }
+      let { method, headers } = size ? protocol.createPart(offset, size, fileSize) : protocol.createQuestion(fileSize);
       /** @type {Response} */
       let response;
       try {
-        response = await send(startedUploads.get(id), {
-          method: 'PUT',
+        response = await send(session.url, {
+          method,
           headers: {
-            'Content-Range': size ? `bytes ${offset}-${offset + size - 1}/${fileSize}` : `bytes */${fileSize}`,
+            ...session.headers,
+            ...headers,
           },
-          body: part.subarray(0, size),
+          ...(size && {
+            body: part.subarray(0, size),
+          }),
         });
       } catch (error) {
         if (error.isFinal) {
-          startedUploads.delete(id);
           throw error;
         }
         await pause(error);
         continue;
       }
-      if (response.ok) {
-        startedUploads.delete(id);
+      let { isDone, uploadedSize } = protocol.read(response, fileSize);
+      if (isDone) {
+        sessions.delete(id);
         onProgress(1);
-        return response;
+        return {
+          response,
+          session,
+        };
       }
       await response.body?.cancel();
-      if (response.status === 308) {
-        let uploadedSize = getUploadedSize(response);
-        let isGrown = uploadedSize > (offset ?? -1);
-        if (isGrown) {
-          fails = offset === null ? fails : 0;
-          offset = uploadedSize;
-          onProgress(offset / fileSize);
-          continue;
-        }
-      } else if (response.status < 500) {
-        // The address is too old, the upload starts again
-        startedUploads.delete(id);
+      if (uploadedSize > (offset ?? -1)) {
+        fails = offset === null ? fails : 0;
+        offset = uploadedSize;
+        onProgress(offset / fileSize);
+        continue;
+      }
+      if (EXPIRED_STATUSES.includes(response.status)) {
+        await forget();
       }
       await pause(new Error(`The service does not take the file: HTTP ${response.status}`));
     }
+  } catch (error) {
+    if (!error.isPaused) {
+      await forget();
+    }
+    throw error;
   } finally {
     await file.close();
   }

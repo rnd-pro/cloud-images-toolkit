@@ -10,8 +10,10 @@ declare type VideoFields = {
   /** Why the service can not process the file */
   error: string,
   cover: VideoCover,
-  /** The large picture that the service has made, not each video has it */
+  /** The picture that the service has made, not each video has it */
   posterUrl: string,
+  /** The video as one MP4 file, only if the service gives it */
+  fileUrl: string,
   /** By language, such as `en` or `pt-BR` */
   subtitles: Record<string, VideoSubtitle>,
   /** Only for the dashboard, it is not saved: how the file on this computer differs from the uploaded one */
@@ -58,6 +60,8 @@ declare type VideoSubtitleInfo = {
    */
   state?: 'waiting' | 'changed' | 'old' | 'none' | 'missing',
   error?: string,
+  /** The service has some subtitles in this language for the current video */
+  isAvailable: boolean,
 };
 
 /** A video as the dashboard and agents get it */
@@ -78,13 +82,14 @@ declare type VideoInfo = {
   height?: number,
   visibility?: VideoVisibility,
   posterUrl?: string,
+  fileUrl?: string,
 };
 
 declare type VideoAccount = {
   isConnected: boolean,
   /** The service knows this installation of CIT */
   canSignIn: boolean,
-  /** Name of the channel */
+  /** Name of the channel or of the library */
   name?: string,
   /** What the user has to do before the sign-in, or why the last one does not work any more */
   error?: string,
@@ -103,13 +108,19 @@ declare type VideoUploadSource = {
   onProgress: (progress: number) => void,
 };
 
+declare type VideoServiceType = 'youtube' | 'bunny';
+
 declare type VideoConfig = {
-  service: 'youtube',
+  service: VideoServiceType,
   srcFolder?: string,
   syncDataPath?: string,
-  /** For YouTube it is the file of an OAuth client from Google Cloud, CIT adds the sign-in to it */
+  /** For YouTube it is the file of an OAuth client from Google Cloud, CIT adds the sign-in to it. For Bunny Stream it is the key of the library */
   apiKeyPath?: string,
   apiKeyEnv?: string,
+  /** Only for Bunny Stream */
+  libraryId?: string | number,
+  /** Only for Bunny Stream, such as `my-zone.b-cdn.net` */
+  host?: string,
   /** Another address of the API, for example of a proxy */
   apiUrl?: string,
 };
@@ -120,19 +131,20 @@ declare type VideoConnector = {
   /** Adds the public addresses to the config */
   applyDefaults: (cfg: CITConfig) => void,
   getAccount: (cfg: CITConfig, request: CdnRequest) => Promise<VideoAccount>,
-  /** `result` is ready after the user has allowed the access at the address */
-  signIn: (cfg: CITConfig, request: CdnRequest) => Promise<{ url: string, result: Promise<void> }>,
+  /** Not for services with a key. `result` is ready after the user has allowed the access at the address */
+  signIn?: (cfg: CITConfig, request: CdnRequest) => Promise<{ url: string, result: Promise<void> }>,
   upload: (video: VideoUploadSource, cfg: CITConfig, request: CdnRequest) => Promise<CdnUploadResult>,
   /** Videos that the service does not have are not in the result. `isFull` adds the progress and the size of the picture */
   getInfo: (cdnIds: string[], cfg: CITConfig, request: CdnRequest, isFull: boolean) => Promise<Record<string, VideoInfo>>,
-  setVisibility: (cdnId: string, visibility: VideoVisibility, cfg: CITConfig, request: CdnRequest) => Promise<void>,
+  /** Not for services where everybody with the address can watch a video, all videos are `unlisted` there */
+  setVisibility?: (cdnId: string, visibility: VideoVisibility, cfg: CITConfig, request: CdnRequest) => Promise<void>,
   /** An error with `isRefused` means that the same cover will not be taken later either */
   setCover: (cdnId: string, imgBytes: Uint8Array, cfg: CITConfig, request: CdnRequest) => Promise<void>,
   /**
    * Adds subtitles, or replaces the ones with this `trackId`. An error with `isRefused` is the same as for covers
    * @returns ID of the subtitles
    */
-  setSubtitles: (cdnId: string, subtitles: { language: string, content: Uint8Array, trackId?: string }, cfg: CITConfig, request: CdnRequest) => Promise<string>,
+  setSubtitles: (cdnId: string, subtitles: { language: string, label: string, content: Uint8Array, trackId?: string }, cfg: CITConfig, request: CdnRequest) => Promise<string>,
   /** Subtitles that are already deleted are not an error */
   removeSubtitles: (trackId: string, cfg: CITConfig, request: CdnRequest) => Promise<void>,
   /** A video that is already deleted is not an error */

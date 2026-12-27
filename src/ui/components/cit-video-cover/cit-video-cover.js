@@ -30,13 +30,14 @@ export class CitVideoCover extends Symbiote {
       return;
     }
     let { cover, state } = video;
+    let service = this.$['^serviceName'];
     let isBusy = this.$['^isCoverBusy'];
     let hasFrame = Boolean(this.$['^openedId'] && this.$['^videoFile']?.url);
-    this.$.title = !cover ? 'Chosen by YouTube' : cover.time === undefined ? 'Image' : `Frame at ${formatMoment(cover.time)}`;
+    this.$.title = !cover ? `Chosen by ${service}` : cover.time === undefined ? 'Image' : `Frame at ${formatMoment(cover.time)}`;
     this.$.name = cover?.imgPath.split('/').pop() || '';
     this.$.content = selection;
     this.$.error = !isBusy && cover?.error || '';
-    this.$.note = isBusy ? 'Saving the cover' : this.$.error || !isCoverWaiting(video) ? '' : state === 'processing' ? 'YouTube gets it after the processing' : 'YouTube does not have it yet';
+    this.$.note = isBusy ? 'Saving the cover' : this.$.error || !isCoverWaiting(video) ? '' : `${service} ${state === 'processing' ? 'gets it after the processing' : 'does not have it yet'}`;
     this.$.canUseFrame = hasFrame && !isBusy;
     this.$.frameHint = hasFrame ? '' : 'Open a video that is on this computer to choose its frame';
   };

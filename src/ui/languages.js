@@ -1,3 +1,5 @@
+import { getLanguageName } from '../iso/getLanguageName.js';
+
 /** For the choice of a language, others work with the name of the file */
 const LANGUAGES = [
   'ar',
@@ -50,20 +52,6 @@ const LANGUAGES = [
   'zh-Hans',
   'zh-Hant',
 ];
-
-/**
- * @param {string} language
- * @returns {string} in this language, for example `Deutsch`
- */
-export function getLanguageName(language) {
-  let name = new Intl.DisplayNames([
-    language,
-    'en',
-  ], {
-    type: 'language',
-  }).of(language);
-  return name[0].toLocaleUpperCase(language) + name.slice(1);
-}
 
 /**
  * @param {string} [otherLanguage] - that has to be in the list too
