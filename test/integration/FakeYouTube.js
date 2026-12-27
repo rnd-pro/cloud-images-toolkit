@@ -138,7 +138,8 @@ export class FakeYouTube {
     } else if (pathname.endsWith('/youtube/v3/captions')) {
       this.#answerCaptions(req, searchParams.get('id'), body, answer);
     } else if (pathname.startsWith('/parts/')) {
-      await new Promise((resolve) => setTimeout(resolve, this.partPause));
+      // A pause that is not over does not keep the finished tests running
+      await new Promise((resolve) => setTimeout(resolve, this.partPause).unref());
       this.#savePart(pathname.split('/').pop(), req, body, answer);
     } else {
       this.#answerVideos(req.method, searchParams.get('id')?.split(',') || [], body, answer);

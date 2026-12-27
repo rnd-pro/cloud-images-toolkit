@@ -138,11 +138,10 @@ describe('videos', {
     fs.writeFileSync(getVideoPath('a.mp4'), 'first');
     fs.writeFileSync(getVideoPath('b.mp4'), 'second');
     Object.defineProperty(youtube, 'partPause', {
-      get: () => youtube.videos.size ? 4000 : 0,
+      get: () => youtube.videos.size ? 60000 : 0,
     });
     await project.start();
-    await waitUntil(() => readVideos()['./cit-videos/a.mp4']?.duration === 65);
-    assert.equal(youtube.uploads.size, 1);
+    await waitUntil(() => readVideos()['./cit-videos/a.mp4']?.duration === 65 && youtube.uploads.size === 1);
   });
 
   testVideos(TMP_DIR, 'the mark of a changed video is gone before the next upload', async ({ project, youtube, dataPath, getVideoPath }) => {
