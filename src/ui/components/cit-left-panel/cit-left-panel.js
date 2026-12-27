@@ -85,13 +85,10 @@ cit-left-panel {
   display: contents;
   img {
     margin-bottom: var(--gap-mid);
-    background-color: rgba(255, 254, 175, 1);
-    border-radius: 3px;
-    padding: 2px;
     cursor: pointer;
-    transition: background-color .3s;
+    transition: filter .3s;
     &:hover {
-      background-color: rgba(255, 255, 255, 0.8);
+      filter: brightness(1.2);
     }
   }
 
