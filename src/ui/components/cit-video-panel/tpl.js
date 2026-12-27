@@ -20,6 +20,11 @@ export const template = html`
   <cit-video-cover></cit-video-cover>
 </details>
 
+<details toolbar block="video-subtitles" ${{'@hidden': '!isOne'}}>
+  <summary>Subtitles</summary>
+  <cit-video-subtitles></cit-video-subtitles>
+</details>
+
 <details toolbar block="video-visibility" ${{'@hidden': '!hasSelection'}}>
   <summary>Who can see it</summary>
   <div controls grow ref="visibility" ${{onclick: 'onVisibilityClick'}}>

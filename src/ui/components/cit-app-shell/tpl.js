@@ -147,6 +147,7 @@ export const CIT_UI_TPL = html`
 <cit-paste-edits ref="pasteEdits"></cit-paste-edits>
 <cit-image-picker ref="picker"></cit-image-picker>
 <cit-cover-picker ref="coverPicker"></cit-cover-picker>
+<cit-add-subtitles ref="addSubtitles"></cit-add-subtitles>
 <cit-widget-picker ref="widgetPicker"></cit-widget-picker>
 <cit-settings ref="settings"></cit-settings>
 <cit-question ref="question"></cit-question>

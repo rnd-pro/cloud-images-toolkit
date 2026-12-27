@@ -81,12 +81,16 @@ export function getImagesQuestion({ imgPaths, oldVersionCount, usedCount, widget
  * @param {Object} options
  * @param {string[]} options.imgPaths
  * @param {number} options.oldVersionCount
+ * @param {boolean} options.haveSubtitles
  * @returns {Question}
  */
-export function getVideosQuestion({ imgPaths, oldVersionCount }) {
+export function getVideosQuestion({ imgPaths, oldVersionCount, haveSubtitles }) {
   let { length } = imgPaths;
   let isOne = length === 1;
-  let versions = oldVersionCount ? ` with ${getCountText(oldVersionCount, 'old version')}` : '';
+  let parts = [
+    ...oldVersionCount ? [getCountText(oldVersionCount, 'old version')] : [],
+    ...haveSubtitles ? ['subtitles'] : [],
+  ].join(' and ');
   return {
     title: 'Delete',
     subject: isOne ? imgPaths[0].split('/').pop() : getCountText(length, 'video'),
@@ -94,7 +98,7 @@ export function getVideosQuestion({ imgPaths, oldVersionCount }) {
     facts: [
       {
         icon: 'delete',
-        text: `From YouTube${versions}, from the disk and from the collection`,
+        text: `From YouTube, from the disk and from the collection${parts && `, with ${parts}`}`,
       },
       {
         icon: 'error',
@@ -107,6 +111,35 @@ export function getVideosQuestion({ imgPaths, oldVersionCount }) {
       },
     ],
     actionText: isOne ? 'Delete' : `Delete ${getCountText(length, 'video')}`,
+    isDangerous: true,
+  };
+}
+
+/** @type {Partial<Record<VideoSubtitleInfo['state'], string>>} */
+const SUBTITLE_PLACES = {
+  waiting: 'From the disk, YouTube does not have them',
+  none: 'From YouTube. There is no file on this computer, so there is no other copy',
+  missing: 'From the collection',
+};
+
+/**
+ * @param {Object} options
+ * @param {string} options.name
+ * @param {VideoSubtitleInfo['state']} options.state
+ * @returns {Question}
+ */
+export function getSubtitlesQuestion({ name, state }) {
+  return {
+    title: 'Delete the subtitles',
+    subject: name,
+    pictures: [],
+    facts: [
+      {
+        icon: 'delete',
+        text: SUBTITLE_PLACES[state] || 'From YouTube and from the disk',
+      },
+    ],
+    actionText: 'Delete',
     isDangerous: true,
   };
 }

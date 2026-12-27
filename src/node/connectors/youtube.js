@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { SignInError, getAccessToken, hasSignIn, startSignIn } from '../googleAuth.js';
 import { uploadInParts } from './uploadInParts.js';
 
@@ -40,6 +41,14 @@ const COVER_REFUSALS = {
   invalidImage: 'YouTube takes only JPG and PNG covers',
   uploadTooLarge: 'YouTube takes covers up to 50 MB',
   videoNotFound: 'YouTube does not have this video any more',
+};
+
+/** @type {Record<string, string>} */
+const SUBTITLE_REFUSALS = {
+  captionExists: 'YouTube already has other subtitles in this language. Delete them in YouTube Studio first',
+  invalidMetadata: 'YouTube does not know this language',
+  uploadTooLarge: 'The file is too large for YouTube',
+  videoNotFound: COVER_REFUSALS.videoNotFound,
 };
 
 /** @type {Record<string, string>} */
@@ -136,6 +145,54 @@ async function send(url, init, cfg, request, allowedStatuses = []) {
  * @param {CITConfig} cfg
  */
 let getApiUrl = (path, params, cfg) => `${cfg.video.apiUrl || API_URL}${path}?${new URLSearchParams(params)}`;
+
+/**
+ * Runs a request, and marks the errors that are the same for the same file
+ * @template T
+ * @param {Record<string, string>} refusals - texts by the reasons of YouTube
+ * @param {() => Promise<T>} run
+ * @returns {Promise<T>}
+ */
+async function withRefusals(refusals, run) {
+  try {
+    return await run();
+  } catch (error) {
+    if (!Object.hasOwn(refusals, error.reason || '')) {
+      throw error;
+    }
+    throw Object.assign(new Error(refusals[error.reason]), {
+      isFinal: true,
+      isRefused: true,
+    });
+  }
+}
+
+/**
+ * @param {'POST' | 'PUT'} method - for new or existing subtitles
+ * @param {any} data
+ * @param {Uint8Array} content
+ * @param {CITConfig} cfg
+ * @param {CdnRequest} request
+ * @returns {Promise<string>} ID of the subtitles
+ */
+async function sendCaptions(method, data, content, cfg, request) {
+  let boundary = `cit-${crypto.randomUUID()}`;
+  let response = await send(getApiUrl('/upload/youtube/v3/captions', {
+    uploadType: 'multipart',
+    part: data.snippet ? 'snippet' : 'id',
+  }, cfg), {
+    method,
+    headers: {
+      'Content-Type': `multipart/related; boundary=${boundary}`,
+    },
+    body: Buffer.concat([
+      Buffer.from(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(data)}\r\n--${boundary}\r\nContent-Type: application/octet-stream\r\n\r\n`),
+      content,
+      Buffer.from(`\r\n--${boundary}--\r\n`),
+    ]),
+  }, cfg, request);
+  return (await response.json()).id;
+}
 
 /**
  * @param {string} path
@@ -348,26 +405,49 @@ export const youtube = {
   },
 
   async setCover(cdnId, imgBytes, cfg, request) {
-    try {
-      await send(getApiUrl('/upload/youtube/v3/thumbnails/set', {
-        videoId: cdnId,
-        uploadType: 'media',
-      }, cfg), {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/octet-stream',
-        },
-        body: new Uint8Array(imgBytes),
-      }, cfg, request);
-    } catch (error) {
-      if (Object.hasOwn(COVER_REFUSALS, error.reason || '')) {
-        throw Object.assign(new Error(COVER_REFUSALS[error.reason]), {
-          isFinal: true,
-          isRefused: true,
-        });
+    await withRefusals(COVER_REFUSALS, () => send(getApiUrl('/upload/youtube/v3/thumbnails/set', {
+      videoId: cdnId,
+      uploadType: 'media',
+    }, cfg), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+      },
+      body: new Uint8Array(imgBytes),
+    }, cfg, request));
+  },
+
+  async setSubtitles(cdnId, { language, content, trackId }, cfg, request) {
+    return withRefusals(SUBTITLE_REFUSALS, async () => {
+      if (trackId) {
+        try {
+          return await sendCaptions('PUT', {
+            id: trackId,
+          }, content, cfg, request);
+        } catch (error) {
+          // Deleted on the website, so they are added again
+          if (error.reason !== 'captionNotFound') {
+            throw error;
+          }
+        }
       }
-      throw error;
-    }
+      return sendCaptions('POST', {
+        snippet: {
+          videoId: cdnId,
+          language,
+          // YouTube shows the name of the language
+          name: '',
+        },
+      }, content, cfg, request);
+    });
+  },
+
+  async removeSubtitles(trackId, cfg, request) {
+    await send(getApiUrl('/youtube/v3/captions', {
+      id: trackId,
+    }, cfg), {
+      method: 'DELETE',
+    }, cfg, request, [404]);
   },
 
   async remove({ cdnId }, cfg, request) {

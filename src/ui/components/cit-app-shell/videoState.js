@@ -84,6 +84,7 @@ export function getVideoState(ui) {
       let isAgreed = await ui.$.ask(getVideosQuestion({
         imgPaths: selection,
         oldVersionCount: selection.reduce((sum, imgPath) => sum + (images[imgPath].oldVersions?.length || 0), 0),
+        haveSubtitles: selection.some((imgPath) => Object.keys(images[imgPath].subtitles).length),
       }));
       if (isAgreed) {
         send('REMOVE', {

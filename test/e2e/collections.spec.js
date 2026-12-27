@@ -124,7 +124,7 @@ test.describe('Second collection', () => {
       });
     });
     let replaceDialog = page.locator('cit-replace-dialog dialog');
-    let chooseFiles = () => page.locator('input[type="file"]').setInputFiles(['1.png', '2.PNG'].map((name) => ({
+    let chooseFiles = () => page.locator('input[type="file"][multiple]').setInputFiles(['1.png', '2.PNG'].map((name) => ({
       name,
       mimeType: 'image/png',
       buffer: Buffer.from(''),

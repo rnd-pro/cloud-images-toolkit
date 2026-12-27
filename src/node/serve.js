@@ -14,6 +14,7 @@ import { isLocalRequest } from './isLocalRequest.js';
 import { handleLocalImage } from './localImages.js';
 import { saveDashboardAddress } from './openDashboard.js';
 import { StorySync } from './StorySync.js';
+import { getVideos } from './videoActions.js';
 import { getVideoId } from '../iso/collectionId.js';
 
 /** Only these values go to the browser: a connector can keep secrets in the config */
@@ -89,7 +90,7 @@ const COLLECTION_DATA = {
   'ims-data': (collectionIndex) => ImsSync.getList(collectionIndex),
   'ims-files': (collectionIndex) => ImsSync.getFiles(collectionIndex),
   'stories': (collectionIndex) => StorySync.getFolders(collectionIndex),
-  'video-data': (collectionIndex) => FolderSync.getVideos(getVideoId(collectionIndex)),
+  'video-data': (collectionIndex) => getVideos(getVideoId(collectionIndex)),
 };
 
 /**

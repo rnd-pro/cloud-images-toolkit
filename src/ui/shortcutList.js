@@ -67,6 +67,7 @@ export const SHORTCUT_COLUMNS = [
         ['Previous, next frame', ['←', '→']],
         ['One second back, forward', [SHIFT, '←', '→']],
         ['Sound', ['M']],
+        ['Subtitles', ['C']],
       ],
     },
     {

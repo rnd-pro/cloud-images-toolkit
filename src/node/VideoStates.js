@@ -1,9 +1,11 @@
 import { setTimeout as waitFor } from 'timers/promises';
 import { getAspectRatio } from '../iso/getAspectRatio.js';
+import { getBasePath } from '../iso/subtitleFiles.js';
 import { Activity } from './Activity.js';
 import { getErrorMessage } from './request.js';
 import { SyncData } from './SyncData.js';
 import { VideoCovers } from './VideoCovers.js';
+import { VideoSubtitles } from './VideoSubtitles.js';
 
 /** Pauses between the questions to the service, in milliseconds. A long video is processed for hours */
 const FIRST_PAUSE = 5000;
@@ -56,6 +58,10 @@ export class VideoStates {
   #onChange;
   /** @type {VideoCovers} */
   #covers;
+  /** @type {VideoSubtitles} */
+  #subtitles;
+  /** @type {ReturnType<typeof setTimeout>} */
+  #subtitlesTimer;
   #isWatching = false;
 
   /**
@@ -68,6 +74,7 @@ export class VideoStates {
     this.#syncData = SyncData.get(collection.cfg);
     this.#activity = Activity.get(collection.cfg);
     this.#covers = new VideoCovers(collection, onChange);
+    this.#subtitles = new VideoSubtitles(collection, onChange);
   }
 
   /** @param {(video: CloudImageDescriptor) => boolean} filter */
@@ -115,13 +122,17 @@ export class VideoStates {
     if (Object.keys(changed).length) {
       this.#syncData.update((data) => {
         Object.keys(changed).filter((path) => data[path]?.cdnId === changed[path].cdnId).forEach((path) => {
-          let { alt, tags, cover } = data[path];
+          // They can be changed during the request
+          let { alt, tags, cover, subtitles } = data[path];
           data[path] = {
             ...changed[path],
             alt,
             tags,
             ...(cover && {
               cover,
+            }),
+            ...(subtitles && {
+              subtitles,
             }),
           };
         });
@@ -146,7 +157,63 @@ export class VideoStates {
     this.watch();
   }
 
-  /** Asks the service until all videos are processed and have their covers. A call during the work changes nothing */
+  /**
+   * @param {string} imgPath
+   * @returns {Record<string, VideoSubtitleInfo>} by language
+   */
+  getSubtitles(imgPath) {
+    return this.#subtitles.get(imgPath);
+  }
+
+  /**
+   * @param {string} imgPath
+   * @returns {string[]} local files that belong only to this video
+   */
+  findSubtitleFiles(imgPath) {
+    let isShared = this.#findPaths(() => true).some((path) => path !== imgPath && getBasePath(path) === getBasePath(imgPath));
+    return isShared ? [] : Object.values(this.getSubtitles(imgPath)).map(({ path }) => path);
+  }
+
+  /**
+   * @param {string} imgPath
+   * @param {string} language
+   */
+  removeSubtitles(imgPath, language) {
+    return this.#subtitles.remove(imgPath, language);
+  }
+
+  /**
+   * Finds new and changed subtitle files and sends them
+   * @param {Parameters<VideoSubtitles['send']>[0]} [options]
+   * @returns {Promise<string[]>} errors
+   */
+  async sendSubtitles(options) {
+    let { errors } = await this.#runSubtitles(options);
+    this.watch();
+    return errors;
+  }
+
+  /** The same without somebody who waits for the result */
+  async checkSubtitles() {
+    try {
+      await this.sendSubtitles();
+    } catch (error) {
+      console.error(`🔴 [${this.#collection.cfg.name}] The subtitles are not checked:`, getErrorMessage(error));
+    }
+  }
+
+  /** @param {Parameters<VideoSubtitles['send']>[0]} [options] */
+  async #runSubtitles(options) {
+    let result = await this.#subtitles.send(options);
+    clearTimeout(this.#subtitlesTimer);
+    if (result.pause) {
+      this.#subtitlesTimer = setTimeout(() => this.checkSubtitles(), result.pause);
+      this.#subtitlesTimer.unref();
+    }
+    return result;
+  }
+
+  /** Asks the service until all videos are processed and have their covers and subtitles. A call during the work changes nothing */
   async watch() {
     if (this.#isWatching) {
       return;
@@ -182,7 +249,9 @@ export class VideoStates {
         paths.forEach((path) => this.#activity.update(path, error.isFinal ? 'failed' : 'running', message));
         isStopped = Boolean(error.isFinal);
       }
-      if (await this.#covers.send() && isStopped) {
+      let areCoversSent = await this.#covers.send();
+      let { isDone } = await this.#runSubtitles();
+      if (areCoversSent && isDone && isStopped) {
         break;
       }
       await waitFor(pause, null, {

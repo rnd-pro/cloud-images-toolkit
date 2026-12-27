@@ -4,6 +4,7 @@ export const styles = css`
 cit-video-line {
   --marks-height: 18px;
   --film-height: 44px;
+  --subtitles-height: 0px;
 
   display: contents;
 
@@ -11,19 +12,43 @@ cit-video-line {
     padding-top: 8px;
   }
 
-  [sound] {
-    margin-left: auto;
+  [player] {
+    > span {
+      margin-right: auto;
+    }
+
+    button[shown] {
+      color: var(--color-value);
+    }
   }
 
   [line] {
     position: relative;
-    height: calc(var(--marks-height) + var(--film-height));
+    height: calc(var(--marks-height) + var(--film-height) + var(--subtitles-height));
     cursor: pointer;
     touch-action: none;
     user-select: none;
 
     &[hidden] {
       display: none;
+    }
+
+    &[with-subtitles] {
+      --subtitles-height: 10px;
+    }
+  }
+
+  [subtitles] span {
+    position: absolute;
+    bottom: 0;
+    height: 7px;
+    min-width: 2px;
+    border-right: 1px solid transparent;
+    border-radius: 2px;
+    background: var(--color-value) content-box;
+
+    &:hover {
+      background-color: var(--color-2);
     }
   }
 
@@ -51,7 +76,7 @@ cit-video-line {
   [flag] {
     position: absolute;
     top: var(--marks-height);
-    bottom: 0;
+    bottom: var(--subtitles-height);
     width: 2px;
     margin-left: -1px;
   }

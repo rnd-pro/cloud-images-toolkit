@@ -7,6 +7,7 @@ import { saveProfiles } from './saveProfiles.js';
 import { setCover } from './setCover.js';
 import { StorySync } from './StorySync.js';
 import { deleteVersions, restoreVersion } from './versionActions.js';
+import { setVisibility } from './videoActions.js';
 
 /**
  * Commands of one connected dashboard
@@ -72,7 +73,7 @@ export function createCommands(send, sendToOthers, getPort) {
       };
     },
     SET_VISIBILITY: async ({ selection, visibility, collectionIndex }) => {
-      let { failed, errors } = await FolderSync.setVisibility(selection, visibility, collectionIndex);
+      let { failed, errors } = await setVisibility(selection, visibility, collectionIndex);
       send('UPDATE');
       sendToOthers('UPDATE');
       if (failed) {
@@ -83,8 +84,15 @@ export function createCommands(send, sendToOthers, getPort) {
       await setCover(data);
       send('UPDATE');
       sendToOthers('UPDATE');
-      await FolderSync.sendCovers(data.collectionIndex);
+      await FolderSync.getVideoStates(data.collectionIndex).sendCovers();
     },
+    RETRY_SUBTITLES: async ({ imgPath, collectionIndex }) => {
+      await FolderSync.getVideoStates(collectionIndex).sendSubtitles({
+        isForced: true,
+        retryPath: imgPath,
+      });
+    },
+    REMOVE_SUBTITLES: async ({ imgPath, language, collectionIndex }) => FolderSync.getVideoStates(collectionIndex).removeSubtitles(imgPath, language),
     UPLOAD_AGAIN: async (data) => FolderSync.uploadAgain(data.selection, data.collectionIndex),
     CHECK: async ({ collectionIndex }) => checkCollection(getCollection(collectionIndex), {
       onProgress: (done, total) => send('CHECK', {

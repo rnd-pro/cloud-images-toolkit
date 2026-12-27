@@ -35,19 +35,19 @@ function getRange(header, size) {
 }
 
 /**
- * A browser plays a video from any moment only if it can get parts of the file
+ * Sends a video or its subtitles. A browser plays a video from any moment only if it can get parts of the file
  * @param {import('http').IncomingMessage} req
  * @param {import('http').ServerResponse} res
  * @param {string} filePath
  */
-export async function sendVideo(req, res, filePath) {
+export async function sendVideoFile(req, res, filePath) {
   let { size } = await fs.promises.stat(filePath);
   let range = getRange(req.headers.range, size);
   let headers = {
     'Accept-Ranges': 'bytes',
     // Large files must not fill the disk for the second time
     'Cache-Control': 'no-store',
-    'Content-Type': VIDEO_TYPES[filePath.split('.').pop().toLowerCase()],
+    'Content-Type': VIDEO_TYPES[filePath.split('.').pop().toLowerCase()] || 'text/plain; charset=utf-8',
     'Cross-Origin-Resource-Policy': 'same-origin',
     'X-Content-Type-Options': 'nosniff',
   };
@@ -85,4 +85,4 @@ export async function sendVideo(req, res, filePath) {
   });
 }
 
-export default sendVideo;
+export default sendVideoFile;

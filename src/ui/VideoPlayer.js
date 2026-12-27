@@ -18,6 +18,9 @@ export class VideoPlayer {
   /** @type {(time: number) => void} */
   #onTime;
 
+  /** @type {Promise<Event>} */
+  #loading;
+
   #frameLength = USUAL_FRAME;
 
   /**
@@ -45,6 +48,11 @@ export class VideoPlayer {
   constructor(video, onTime) {
     this.#video = video;
     this.#onTime = onTime;
+    this.#loading = new Promise((resolve) => {
+      video.addEventListener('loadedmetadata', resolve, {
+        once: true,
+      });
+    });
     if (video.requestVideoFrameCallback) {
       video.requestVideoFrameCallback(this.#onFrame);
     } else {
@@ -93,7 +101,16 @@ export class VideoPlayer {
     return this.#seeking;
   }
 
+  /**
+   * Shows the first frame that starts at this time or later
+   * @param {number} time
+   */
+  seekFrame(time) {
+    this.seek(time + this.#frameLength - 2 * INSIDE_FRAME);
+  }
+
   async #showTargets() {
+    await this.#loading;
     while (this.#target !== null) {
       let target = this.#target;
       this.#target = null;

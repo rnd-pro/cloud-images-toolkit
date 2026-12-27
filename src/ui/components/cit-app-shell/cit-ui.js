@@ -20,6 +20,7 @@ import { getPlayerState } from './playerState.js';
 import { getProblemsState } from './problemsState.js';
 import { getSelectionState } from './selectionState.js';
 import { getStoryState } from './storyState.js';
+import { followSubtitles, getSubtitleState } from './subtitleState.js';
 import { getUploadState } from './uploadState.js';
 import { getVersionState } from './versionState.js';
 import { getVideoState } from './videoState.js';
@@ -68,6 +69,7 @@ class CitUi extends Symbiote {
     ...getVideoState(this),
     ...getPlayerState(this),
     ...getCoverState(this),
+    ...getSubtitleState(this),
     /** @type {import('../../getGridItems.js').GridItem[]} */
     gridItems: [],
     /**
@@ -433,6 +435,8 @@ class CitUi extends Symbiote {
         this.$.selection = [imgPath];
       }
     }, false);
+
+    followSubtitles(this);
 
     WsClient.onUpdateIms(() => {
       if (this.#isWidgetView) {

@@ -87,9 +87,9 @@ npm run cit
 
 ## Command line
 
-- `cit` opens the dashboard and uploads new and changed images, and new videos, while it is running.
+- `cit` opens the dashboard and uploads new and changed images, and new videos with their subtitles, while it is running.
 - `cit init` creates the config, the image folder and the `.gitignore` entries. Existing files keep their content. You can name the CDN, for example `cit init cloudinary`.
-- `cit sync` uploads new and changed images, and new videos, and exits.
+- `cit sync` uploads new and changed images, and new videos with their subtitles, and exits.
 - `cit mcp` gives an AI agent access to the collections, see [AI agents](#ai-agents).
 - `cit check` finds problems without changing anything: images that are not uploaded, images that are missing on the CDN, old local files and a damaged sync data file. It requests every image from the CDN, use `cit check --offline` to skip this. Videos are not checked. "Check for problems" in the collection menu of the dashboard does the same check, shows the images and can repair most of the problems.
 
@@ -348,7 +348,28 @@ A double click opens a video. Its local file is played, so it also works before 
 - YouTube takes own covers only from verified accounts, verify yours at [youtube.com/verify](https://www.youtube.com/verify). The right panel shows the reason if a cover is refused, and "Try again" sends it once more.
 - Without a local file, for old versions and for formats that the browser can not play, the YouTube player is shown, without single frames and zoom. Private videos can be watched only on YouTube then.
 
-Limits of YouTube: 100 uploads a day for a project, and videos over 15 minutes only from a verified account. Whether videos are made for kids comes from the settings of your channel.
+### Subtitles
+
+Subtitles are files next to the video, with the same name and the language: `pump-tour.en.vtt` for `pump-tour.mp4`. CIT takes WebVTT (`.vtt`) and SubRip (`.srt`) files, one for each language.
+
+- Put a file into the folder, drop it into the Video tab, or press "Add subtitles" in the right panel. If the name does not tell the language, CIT asks for it.
+- YouTube gets a new file at once, or after the processing of its video. A changed file goes there by itself when it has not changed for one minute, `cit sync` sends it without waiting. The link of the video stays the same.
+- An opened video shows the text over the picture, and blue marks under the frames. A click on a mark goes to its moment, a click on a language shows it, C switches the subtitles on and off. To correct a text, change the file in your editor.
+- The trash button deletes the subtitles of a language from YouTube and from the disk.
+- Subtitles that you have made on YouTube are never replaced. Delete them in YouTube Studio first if you want to use a file for the same language.
+
+The video folder is not in git, also the subtitles in it. To keep only them in git, replace its line in `.gitignore`:
+
+```
+cit-videos/**
+!cit-videos/**/
+!cit-videos/**/*.vtt
+!cit-videos/**/*.srt
+```
+
+### Limits of YouTube
+
+100 uploads a day for a project, about 20 subtitle files a day, and videos over 15 minutes only from a verified account. Whether videos are made for kids comes from the settings of your channel.
 
 ## Synchronization
 

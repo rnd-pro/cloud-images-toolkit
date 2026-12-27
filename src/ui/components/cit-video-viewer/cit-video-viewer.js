@@ -116,7 +116,7 @@ export class VideoViewer extends Symbiote {
     this.#fileUrl = '';
     this.player?.close();
     this.player = null;
-    this.ref.picture.replaceChildren();
+    this.ref.picture.querySelector('video')?.remove();
     this.#stage.close();
     this.$.hasFile = false;
     this.$['^isVideoPlaying'] = false;
@@ -135,13 +135,14 @@ export class VideoViewer extends Symbiote {
     video.preload = 'auto';
     video.muted = this.$['^isVideoMuted'];
     video.src = fileUrl;
-    this.ref.picture.append(video);
+    this.ref.picture.prepend(video);
     let player = new VideoPlayer(video, (time) => {
       if (player === this.player) {
         this.$['^videoTime'] = time;
       }
     });
     this.player = player;
+    player.length = this.#video.duration || 0;
 
     let showLength = () => {
       // Some recorded files do not have it
@@ -186,7 +187,7 @@ export class VideoViewer extends Symbiote {
     this.$['^videoTime'] = startTime;
     this.$['^videoFile'] = {
       url: '',
-      length: this.#video.duration || 0,
+      length: player.length,
     };
   }
 
@@ -256,7 +257,9 @@ export class VideoViewer extends Symbiote {
 
 VideoViewer.rootStyles = styles;
 VideoViewer.template = html`
-<div picture ref="picture" ${{'@hidden': '!hasFile'}}></div>
+<div picture ref="picture" ${{'@hidden': '!hasFile'}}>
+  <div subtitles><span ${{textContent: '^subtitleText'}}></span></div>
+</div>
 <div player ref="player" ${{'@hidden': '!playerUrl'}}></div>
 <div empty-state ${{'@hidden': '!text'}}>
   ${icon('movie')}

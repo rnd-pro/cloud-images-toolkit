@@ -34,6 +34,9 @@ export class VideoLine extends Symbiote {
     length: '',
     /** @type {{ text: string, left: string }[]} */
     marks: [],
+    /** @type {{ start: number, text: string, left: string, width: string }[]} */
+    subtitleMarks: [],
+    hasSubtitleMarks: false,
     hasFlag: false,
     flagTitle: '',
 
@@ -42,7 +45,10 @@ export class VideoLine extends Symbiote {
     },
 
     onLineDown: (e) => {
-      if (!e.target.closest('button')) {
+      let subtitle = e.target.closest('cit-subtitle-mark');
+      if (subtitle) {
+        this.$['^onSubtitleSeek'](subtitle.$.start);
+      } else if (!e.target.closest('button')) {
         this.ref.line.setPointerCapture(e.pointerId);
         this.#goTo(e);
       }
@@ -110,6 +116,19 @@ export class VideoLine extends Symbiote {
     }));
   }
 
+  #updateSubtitleMarks = () => {
+    let length = this.#length;
+    /** @type {import('../../../iso/parseSubtitles.js').SubtitleCue[]} */
+    let cues = this.$['^subtitleCues'].filter(({ start }) => start < length);
+    this.$.subtitleMarks = cues.map(({ start, end, text }) => ({
+      start,
+      text,
+      left: `${start / length * 100}%`,
+      width: `${(Math.min(end, length) - start) / length * 100}%`,
+    }));
+    this.$.hasSubtitleMarks = cues.length > 0;
+  };
+
   #updateFilm = () => {
     let { url = '', length = 0 } = this.$['^videoFile'] || {};
     let { film, line } = this.ref;
@@ -155,8 +174,10 @@ export class VideoLine extends Symbiote {
       this.#updateTime();
       this.#updateFlag();
       this.#updateMarks();
+      this.#updateSubtitleMarks();
       this.#updateFilm();
     });
+    this.sub('^subtitleCues', this.#updateSubtitleMarks, false);
     this.sub('^videoTime', this.#updateTime, false);
     this.sub('^images', this.#updateFlag, false);
 

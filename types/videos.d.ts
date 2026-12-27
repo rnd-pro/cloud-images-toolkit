@@ -10,6 +10,8 @@ declare type VideoFields = {
   /** Why the service can not process the file */
   error: string,
   cover: VideoCover,
+  /** By language, such as `en` or `pt-BR` */
+  subtitles: Record<string, VideoSubtitle>,
   /** Only for the dashboard, it is not saved: how the file on this computer differs from the uploaded one */
   localFile: 'changed' | 'old' | 'none',
 };
@@ -26,6 +28,39 @@ declare type VideoCover = {
   error?: string,
   /** Only for the dashboard, it is not saved */
   imgPath?: string,
+};
+
+/** Subtitles that the video service has got. Their file is next to the video */
+declare type VideoSubtitle = {
+  type: string,
+  /** Content of the last sent file */
+  sha256: string,
+  /** ID of the video that it was sent to. A new video gets it after the processing */
+  videoId: string,
+  /** ID of the subtitles on the service */
+  trackId?: string,
+  /** Older contents. A file with one of them on another computer does not replace the new one */
+  oldHashes?: string[],
+  /** Why the service does not take the file */
+  error?: string,
+};
+
+/** Subtitles of a video for the dashboard and for agents */
+declare type VideoSubtitleInfo = {
+  path: string,
+  /** Content of the local file */
+  sha256?: string,
+  /**
+   * How the file on this computer differs from the service: it is new, changed or old there, or there is no file.
+   * With `missing` neither the file nor the current video has them
+   */
+  state?: 'waiting' | 'changed' | 'old' | 'none' | 'missing',
+  error?: string,
+};
+
+/** A video as the dashboard and agents get it */
+declare type VideoDescriptor = Omit<CloudImageDescriptor, 'subtitles'> & {
+  subtitles: Record<string, VideoSubtitleInfo>,
 };
 
 declare type VideoVisibility = 'private' | 'unlisted' | 'public';
@@ -90,6 +125,13 @@ declare type VideoConnector = {
   setVisibility: (cdnId: string, visibility: VideoVisibility, cfg: CITConfig, request: CdnRequest) => Promise<void>,
   /** An error with `isRefused` means that the same cover will not be taken later either */
   setCover: (cdnId: string, imgBytes: Uint8Array, cfg: CITConfig, request: CdnRequest) => Promise<void>,
+  /**
+   * Adds subtitles, or replaces the ones with this `trackId`. An error with `isRefused` is the same as for covers
+   * @returns ID of the subtitles
+   */
+  setSubtitles: (cdnId: string, subtitles: { language: string, content: Uint8Array, trackId?: string }, cfg: CITConfig, request: CdnRequest) => Promise<string>,
+  /** Subtitles that are already deleted are not an error */
+  removeSubtitles: (trackId: string, cfg: CITConfig, request: CdnRequest) => Promise<void>,
   /** A video that is already deleted is not an error */
   remove: CdnConnector['remove'],
 };

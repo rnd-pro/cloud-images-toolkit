@@ -18,6 +18,7 @@ export {} from './cit-widget-panel/cit-widget-panel.js';
 export {} from './cit-video-panel/cit-video-panel.js';
 export {} from './cit-video-viewer/cit-video-viewer.js';
 export {} from './cit-video-line/cit-video-line.js';
+export {} from './cit-add-subtitles/cit-add-subtitles.js';
 export {} from './cit-widget-editor/cit-widget-editor.js';
 export {} from './cit-widget-strip/cit-widget-strip.js';
 export {} from './cit-image-picker/cit-image-picker.js';

@@ -1,8 +1,9 @@
 import fs from 'fs';
 import { isVideoId } from '../iso/collectionId.js';
+import { isSubtitlePath } from '../iso/subtitleFiles.js';
 import { getCollection } from './CFG.js';
 import FolderSync from './FolderSync.js';
-import { sendVideo } from './sendVideo.js';
+import { sendVideoFile } from './sendVideoFile.js';
 import { readVersion, saveEditedImage } from './versionActions.js';
 
 const URL_PATTERN = /^\/local-images\/(\d+(?:-video)?)$/;
@@ -42,6 +43,22 @@ async function saveImage({ imgPath, collectionIndex, params }, imgBytes) {
 
 /**
  * @param {LocalImageRequest} request
+ * @param {import('http').IncomingMessage} req
+ */
+async function saveVideoFile({ imgPath, collectionIndex, params }, req) {
+  let options = {
+    collectionIndex,
+    isReplacing: params.has('replace'),
+  };
+  if (isSubtitlePath(imgPath)) {
+    FolderSync.saveSubtitles(imgPath, Buffer.concat(await Array.fromAsync(req)), options);
+  } else {
+    await FolderSync.saveVideo(imgPath, req, options);
+  }
+}
+
+/**
+ * @param {LocalImageRequest} request
  * @returns {Promise<Uint8Array | null>}
  */
 async function readImage({ imgPath, collectionIndex, params }) {
@@ -57,7 +74,7 @@ async function readImage({ imgPath, collectionIndex, params }) {
 
 /**
  * Files of the image folder: `/local-images/<collection>?path=<image path>`.
- * The dashboard shows images before they are uploaded, plays videos and saves new files here. With `version=<CDN ID>`
+ * The dashboard shows images before they are uploaded, plays videos with their subtitles and saves new files here. With `version=<CDN ID>`
  * it gets the original file of a version, and with `edits=<JSON>` an edited image is saved as a new version
  * @param {import('http').IncomingMessage} req
  * @param {import('http').ServerResponse} res
@@ -80,10 +97,7 @@ export async function handleLocalImage(req, res) {
   let content;
   try {
     if (req.method === 'PUT') {
-      let answer = isVideoId(collectionIndex) ? await FolderSync.saveVideo(imgPath, req, {
-        collectionIndex,
-        isReplacing: searchParams.has('replace'),
-      }) : await saveImage(request, Buffer.concat(await Array.fromAsync(req)));
+      let answer = isVideoId(collectionIndex) ? await saveVideoFile(request, req) : await saveImage(request, Buffer.concat(await Array.fromAsync(req)));
       res.writeHead(answer ? 200 : 204, answer && {
         'Content-Type': 'application/json',
       });
@@ -93,7 +107,7 @@ export async function handleLocalImage(req, res) {
     if (isVideoId(collectionIndex)) {
       let filePath = FolderSync.findFile(imgPath, collectionIndex);
       if (filePath) {
-        await sendVideo(req, res, filePath);
+        await sendVideoFile(req, res, filePath);
       }
       return Boolean(filePath);
     }

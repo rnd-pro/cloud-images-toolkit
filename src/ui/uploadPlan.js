@@ -1,3 +1,5 @@
+import { getBasePath, getSubtitlePath, parseSubtitlePath } from '../iso/subtitleFiles.js';
+
 /**
  * @typedef {Object} UploadFile
  * @property {string} imgPath - where the file is saved
@@ -33,6 +35,37 @@ export function getUploadPlan(files, folder, takenPaths) {
   return {
     newFiles,
     conflicts,
+  };
+}
+
+/**
+ * Subtitles are saved next to the video with the same name
+ * @param {import('./readDroppedFiles.js').SourceFile[]} files
+ * @param {string} folder - with a slash at the end
+ * @param {string[]} videoPaths - of the collection and of the new files
+ * @returns {{ newFiles: UploadFile[], unknownNames: string[] }} files without a video or a language are unknown
+ */
+export function getSubtitlePlan(files, folder, videoPaths) {
+  let videos = new Map(videoPaths.map((imgPath) => [getKey(getBasePath(imgPath)), imgPath]));
+  /** @type {UploadFile[]} */
+  let newFiles = [];
+  /** @type {string[]} */
+  let unknownNames = [];
+  files.forEach(({ path, file }) => {
+    let name = parseSubtitlePath(path);
+    let videoPath = name && videos.get(getKey(folder + name.basePath));
+    if (videoPath) {
+      newFiles.push({
+        imgPath: getSubtitlePath(videoPath, name.language, name.type),
+        file,
+      });
+    } else {
+      unknownNames.push(file.name);
+    }
+  });
+  return {
+    newFiles,
+    unknownNames,
   };
 }
 

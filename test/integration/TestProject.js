@@ -14,9 +14,10 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 /** Runs in a separate process: commands come as code, because the config is read from the working folder */
 const HOST_SCRIPT = `
 import { FolderSync } from '${path.join(PROJECT_ROOT, 'src/node/FolderSync.js')}';
+import * as videoActions from '${path.join(PROJECT_ROOT, 'src/node/videoActions.js')}';
 process.on('message', async ({ method, args }) => {
   try {
-    process.send({ result: await FolderSync[method](...args) ?? null });
+    process.send({ result: await (videoActions[method] || FolderSync[method].bind(FolderSync))(...args) ?? null });
   } catch (error) {
     process.send({ error: error.message });
   }
@@ -198,7 +199,7 @@ export class TestProject {
   }
 
   /**
-   * Calls a method of FolderSync
+   * Calls a method of FolderSync or a function for videos
    * @param {string} method
    * @param {...any} args
    */
@@ -290,10 +291,10 @@ export function sendCommand(port, cmd, data) {
   });
 }
 
-/** @param {() => boolean} condition */
+/** @param {() => boolean | Promise<boolean>} condition */
 export async function waitUntil(condition) {
   let deadline = Date.now() + 10000;
-  while (!condition()) {
+  while (!await condition()) {
     assert.ok(Date.now() < deadline, 'Timeout');
     await new Promise((resolve) => setTimeout(resolve, 50));
   }

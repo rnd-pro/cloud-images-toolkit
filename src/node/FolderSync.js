@@ -1,8 +1,9 @@
 import fs from 'fs';
 import path from 'path';
-import { getCollectionIndex } from '../iso/collectionId.js';
+import { isVideoId } from '../iso/collectionId.js';
 import { getSrcFolder } from '../iso/getSrcFolder.js';
 import { runLimited } from '../iso/runLimited.js';
+import { parseSubtitlePath, SUBTITLE_TYPES } from '../iso/subtitleFiles.js';
 import { Activity } from './Activity.js';
 import { collectionIds, getCollection } from './CFG.js';
 import { CDN_REQUESTS_LIMIT } from './cdn.js';
@@ -55,15 +56,19 @@ async function processImages(cfg, imgPaths, type, action) {
 }
 
 /**
- * @param {CITConfig} cfg
+ * @param {CollectionId} collectionIndex
  * @param {string} filePath
  * @returns {string} the path as it is written in the sync data
  */
-function getImgPath(cfg, filePath) {
+function getImgPath(collectionIndex, filePath) {
+  let { cfg } = getCollection(collectionIndex);
   if (!isInsideFolder(cfg.imgSrcFolder, filePath)) {
     throw new Error(`The path is outside of the image folder: ${filePath}`);
   }
-  let imgTypes = getImgTypes(cfg);
+  let imgTypes = [
+    ...getImgTypes(cfg),
+    ...isVideoId(collectionIndex) ? SUBTITLE_TYPES : [],
+  ];
   if (!imgTypes.includes(filePath.split('.').pop().toLowerCase())) {
     throw new Error(`Supported types: ${imgTypes.join(', ')}`);
   }
@@ -112,8 +117,7 @@ export class FolderSync {
    * @param {CollectionId} collectionIndex
    */
   static async updateVideos(collectionIndex) {
-    FolderSync.#getSync(collectionIndex);
-    let states = FolderSync.#videoStates.get(String(collectionIndex));
+    let states = FolderSync.getVideoStates(collectionIndex);
     let { cfg, videoConnector } = getCollection(collectionIndex);
     let hasVideos = Object.keys(FolderSync.getImages(collectionIndex)).length > 0;
     if (!hasVideos || !(await videoConnector.getAccount(cfg, Activity.get(cfg).request)).isConnected) {
@@ -147,7 +151,10 @@ export class FolderSync {
         recursive: true,
       }, () => {
         clearTimeout(watchTimeout);
-        watchTimeout = setTimeout(() => sync.start(), 1000);
+        watchTimeout = setTimeout(() => {
+          sync.start();
+          FolderSync.#videoStates.get(String(id))?.checkSubtitles();
+        }, 1000);
       });
     });
   }
@@ -157,7 +164,7 @@ export class FolderSync {
    * @returns {Promise<CollectionSyncResult[]>}
    */
   static async syncAll() {
-    return Promise.all(collectionIds.map((id) => FolderSync.#getSync(id).start()));
+    return Promise.all(collectionIds.map((id) => FolderSync.sync(id)));
   }
 
   /**
@@ -166,7 +173,15 @@ export class FolderSync {
    * @returns {Promise<CollectionSyncResult>}
    */
   static async sync(collectionIndex = 0) {
-    return FolderSync.#getSync(collectionIndex).start();
+    let result = await FolderSync.#getSync(collectionIndex).start();
+    let errors = await FolderSync.#videoStates.get(String(collectionIndex))?.sendSubtitles({
+      isForced: true,
+    }) || [];
+    return {
+      ...result,
+      failed: result.failed + errors.length,
+      errors: [...result.errors, ...errors],
+    };
   }
 
   /**
@@ -191,64 +206,19 @@ export class FolderSync {
 
   /**
    * @param {CollectionId} collectionIndex
-   * @returns {Record<string, CloudImageDescriptor>} data of the videos and how their local files differ
+   * @returns {Record<string, CloudImageDescriptor['localFile']>} files that differ from the uploaded ones
    */
-  static getVideos(collectionIndex) {
-    let { localStates } = FolderSync.#getSync(collectionIndex);
-    let imagePaths = new Map(Object.entries(FolderSync.getImages(getCollectionIndex(collectionIndex))).flatMap(([imgPath, image]) => {
-      return getVersions(image).map(({ cdnId }) => [cdnId, imgPath]);
-    }));
-    return Object.fromEntries(Object.entries(FolderSync.getImages(collectionIndex)).map(([imgPath, { cover, ...video }]) => [imgPath, {
-      ...video,
-      // Without its image the cover is only on the service
-      ...(imagePaths.has(cover?.cdnId) && {
-        cover: {
-          ...cover,
-          imgPath: imagePaths.get(cover.cdnId),
-        },
-      }),
-      localFile: localStates[imgPath],
-    }]));
+  static getLocalStates(collectionIndex) {
+    return FolderSync.#getSync(collectionIndex).localStates;
   }
 
   /**
-   * @param {string[]} selection
-   * @param {VideoVisibility} visibility
-   * @param {CollectionId} collectionIndex
-   * @returns {Promise<SyncResult>}
+   * @param {CollectionId} collectionIndex - of videos
+   * @returns {VideoStates}
    */
-  static async setVisibility(selection, visibility, collectionIndex) {
-    let { cfg, videoConnector } = getCollection(collectionIndex);
-    let videos = FolderSync.getImages(collectionIndex);
-    let paths = selection.filter((imgPath) => Object.hasOwn(videos, imgPath) && videos[imgPath].visibility !== visibility);
-    /** @type {string[]} */
-    let errors = [];
-    for (let imgPath of paths) {
-      try {
-        await videoConnector.setVisibility(videos[imgPath].cdnId, visibility, cfg, Activity.get(cfg).request);
-        FolderSync.edit({
-          [imgPath]: {
-            visibility,
-          },
-        }, collectionIndex);
-      } catch (error) {
-        errors.push(`${imgPath}: ${getErrorMessage(error)}`);
-      }
-    }
-    return {
-      done: paths.length - errors.length,
-      failed: errors.length,
-      errors,
-    };
-  }
-
-  /**
-   * Sends the covers that are chosen for the videos
-   * @param {CollectionId} collectionIndex
-   */
-  static async sendCovers(collectionIndex) {
+  static getVideoStates(collectionIndex) {
     FolderSync.#getSync(collectionIndex);
-    await FolderSync.#videoStates.get(String(collectionIndex)).sendCovers();
+    return FolderSync.#videoStates.get(String(collectionIndex));
   }
 
   /** @deprecated Use startAll() */
@@ -361,9 +331,12 @@ export class FolderSync {
           await connector.remove(version, cfg, request);
         }
       }
-      fs.rmSync(imgPath, {
+      [
+        imgPath,
+        ...FolderSync.#videoStates.get(String(collectionIndex))?.findSubtitleFiles(imgPath) || [],
+      ].forEach((filePath) => fs.rmSync(filePath, {
         force: true,
-      });
+      }));
       syncData.update((data) => {
         delete data[imgPath];
       });
@@ -392,7 +365,7 @@ export class FolderSync {
    */
   static #getNewPath(filePath, collectionIndex, isReplacing) {
     let { cfg } = getCollection(collectionIndex);
-    let imgPath = getImgPath(cfg, filePath);
+    let imgPath = getImgPath(collectionIndex, filePath);
     if (!isReplacing && (fs.existsSync(imgPath) || Object.hasOwn(SyncData.get(cfg).read(), imgPath))) {
       throw new Error(`${imgPath} is already in the collection.`);
     }
@@ -417,6 +390,28 @@ export class FolderSync {
   }
 
   /**
+   * Puts subtitles next to their video, they are sent after that. A language has one file, so `isReplacing` deletes its files of the other types
+   * @param {string} filePath
+   * @param {Uint8Array} bytes
+   * @param {{ collectionIndex: CollectionId, isReplacing: boolean }} options
+   */
+  static saveSubtitles(filePath, bytes, { collectionIndex, isReplacing }) {
+    let name = parseSubtitlePath(filePath);
+    if (!name) {
+      throw new Error(`The name of ${filePath} has no language. It has to be like pump-tour.en.vtt`);
+    }
+    let newPath = FolderSync.#getNewPath(filePath, collectionIndex, isReplacing);
+    writeFileSafely(newPath, bytes);
+    if (isReplacing) {
+      SUBTITLE_TYPES.filter((type) => type !== name.type).forEach((type) => {
+        fs.rmSync(`${newPath.slice(0, -type.length)}${type}`, {
+          force: true,
+        });
+      });
+    }
+  }
+
+  /**
    * Puts a file into the image folder, it is uploaded after that
    * @param {string} filePath
    * @param {Uint8Array} bytes
@@ -437,7 +432,7 @@ export class FolderSync {
    */
   static findFile(filePath, collectionIndex = 0) {
     let { cfg } = getCollection(collectionIndex);
-    let imgPath = getImgPath(cfg, filePath);
+    let imgPath = getImgPath(collectionIndex, filePath);
     // A link can lead out of the folder
     let isAvailable = fs.existsSync(imgPath) && isInsideFolder(fs.realpathSync(cfg.imgSrcFolder), fs.realpathSync(imgPath));
     return isAvailable ? imgPath : '';

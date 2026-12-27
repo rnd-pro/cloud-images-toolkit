@@ -41,6 +41,7 @@ All notable changes to this project will be documented in this file.
 - Videos of a collection, on YouTube: files from a folder are uploaded as unlisted videos, with the progress and the state of the processing. The Video tab has folders, search, descriptions and tags as for images, the visibility, the link and the player code
 - An opened video plays its local file: a line with frames, single frames with the arrow keys, and zoom. Without the file the YouTube player is shown
 - The cover of a video: a frame of it or an image of the collection. It is saved as an image on your CDN and is sent to YouTube
+- Subtitles of a video in many languages, from files next to it such as `pump-tour.en.vtt`. They are shown over the picture and under the line with frames, and new and changed files go to YouTube by themselves
 - Old versions of an image in the dashboard: compare them with the current one, go back to one of them, or delete them
 - `cit mcp`: an MCP server that lets AI agents find, describe and upload images, get the embed code, create widgets and stories. Deletion is off until you set `allowAgentDelete` for a collection
 - An agent skill in `skills/cit`

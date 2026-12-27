@@ -1,7 +1,7 @@
 import path from 'path';
 import { ConfigError } from './ConfigError.js';
 import { youtube } from './connectors/youtube.js';
-import { VIDEO_TYPES } from './sendVideo.js';
+import { VIDEO_TYPES } from './sendVideoFile.js';
 
 /** @type {Record<string, VideoConnector>} */
 const VIDEO_CONNECTORS = {

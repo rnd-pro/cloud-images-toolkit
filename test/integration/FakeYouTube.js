@@ -23,6 +23,10 @@ export class FakeYouTube {
   /** Covers by the IDs of the videos
    * @type {Map<string, Buffer>} */
   covers = new Map();
+  /** Subtitles by their IDs
+   * @type {Map<string, { videoId: string, language: string, content: string }>} */
+  captions = new Map();
+  #captionsCount = 0;
   /** Reason why covers are refused */
   coverError = '';
   /** Connections that are lost after the next parts. The parts are saved */
@@ -129,6 +133,8 @@ export class FakeYouTube {
       answer({
         items: [],
       });
+    } else if (pathname.endsWith('/youtube/v3/captions')) {
+      this.#answerCaptions(req, searchParams.get('id'), body, answer);
     } else if (pathname.startsWith('/parts/')) {
       await new Promise((resolve) => setTimeout(resolve, this.partPause));
       this.#savePart(pathname.split('/').pop(), req, body, answer);
@@ -153,6 +159,52 @@ export class FakeYouTube {
     } : {
       error: 'invalid_grant',
     }, isAllowed ? 200 : 400);
+  }
+
+  /**
+   * @param {http.IncomingMessage} req
+   * @param {string | null} deletedId
+   * @param {Buffer} body
+   * @param {(data: any, status?: number) => void} answer
+   */
+  #answerCaptions(req, deletedId, body, answer) {
+    if (req.method === 'DELETE') {
+      answer(null, this.captions.delete(deletedId) ? 204 : 404);
+      return;
+    }
+    let boundary = req.headers['content-type'].split('boundary=')[1];
+    let [data, content] = body.toString().split(`--${boundary}`).slice(1, 3).map((part) => {
+      return part.slice(part.indexOf('\r\n\r\n') + 4, -2);
+    });
+    let { id, snippet } = JSON.parse(data);
+    let isNew = req.method === 'POST';
+    let refuse = (/** @type {string} */ reason, /** @type {number} */ status) => answer({
+      error: {
+        message: 'Refused',
+        errors: [
+          {
+            reason,
+          },
+        ],
+      },
+    }, status);
+    if (isNew && [...this.captions.values()].some(({ videoId, language }) => videoId === snippet.videoId && language === snippet.language)) {
+      refuse('captionExists', 409);
+    } else if (!isNew && !this.captions.has(id)) {
+      refuse('captionNotFound', 404);
+    } else {
+      let newId = isNew ? `caption-${++this.#captionsCount}` : id;
+      this.captions.set(newId, {
+        ...isNew ? {
+          videoId: snippet.videoId,
+          language: snippet.language,
+        } : this.captions.get(id),
+        content,
+      });
+      answer({
+        id: newId,
+      });
+    }
   }
 
   /**

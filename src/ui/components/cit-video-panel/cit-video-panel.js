@@ -14,6 +14,7 @@ import '../cit-image-meta/cit-image-meta.js';
 import { PREVIEW_SIZE } from '../cit-preview/cit-preview.js';
 import '../cit-versions/cit-versions.js';
 import '../cit-video-cover/cit-video-cover.js';
+import '../cit-video-subtitles/cit-video-subtitles.js';
 import { styles } from './css.js';
 import { template } from './tpl.js';
 

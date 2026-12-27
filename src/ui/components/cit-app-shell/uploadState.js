@@ -1,15 +1,21 @@
+import { isVideoId } from '../../../iso/collectionId.js';
+import { isSubtitlePath, SUBTITLE_TYPES } from '../../../iso/subtitleFiles.js';
 import { getLibraryConfig } from '../../library.js';
+import { getNames } from '../../deleteQuestions.js';
 import { getNewPaths } from '../../newImages.js';
 import { readDroppedFiles } from '../../readDroppedFiles.js';
 import { uploadFiles } from '../../uploadFiles.js';
-import { getUploadPlan, withFreeNames } from '../../uploadPlan.js';
+import { getSubtitlePlan, getUploadPlan, withFreeNames } from '../../uploadPlan.js';
 
 /**
  * Adding files to the opened folder
  * @param {any} ui - `cit-ui`
  */
 export function getUploadState(ui) {
-  let getImgTypes = () => getLibraryConfig(ui.$.libraryId).imgTypes;
+  let getTypes = () => [
+    ...getLibraryConfig(ui.$.libraryId).imgTypes,
+    ...isVideoId(ui.$.libraryId) ? SUBTITLE_TYPES : [],
+  ];
 
   let getTakenPaths = () => {
     let { images, tasks } = ui.$;
@@ -32,17 +38,33 @@ export function getUploadState(ui) {
    * @param {string} folder
    */
   let addFiles = (sources, folder) => {
-    let imgTypes = getImgTypes();
-    let files = sources.filter(({ path }) => imgTypes.includes(path.split('.').pop().toLowerCase()));
+    let types = getTypes();
+    let files = sources.filter(({ path }) => types.includes(path.split('.').pop().toLowerCase()));
     if (!files.length) {
-      ui.$.message = `🔴 These files are not added. Supported types: ${imgTypes.join(', ')}`;
+      ui.$.message = `🔴 These files are not added. Supported types: ${types.join(', ')}`;
       return;
     }
-    let { newFiles, conflicts } = getUploadPlan(files, folder, getTakenPaths());
+    let subtitles = files.filter(({ path }) => isSubtitlePath(path));
+    if (ui.$.openedId && files.length === 1 && subtitles.length) {
+      ui.$.onSubtitlesAdd(files[0].file);
+      return;
+    }
+    let takenPaths = getTakenPaths();
+    let { newFiles, conflicts } = getUploadPlan(files.filter((file) => !subtitles.includes(file)), folder, takenPaths);
+    let { newFiles: newSubtitles, unknownNames } = getSubtitlePlan(subtitles, folder, [
+      ...takenPaths,
+      ...newFiles.map(({ imgPath }) => imgPath),
+    ]);
     ui.$.conflicts = conflicts;
+    if (unknownNames.length) {
+      ui.$.message = `🔴 No video for the subtitles ${getNames(unknownNames)}. They need its name and a language, such as pump-tour.en.vtt`;
+    }
     // The files go to the opened folder
     ui.$.onProblemsClose();
-    upload(newFiles);
+    upload([
+      ...newFiles,
+      ...newSubtitles,
+    ]);
   };
 
   return {
@@ -55,7 +77,7 @@ export function getUploadState(ui) {
     getTakenPaths,
 
     onUploadClick: () => {
-      ui.ref.fileInput.accept = getImgTypes().map((type) => `.${type}`).join(',');
+      ui.ref.fileInput.accept = getTypes().map((type) => `.${type}`).join(',');
       ui.ref.fileInput.click();
     },
 

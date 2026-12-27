@@ -98,6 +98,7 @@ const VIDEO_KEYS = {
   'Shift+ArrowRight': (state) => state.onVideoStep(1, true),
   ' ': (state) => state.onVideoPlay(),
   m: (state) => state.onSoundToggle(),
+  c: (state) => state.onSubtitlesToggle(),
 };
 
 /** @type {Shortcuts} */
