@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const TMP_DIR = path.resolve(__dirname, '../../TMP/test-cfg');
+const CFG_URL = new URL('../../src/node/CFG.js', import.meta.url).href;
 
 describe('CFG', () => {
   let origCwd;
@@ -58,7 +59,7 @@ describe('CFG', () => {
     let { execSync } = await import('child_process');
     try {
       execSync(
-        `node -e "await import('${path.resolve(__dirname, '../../src/node/CFG.js').replace(/\\/g, '/')}')"`,
+        `node -e "await import('${CFG_URL}')"`,
         { cwd: TMP_DIR, encoding: 'utf8', timeout: 5000, stdio: 'pipe', input: 'n\n' }
       );
       assert.fail('Should have exited');
@@ -89,7 +90,7 @@ describe('CFG', () => {
 
     let { execSync } = await import('child_process');
     let result = execSync(
-      `node -e "let m = await import('${path.resolve(__dirname, '../../src/node/CFG.js').replace(/\\/g, '/')}'); console.log(JSON.stringify({ok: true, port: m.CFG.httpPort, hasKey: !!m.CFG.apiKey, hasKeyPath: !!m.CFG.apiKeyPath}))"`,
+      `node -e "let m = await import('${CFG_URL}'); console.log(JSON.stringify({ok: true, port: m.CFG.httpPort, hasKey: !!m.CFG.apiKey, hasKeyPath: !!m.CFG.apiKeyPath}))"`,
       { cwd: TMP_DIR, encoding: 'utf8', timeout: 5000, stdio: 'pipe', input: 'n\n' }
     );
     let parsed = JSON.parse(result.trim());

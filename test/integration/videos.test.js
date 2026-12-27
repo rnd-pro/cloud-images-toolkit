@@ -30,7 +30,9 @@ describe('videos', {
       let { data } = await sendCommand(port, 'SIGN_IN', target);
       assert.equal((await fetch(data.url)).status, 200);
       await waitUntil(() => JSON.parse(fs.readFileSync(keyPath, 'utf8')).refresh_token === youtube.refreshToken);
-      assert.equal(fs.statSync(keyPath).mode & 0o777, 0o600);
+      if (process.platform !== 'win32') {
+        assert.equal(fs.statSync(keyPath).mode & 0o777, 0o600);
+      }
       assert.deepEqual((await sendCommand(port, 'GET_ACCOUNT', target)).data, {
         isConnected: true,
         canSignIn: true,
@@ -135,7 +137,9 @@ describe('videos', {
   testVideos(TMP_DIR, 'a video is ready while the next one is uploaded', async ({ project, youtube, getVideoPath, readVideos }) => {
     fs.writeFileSync(getVideoPath('a.mp4'), 'first');
     fs.writeFileSync(getVideoPath('b.mp4'), 'second');
-    youtube.partPause = 1500;
+    Object.defineProperty(youtube, 'partPause', {
+      get: () => youtube.videos.size ? 4000 : 0,
+    });
     await project.start();
     await waitUntil(() => readVideos()['./cit-videos/a.mp4']?.duration === 65);
     assert.equal(youtube.uploads.size, 1);

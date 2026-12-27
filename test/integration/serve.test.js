@@ -1,6 +1,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'child_process';
+import { once } from 'events';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -63,9 +64,10 @@ describe('serve', () => {
     });
   });
 
-  after(() => {
-    if (serverProcess) {
+  after(async () => {
+    if (serverProcess?.exitCode === null) {
       serverProcess.kill('SIGTERM');
+      await once(serverProcess, 'close');
     }
     if (fs.existsSync(TMP_DIR)) {
       fs.rmSync(TMP_DIR, { recursive: true });

@@ -67,8 +67,8 @@ describe('FolderSync', () => {
     let result = runTestScript('test-checkdir', `
 import { checkDir } from '${FOLDERSYNC_URL}';
 import fs from 'fs';
-checkDir('${testPath}');
-console.log(JSON.stringify({ exists: fs.existsSync('${dirPath}') }));
+checkDir(${JSON.stringify(testPath)});
+console.log(JSON.stringify({ exists: fs.existsSync(${JSON.stringify(dirPath)}) }));
 `);
     let parsed = JSON.parse(result.trim());
     assert.equal(parsed.exists, true);

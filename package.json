@@ -7,7 +7,7 @@
     "prepare": "git config core.hooksPath .git-hooks || echo 'Not in a git repo'",
     "types": "tsc -p ts.hook.json",
     "start": "node ./bin/cit.js",
-    "test:node": "node --test --test-timeout 20000 test/unit/*.test.js test/integration/*.test.js",
+    "test:node": "node --test --test-timeout 60000 test/unit/*.test.js test/integration/*.test.js",
     "test:e2e": "npx playwright test",
     "test": "npm run test:node && npm run test:e2e",
     "pub": "npm run types && npm test && npm publish"

@@ -90,12 +90,12 @@ test('a visitor can go through the scenes of a new story', async ({ page }) => {
   await spot.click();
   await expect(scenes.nth(1).locator('[current]')).toBeVisible();
   let graph = editor.locator('ims-viewer-graph');
-  await editor.locator('ims-viewer-toolbar ims-button:visible').last().click();
+  await editor.locator('ims-viewer-toolbar [icon="graph"]').click();
   await expect(graph.locator('button')).toHaveCount(2);
   await graph.locator('button').first().click();
   await expect(scenes.first().locator('[current]')).toBeVisible();
   await expect(spot).toHaveText(next);
-  await editor.locator('ims-viewer-toolbar ims-button:visible').last().click();
+  await editor.locator('ims-viewer-toolbar [icon="graph"]').click();
   await expect(graph.locator('button')).toHaveCount(2);
   await page.keyboard.press('Escape');
   await expect(graph).toBeHidden();
@@ -251,7 +251,7 @@ test('an attached hotspot can be moved in a widget that cannot attach it', async
     steps: 4,
   });
   await page.mouse.up();
-  await expect.poll(async () => (await spot.boundingBox()).x).toBeGreaterThan(x + 50);
+  await expect.poll(async () => (await spot.boundingBox())?.x ?? 0).toBeGreaterThan(x + 50);
 
   let [, moved] = await saveStory(page, 'Moved');
   expect(moved.story.scenes[0].spots[0]).not.toHaveProperty('anchor');

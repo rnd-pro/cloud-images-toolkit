@@ -1,6 +1,7 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'child_process';
+import { once } from 'events';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -102,8 +103,11 @@ describe('connector module of the user', () => {
     [, dashboardUrl] = output.match(/available at (http:\S+)/);
   });
 
-  after(() => {
-    cit?.kill();
+  after(async () => {
+    if (cit?.exitCode === null) {
+      cit.kill();
+      await once(cit, 'close');
+    }
     fs.rmSync(TMP_DIR, {
       recursive: true,
       force: true,

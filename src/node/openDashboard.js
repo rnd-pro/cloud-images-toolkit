@@ -47,12 +47,17 @@ export function saveDashboardAddress(host, port) {
 }
 
 /**
+ * The folder for temporary files can be shared with other users. On Windows each user has an own one, and files have no owner ID
+ * @param {string} filePath
+ */
+let isOwnFile = (filePath) => process.platform === 'win32' || fs.statSync(filePath).uid === os.userInfo().uid;
+
+/**
  * @returns {Promise<OpenDashboard | null>} the open dashboard of this project
  */
 export async function findDashboard() {
   let addressPath = getAddressPath();
-  // The folder for temporary files can be shared with other users
-  if (!fs.existsSync(addressPath) || fs.statSync(addressPath).uid !== os.userInfo().uid) {
+  if (!fs.existsSync(addressPath) || !isOwnFile(addressPath)) {
     return null;
   }
   let address = fs.readFileSync(addressPath, 'utf8');

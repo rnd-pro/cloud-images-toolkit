@@ -152,8 +152,11 @@ describe('CIT in a clean project', () => {
     });
   });
 
-  after(() => {
-    cit?.kill('SIGTERM');
+  after(async () => {
+    if (cit?.exitCode === null) {
+      cit.kill('SIGTERM');
+      await once(cit, 'close');
+    }
     cdn.close();
     cdn.closeAllConnections();
     fs.rmSync(TMP_DIR, {
