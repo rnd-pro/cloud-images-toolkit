@@ -131,7 +131,7 @@ export function getMoveQuestion({ plan, videos, service }) {
           isWarning: true,
         },
       ] : [],
-      ...privateCount && !service.hasVisibility ? [
+      ...privateCount && !service.visibilities.includes('private') ? [
         {
           icon: 'error',
           text: `${isOne ? 'It is private' : `${privateCount} of them ${privateCount === 1 ? 'is' : 'are'} private`}. On ${service.name} everybody with the address can watch ${isOne || privateCount === 1 ? 'it' : 'them'}`,

@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { sendCommand, waitUntil } from './TestProject.js';
-import { getTmpDir, testBunnyVideos, testVideos } from './testVideos.js';
+import { getTmpDir, testBunnyVideos, testCloudflareVideos, testVideos } from './testVideos.js';
 
 const TMP_DIR = getTmpDir('test-move-videos');
 const VIDEO = './cit-videos/a.mp4';
@@ -204,6 +204,32 @@ describe('videos move to another service', {
         widgets: 0,
         stories: 0,
       });
+    });
+  });
+
+  testCloudflareVideos(TMP_DIR, 'private videos stay private, public ones become unlisted', async ({ project, cloudflare, dataPath, getVideoPath, readVideos }) => {
+    let otherPath = './cit-videos/b.mp4';
+    fs.writeFileSync(getVideoPath('a.mp4'), 'content');
+    fs.writeFileSync(getVideoPath('b.mp4'), 'other');
+    fs.writeFileSync(dataPath, JSON.stringify({
+      [VIDEO]: createVideo(YOUTUBE_ID, {
+        visibility: 'private',
+      }),
+      [otherPath]: createVideo(OTHER_YOUTUBE_ID, {
+        sha256: getHash('other'),
+        visibility: 'public',
+      }),
+    }));
+    await project.withDashboard(async (port) => {
+      await sendCommand(port, 'MOVE_VIDEOS', {
+        ...TARGET,
+        selection: [VIDEO, otherPath],
+      });
+      await waitUntil(() => Object.values(readVideos()).every(({ duration, fileUrl }) => duration && fileUrl));
+      let { [VIDEO]: video, [otherPath]: other } = readVideos();
+      assert.deepEqual([video.visibility, other.visibility], ['private', 'unlisted']);
+      assert.equal(cloudflare.videos.get(video.cdnId).requireSignedURLs, true);
+      assert.equal(cloudflare.videos.get(other.cdnId).requireSignedURLs, false);
     });
   });
 });

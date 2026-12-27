@@ -30,7 +30,7 @@ A powerful toolkit for managing image collections directly in your codebase, wit
   - [ImageKit](https://imagekit.io/)
   - [Bunny.net](https://bunny.net/)
 - Custom CDN endpoints via URL templates, or your own connector module for any other storage
-- [Videos](#videos) on YouTube or Bunny Stream: put a file into a folder and get the player code for your page
+- [Videos](#videos) on YouTube, Bunny Stream or Cloudflare Stream: put a file into a folder and get the player code for your page
 - Data-to-image encoding for the uniform asset control workflow (store your widgets data directly in image CDN)
 - Image editing in the dashboard: crop, rotate, straighten, light, color and watermarks, also for many images at once. The original stays, and the edits can be changed later
 - MCP server for AI agents: describe images and videos, find them, get the embed code, create widgets and stories
@@ -300,10 +300,11 @@ Omit the `cdn` field and provide all URL templates manually. CIT will use `Beare
 
 ## Videos
 
-A collection can have videos too, on [YouTube](#videos-on-youtube) or on [Bunny Stream](#videos-on-bunny-stream). They have their own folder and their own data file, images do not change. Choose the service in "Settings", "Video", or add the `video` part to the config of the collection.
+A collection can have videos too, on [YouTube](#videos-on-youtube), [Bunny Stream](#videos-on-bunny-stream) or [Cloudflare Stream](#videos-on-cloudflare-stream). They have their own folder and their own data file, images do not change. Choose the service in "Settings", "Video", or add the `video` part to the config of the collection.
 
 - YouTube is free. Pages show its player, and you choose who can see a video: only you, people with the link, or everybody.
 - Bunny Stream is paid by storage and traffic. Pages play the videos without a player of another site, so hotspots can be in front of them. Everybody with the address of a video can watch it.
+- Cloudflare Stream is paid by stored and watched minutes. It works like Bunny Stream, and a video can also be private. Pages show videos with subtitles in its own player.
 
 A collection uses one video service. You can choose another one later and [move the videos](#move-to-another-video-service).
 
@@ -360,9 +361,35 @@ Everybody who has the key can change and delete the videos of the library, so ke
 - "Copy embed code" gives the usual `<video>` tag with the cover and the subtitles. Its file is an MP4 with a height of up to 720 pixels. Widgets use the stream with all sizes of the video.
 - Without "MP4 Fallback" the code has the player of Bunny Stream instead, and the right panel tells you about it.
 
+### Videos on Cloudflare Stream
+
+```json
+{
+  "video": {
+    "service": "cloudflare",
+    "accountId": "<ACCOUNT_ID>",
+    "customerSubdomain": "customer-<CODE>.cloudflarestream.com"
+  }
+}
+```
+
+The other fields are the same as for YouTube, the default key file is `./CIT_CLOUDFLARE_STREAM_KEY`.
+
+1. Enable [Stream](https://www.cloudflare.com/products/cloudflare-stream/) in the Cloudflare dashboard.
+2. Copy the account ID and the customer subdomain from the Stream page to the settings of CIT.
+3. Create an API token with the permission "Stream: Edit" for this account, and save it as `CIT_CLOUDFLARE_STREAM_KEY` in the project folder. A token that has the permission for Cloudflare Images too can be used for both, saved in both files.
+
+Everybody who has the token can change and delete the videos of the account, so keep it and the video folder out of git. `cit init` adds both to `.gitignore`. On a CI server, take the token from an environment variable with `apiKeyEnv` of the `video` part.
+
+- New videos are unlisted. Nobody can watch a private video, pages show an error instead of it. The dashboard plays it from the local file, and has a picture of it only if the video has its own cover.
+- "Copy embed code" gives the usual `<video>` tag with an MP4 file. CIT asks Cloudflare to make this file after the processing. Widgets use the stream with all sizes of the video.
+- Cloudflare gives subtitles only in the stream and in its own player, so the code of a video with subtitles has this player. The right panel tells you about it.
+- A frame becomes the cover of the player too. Cloudflare takes no images, so another image is the cover only in widgets and in the code for your pages.
+- CIT does not change the list of allowed sites of a video. If you set one in the Cloudflare dashboard, add the address of the CIT dashboard to watch videos without a local file.
+
 ### How videos are uploaded
 
-- A new file in the video folder is uploaded at once. Its title is the name of the file. On YouTube it is an unlisted video: only people with the link and visitors of your pages can see it. "Who can see it" in the right panel makes it private or public.
+- A new file in the video folder is uploaded at once. Its title is the name of the file. On YouTube and Cloudflare Stream it is an unlisted video: only people with the link and visitors of your pages can see it. "Who can see it" in the right panel makes it private, on YouTube also public.
 - Videos are uploaded one after another. After a lost connection CIT goes on from the same place.
 - The service processes a new video, on YouTube for minutes or hours. The dashboard shows it, and the length and the cover appear at the end.
 - The services can not replace a video. If you change a file, CIT only marks it. "Upload as new video" in the right panel uploads it with a new link, the old video stays until you delete it.
@@ -378,7 +405,7 @@ A double click opens a video. Its local file is played, so it also works before 
 - "Use this frame" makes the visible frame the cover, "Image..." takes an image of the collection. The frame is saved to the folder `covers` of the image folder and is uploaded to your image CDN like other images.
 - The video service gets the cover at once, or after the processing if it does not take it before. A new version of the video keeps the cover.
 - YouTube takes own covers only from verified accounts, verify yours at [youtube.com/verify](https://www.youtube.com/verify). The right panel shows the reason if a cover is refused, and "Try again" sends it once more.
-- Without a local file, the MP4 file of Bunny Stream is played in the same way. If there is no such file, and always for YouTube, the player of the service is shown, without single frames and zoom. Private videos can be watched only on YouTube then.
+- Without a local file, the MP4 file of Bunny Stream or Cloudflare Stream is played in the same way. If there is no such file, and always for YouTube, the player of the service is shown, without single frames and zoom. Private videos can be watched only on YouTube then, and not at all on Cloudflare Stream.
 
 ### Videos in widgets and stories
 
@@ -386,7 +413,7 @@ A double click opens a video. Its local file is played, so it also works before 
 
 - Before the click the page loads nothing from YouTube if the video has its own cover. Without one, the widget shows the picture that YouTube has made.
 - YouTube does not allow anything in front of its player. In a story, the hotspots of such a scene are on the cover, and the buttons of the story are in a bar above the opened player. When the video ends, the cover comes back.
-- With Bunny Stream the hotspots can appear at any second of the video.
+- With Bunny Stream and Cloudflare Stream the hotspots can appear at any second of the video.
 - Safari can ask for a second click in the player of YouTube.
 - Private videos do not play on your pages. The player of YouTube also shows an error if your site sends the header `Referrer-Policy: no-referrer`.
 - For a YouTube video that is not in the collection, choose "New widget", "Video" in the IMS Widgets tab and paste its link.
@@ -400,8 +427,8 @@ Choose the other service in the settings and connect it. The Video tab then tell
 - A video without a local file can not be moved. It has the name of its service on the tile, and you can still play it, get its code, and edit the description and tags. It gets no new covers and subtitles.
 - After the move the dashboard names the widgets that still play the old videos and can update their files, also in stories. On YouTube, hotspots with times go to the cover.
 - Your pages show the old videos until you replace the code with the new one.
-- Private videos of YouTube can be watched by everybody with the address on Bunny Stream. The dashboard warns you before the move.
-- For another channel or library of the same service, choose another data file.
+- Private videos of YouTube can be watched by everybody with the address on Bunny Stream. The dashboard warns you before the move. On Cloudflare Stream they stay private, and public videos become unlisted.
+- For another channel, library or account of the same service, choose another data file.
 
 ### Subtitles
 
@@ -411,8 +438,8 @@ Subtitles are files next to the video, with the same name and the language: `pum
 - The video service gets a new file at once, or after the processing of its video. A changed file goes there by itself when it has not changed for one minute, `cit sync` sends it without waiting. The link of the video stays the same.
 - An opened video shows the text over the picture, and blue marks under the frames. A click on a mark goes to its moment, a click on a language shows it, C switches the subtitles on and off. To correct a text, change the file in your editor.
 - The trash button deletes the subtitles of a language from the video service and from the disk.
-- Subtitles that you have made on YouTube are never replaced. Delete them in YouTube Studio first if you want to use a file for the same language. On Bunny Stream your file replaces the subtitles of the same language.
-- The usual video tag and the widgets of Bunny Stream name the subtitle files. After a new language, get the code again or save the widget again.
+- Subtitles that you have made on YouTube are never replaced. Delete them in YouTube Studio first if you want to use a file for the same language. On the other services your file replaces the subtitles of the same language.
+- The usual video tag and the widgets of Bunny Stream name the subtitle files. After a new language, get the code again or save the widget again. On Cloudflare Stream this is needed only after the first subtitles of a video.
 
 The video folder is not in git, also the subtitles in it. To keep only them in git, replace its line in `.gitignore`:
 

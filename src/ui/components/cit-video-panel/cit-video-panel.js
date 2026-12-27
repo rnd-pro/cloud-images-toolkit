@@ -124,20 +124,23 @@ export class VideoPanel extends Symbiote {
     this.$.subject = imgPath.split('/').pop();
     this.$.facts = getVideoFacts(imgPath, video, getSrcFolder(this.#cfg));
     this.$.playerCode = getPlayerCode(imgPath, video, this.#cfg, getLibraryConfig(getCollectionIndex(this.$['^libraryId'])));
-    this.$.pageUrl = getPageUrl(this.#cfg, video.cdnId);
+    this.$.pageUrl = getPageUrl(this.#cfg, video);
     this.$.pageName = getServiceOf(this.$['^libraryId'], video.cdnId).name;
-    this.$.playerNote = this.$.pageUrl ? getPlayerNote(video, this.#cfg) : `The config has no settings of ${this.$.pageName} any more, so there are no links`;
+    this.$.playerNote = this.$.playerCode ? getPlayerNote(video, this.#cfg) : `The config has no settings of ${this.$.pageName} any more, so there are no links`;
   }
 
   /** @param {CloudImageDescriptor[]} videos */
   #showVisibility(videos) {
     let visibility = getCommonValue(videos.map((video) => video.visibility));
+    let { visibilities, isPrivateClosed } = getVideoService(this.$['^libraryId']);
     this.$.hasVisibility = videos.length > 0
-      && getVideoService(this.$['^libraryId']).hasVisibility
+      && visibilities.length > 0
       && !videos.some(({ cdnId }) => isOnOtherService(this.#cfg, cdnId));
-    this.$.visibilityNote = VISIBILITY_NOTES[visibility] || '';
+    this.$.visibilityNote = visibility === 'private' && isPrivateClosed ? 'Nobody. Pages show an error instead of it' : VISIBILITY_NOTES[visibility] || '';
     this.ref.visibility.querySelectorAll('button').forEach((/** @type {HTMLButtonElement} */ button) => {
-      button.toggleAttribute('current', button.getAttribute('visibility') === visibility);
+      let value = /** @type {VideoVisibility} */ (button.getAttribute('visibility'));
+      button.hidden = !visibilities.includes(value);
+      button.toggleAttribute('current', value === visibility);
       button.disabled = this.$['^isVisibilityBusy'];
     });
   }
@@ -168,7 +171,7 @@ export class VideoPanel extends Symbiote {
     let { isConnected, canSignIn, error } = account;
     let connectedText = hasSignIn
       ? 'New videos are uploaded to this channel, unlisted'
-      : 'New videos are uploaded to this library, everybody with the address can watch them';
+      : 'New videos are uploaded here, everybody with the address can watch them';
     this.$.accountName = account.name || '';
     this.$.accountText = isConnected ? connectedText : error || 'Connect your channel to upload videos';
     this.$.canChangeAccount = isConnected && hasSignIn;

@@ -76,12 +76,16 @@ export class VideoCovers {
     if (!video || video.state || !isCoverWaiting(video)) {
       return true;
     }
-    let { cdnId, cover } = video;
+    let { cdnId, cover, duration } = video;
     let { cfg, images, videoConnector } = this.#collection;
     /** @type {(Error & { isFinal?: boolean, isRefused?: boolean }) | null} */
     let error = null;
     try {
-      await videoConnector.setCover(cdnId, await readCover(images, cover.cdnId), cfg, Activity.get(cfg).request);
+      await videoConnector.setCover(cdnId, {
+        readImage: () => readCover(images, cover.cdnId),
+        time: cover.time,
+        duration,
+      }, cfg, Activity.get(cfg).request);
     } catch (reason) {
       error = reason;
       console.error(`🔴 [${cfg.name}] The cover of "${path}" is not changed:`, getErrorMessage(error));

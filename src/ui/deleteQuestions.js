@@ -126,7 +126,7 @@ export function getVideosQuestion({ imgPaths, oldVersionCount, usedCount, widget
       },
       {
         icon: 'error',
-        text: `${isOnService ? service.name : otherServices} does not give the original ${isOne ? 'file' : 'files'} back${isOnService && service.hasVisibility ? ', and views and comments are lost' : ''}`,
+        text: `${isOnService ? service.name : otherServices} does not give the original ${isOne ? 'file' : 'files'} back${isOnService && service.visibilities.includes('public') ? ', and views and comments are lost' : ''}`,
         isWarning: true,
       },
       ...getStayFacts(otherServices),
@@ -174,7 +174,7 @@ export function getLostVideosQuestion({ imgPaths, oldVersionCount, haveFiles, ot
       ...getStayFacts(otherServices),
       {
         icon: 'error',
-        text: `${service.hasSignIn ? 'Private videos of another channel' : 'Videos of another library'} look lost too${account ? `. Connected now: ${account}` : ''}`,
+        text: `${service.hasSignIn ? 'Private videos of another channel' : 'Videos of another account or library'} look lost too${account ? `. Connected now: ${account}` : ''}`,
         isWarning: true,
       },
     ],

@@ -1,5 +1,5 @@
 import { fillTpl } from './fillTpl.js';
-import { findVideoService } from './videoServices.js';
+import { findVideoService, VIDEO_SERVICES } from './videoServices.js';
 
 /**
  * A video is on another service after the change of the service, until it is moved
@@ -46,7 +46,22 @@ let createUrlGetter = (field) => (videoCfg, cdnId) => {
   }) : '';
 };
 
-/** Page of the video on the website of its service */
-export let getPageUrl = createUrlGetter('pageUrlTemplate');
+let getAnyPageUrl = createUrlGetter('pageUrlTemplate');
+
+/**
+ * @param {Partial<CITConfig>} videoCfg
+ * @param {Pick<Partial<VideoDescriptor>, 'cdnId' | 'visibility'>} video
+ * @returns {boolean} true if nobody can watch it
+ */
+export function isClosed(videoCfg, { cdnId, visibility }) {
+  return visibility === 'private' && VIDEO_SERVICES[getServiceConfig(videoCfg, cdnId).videoService]?.isPrivateClosed;
+}
+
+/**
+ * @param {Partial<CITConfig>} videoCfg
+ * @param {Pick<Partial<VideoDescriptor>, 'cdnId' | 'visibility'>} video
+ * @returns {string} page of the video on the website of its service, empty if there is none
+ */
+export let getPageUrl = (videoCfg, video) => isClosed(videoCfg, video) ? '' : getAnyPageUrl(videoCfg, video.cdnId);
 
 export let getPlayerUrl = createUrlGetter('playerUrlTemplate');

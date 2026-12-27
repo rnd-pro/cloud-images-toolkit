@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { VIDEO_SERVICES } from '../../src/iso/videoServices.js';
 import { FakeBunnyStream } from './FakeBunnyStream.js';
+import { FakeCloudflareStream } from './FakeCloudflareStream.js';
 import { FakeYouTube } from './FakeYouTube.js';
 import { PROJECT_ROOT, TestProject } from './TestProject.js';
 
@@ -24,7 +25,7 @@ export let getTmpDir = (folder) => path.join(PROJECT_ROOT, 'TMP', folder);
 /**
  * @param {string} tmpDir
  * @param {string} name
- * @param {FakeYouTube | FakeBunnyStream} service
+ * @param {FakeYouTube | FakeBunnyStream | FakeCloudflareStream} service
  * @param {() => { video: VideoConfig, key: string }} getSettings - called after the start of the service
  * @param {(test: VideoTest) => Promise<void>} run
  */
@@ -94,6 +95,23 @@ export function testBunnyVideos(tmpDir, name, run) {
   }), (test) => run({
     ...test,
     bunny,
+  }));
+}
+
+/**
+ * The same with an account of Cloudflare Stream
+ * @param {string} tmpDir
+ * @param {string} name
+ * @param {(test: VideoTest & { cloudflare: FakeCloudflareStream }) => Promise<void>} run
+ */
+export function testCloudflareVideos(tmpDir, name, run) {
+  let cloudflare = new FakeCloudflareStream();
+  testService(tmpDir, name, cloudflare, () => ({
+    video: cloudflare.config,
+    key: cloudflare.key,
+  }), (test) => run({
+    ...test,
+    cloudflare,
   }));
 }
 

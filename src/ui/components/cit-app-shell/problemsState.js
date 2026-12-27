@@ -26,7 +26,7 @@ let timeFormat = new Intl.DateTimeFormat('en-GB', {
 
 const ALL_MISSING_TEXTS = {
   image: 'No image of the collection is available. If the image URL in the settings is wrong, the images are still on the CDN, and this makes their second copies.',
-  video: 'No video of the collection is available. If they belong to another channel or library, connect it instead, otherwise this makes their second copies.',
+  video: 'No video of the collection is available. If they belong to another channel, account or library, connect it instead, otherwise this makes their second copies.',
 };
 
 /**

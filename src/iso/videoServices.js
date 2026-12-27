@@ -4,8 +4,11 @@
  * @property {string} apiKeyPath
  * @property {RegExp} idPattern - of its videos
  * @property {boolean} hasSignIn - the user connects a channel, otherwise the key is enough
- * @property {boolean} hasVisibility - private, unlisted and public videos
+ * @property {VideoVisibility[]} visibilities - what the user can choose, without them everybody with the address can watch a video
+ * @property {boolean} isPrivateClosed - nobody can watch a private video, there is no page and no picture of it
+ * @property {boolean} hasCoverUpload - otherwise its player takes the address of the image from the page
  * @property {boolean} hasFiles - pages can play the videos without the player of the service
+ * @property {string} [noFileText] - why there is no file, or what the user can do
  */
 
 /** @type {Record<VideoServiceType, VideoService>} */
@@ -15,7 +18,13 @@ export const VIDEO_SERVICES = {
     apiKeyPath: './CIT_YOUTUBE_KEY',
     idPattern: /^[\w-]{11}$/,
     hasSignIn: true,
-    hasVisibility: true,
+    visibilities: [
+      'private',
+      'unlisted',
+      'public',
+    ],
+    isPrivateClosed: false,
+    hasCoverUpload: true,
     hasFiles: false,
   },
   bunny: {
@@ -23,8 +32,25 @@ export const VIDEO_SERVICES = {
     apiKeyPath: './CIT_BUNNY_STREAM_KEY',
     idPattern: /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i,
     hasSignIn: false,
-    hasVisibility: false,
+    visibilities: [],
+    isPrivateClosed: false,
+    hasCoverUpload: true,
     hasFiles: true,
+    noFileText: 'For the usual video tag switch on "MP4 Fallback" in the settings of the library on bunny.net. Only videos that are uploaded after that have the file',
+  },
+  cloudflare: {
+    name: 'Cloudflare Stream',
+    apiKeyPath: './CIT_CLOUDFLARE_STREAM_KEY',
+    idPattern: /^[\da-f]{32}$/i,
+    hasSignIn: false,
+    visibilities: [
+      'private',
+      'unlisted',
+    ],
+    isPrivateClosed: true,
+    hasCoverUpload: false,
+    hasFiles: true,
+    noFileText: 'Cloudflare has not made an MP4 file for the usual video tag',
   },
 };
 

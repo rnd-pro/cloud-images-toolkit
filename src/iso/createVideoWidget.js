@@ -1,7 +1,7 @@
 import { createWidgetData } from './createWidgetData.js';
 import { fillTpl } from './fillTpl.js';
 import { getVideoPoster } from './getVideoPoster.js';
-import { getVideoTracks } from './getVideoTracks.js';
+import { getVideoTracks, hasStreamSubtitles } from './getVideoTracks.js';
 import { getServiceConfig } from './serviceConfig.js';
 
 /**
@@ -18,6 +18,9 @@ export function createVideoWidget(video, videoCfg, cfg) {
       UID: video.cdnId,
     })])),
     tracks: getVideoTracks(video, videoCfg),
+    ...(hasStreamSubtitles(video, videoCfg) && {
+      hlsSubtitles: true,
+    }),
     coverUrl: getVideoPoster(video, videoCfg, cfg),
   };
 }

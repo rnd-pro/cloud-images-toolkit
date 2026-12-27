@@ -33,7 +33,7 @@ export function getMoveState(ui) {
   return {
     /** Name of the service that has the shown video, or its shown version */
     videoServiceName: '',
-    /** Empty if the config has no settings of this service any more */
+    /** Empty if nobody can watch the video, or if the config has no settings of its service any more */
     videoPageUrl: '',
     moveText: '',
     canMove: false,
@@ -93,11 +93,13 @@ export function followMove(ui) {
 
   let updateService = () => {
     let { libraryId, images, selection, versionId } = ui.$;
-    let cdnId = versionId || images[selection[0]]?.cdnId;
-    let isKnown = isVideoId(libraryId) && Boolean(cdnId);
+    let video = versionId ? {
+      cdnId: versionId,
+    } : images[selection[0]];
+    let isKnown = isVideoId(libraryId) && Boolean(video?.cdnId);
     ui.set$({
-      videoServiceName: isKnown ? getServiceOf(libraryId, cdnId).name : ui.$.serviceName,
-      videoPageUrl: isKnown ? getPageUrl(getLibraryConfig(libraryId), cdnId) : '',
+      videoServiceName: isKnown ? getServiceOf(libraryId, video.cdnId).name : ui.$.serviceName,
+      videoPageUrl: isKnown ? getPageUrl(getLibraryConfig(libraryId), video) : '',
     });
   };
 

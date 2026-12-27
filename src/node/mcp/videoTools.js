@@ -176,7 +176,7 @@ export const VIDEO_TOOLS = {
           path,
           visibility: video.visibility,
           state: video.state || 'ready',
-          link: getPageUrl(cfg, video.cdnId),
+          link: getPageUrl(cfg, video) || undefined,
           code: getPlayerCode(path, video, cfg, imageCfg),
           note: getPlayerNote(video, cfg) || undefined,
         })),

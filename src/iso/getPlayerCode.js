@@ -1,5 +1,5 @@
 import { getVideoPoster } from './getVideoPoster.js';
-import { getVideoTracks } from './getVideoTracks.js';
+import { getVideoTracks, hasStreamSubtitles } from './getVideoTracks.js';
 import { getPlayerUrl, getServiceConfig } from './serviceConfig.js';
 import { VIDEO_SERVICES } from './videoServices.js';
 
@@ -43,13 +43,16 @@ function getVideoTag(video, videoCfg, cfg) {
  * Empty if the config has no settings of the old service of the video
  */
 export function getPlayerCode(imgPath, video, videoCfg, cfg) {
-  let { cdnId, alt, aspectRatio = '16/9', fileUrl } = video;
-  if (fileUrl) {
+  let { cdnId, alt, aspectRatio = '16/9', fileUrl, cover } = video;
+  if (fileUrl && !hasStreamSubtitles(video, videoCfg)) {
     return getVideoTag(video, videoCfg, cfg);
   }
   let url = getPlayerUrl(videoCfg, cdnId);
   if (!url) {
     return '';
+  }
+  if (cover && !VIDEO_SERVICES[getServiceConfig(videoCfg, cdnId).videoService].hasCoverUpload) {
+    url += `?poster=${encodeURIComponent(getVideoPoster(video, videoCfg, cfg))}`;
   }
   let name = imgPath.split('/').pop();
   let title = alt || name.slice(0, name.lastIndexOf('.'));
@@ -69,14 +72,16 @@ export function getPlayerCode(imgPath, video, videoCfg, cfg) {
  * @param {CITConfig} videoCfg
  * @returns {string} why the code has the player of the service instead of the usual tag
  */
-export function getPlayerNote({ cdnId, fileUrl, state }, videoCfg) {
-  let { name, hasFiles } = VIDEO_SERVICES[getServiceConfig(videoCfg, cdnId).videoService];
+export function getPlayerNote(video, videoCfg) {
+  let { cdnId, fileUrl, state } = video;
+  let { name, hasFiles, noFileText } = VIDEO_SERVICES[getServiceConfig(videoCfg, cdnId).videoService];
+  if (fileUrl && hasStreamSubtitles(video, videoCfg)) {
+    return `This is the player of ${name}, because the video has subtitles`;
+  }
   if (!hasFiles || fileUrl || state === 'failed') {
     return '';
   }
-  return `This is the player of ${name}. ${state
-    ? 'After the processing the code has the usual video tag'
-    : 'For the usual video tag switch on "MP4 Fallback" in the settings of the library on bunny.net. Only videos that are uploaded after that have the file'}`;
+  return `This is the player of ${name}. ${state ? 'After the processing the code has the usual video tag' : noFileText}`;
 }
 
 export default getPlayerCode;

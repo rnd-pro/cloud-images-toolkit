@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { isOnOtherService } from '../iso/serviceConfig.js';
+import { VIDEO_SERVICES } from '../iso/videoServices.js';
 import { Activity } from './Activity.js';
 import { getFileHash } from './files.js';
 import { waitFor } from './request.js';
@@ -66,7 +67,7 @@ export const VIDEO_FILES = {
       },
       async upload({ image }) {
         /** @type {VideoVisibility} */
-        let visibility = videoConnector.setVisibility && image?.visibility || 'unlisted';
+        let visibility = VIDEO_SERVICES[cfg.videoService].visibilities.includes(image?.visibility) ? image.visibility : 'unlisted';
         let { cover } = image || {};
         let { cdnId, uploadDate } = await videoConnector.upload({
           filePath: imgPath,

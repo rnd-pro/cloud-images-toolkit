@@ -25,6 +25,9 @@ let isUnknown = ({ state, visibility }) => state === 'processing' || !visibility
  */
 function withInfo({ state: oldState, error: oldError, posterUrl: oldPosterUrl, fileUrl: oldFileUrl, ...video }, info) {
   let { state, error, duration, width, height, visibility, posterUrl, fileUrl } = info;
+  if (fileUrl === undefined && oldFileUrl?.includes(video.cdnId)) {
+    fileUrl = oldFileUrl;
+  }
   return {
     ...video,
     ...(visibility && {

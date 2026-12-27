@@ -2,6 +2,10 @@ import { html } from '@symbiotejs/symbiote';
 import { VIDEO_SERVICES } from '../../../iso/videoServices.js';
 import { icon } from '../../icon.js';
 
+const SERVICE_NAMES = new Intl.ListFormat('en', {
+  type: 'disjunction',
+}).format(Object.values(VIDEO_SERVICES).map(({ name }) => name));
+
 export const CIT_UI_TPL = html`
 <div panel column>
   <cit-left-panel></cit-left-panel>
@@ -86,7 +90,7 @@ export const CIT_UI_TPL = html`
                 <div empty-state>
                   ${icon('movie')}
                   <div title>This collection has no videos</div>
-                  <div sub>Choose a video service in the settings: ${Object.values(VIDEO_SERVICES).map(({ name }) => name).join(' or ')}</div>
+                  <div sub>Choose a video service in the settings: ${SERVICE_NAMES}</div>
                   <button ${{onclick: 'onVideoSettingsOpen'}}>Open settings</button>
                 </div>
               </div>

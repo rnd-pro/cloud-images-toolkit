@@ -412,7 +412,8 @@ export const youtube = {
     }, cfg, request);
   },
 
-  async setCover(cdnId, imgBytes, cfg, request) {
+  async setCover(cdnId, { readImage }, cfg, request) {
+    let imgBytes = await readImage();
     await withRefusals(COVER_REFUSALS, () => send(getApiUrl('/upload/youtube/v3/thumbnails/set', {
       videoId: cdnId,
       uploadType: 'media',

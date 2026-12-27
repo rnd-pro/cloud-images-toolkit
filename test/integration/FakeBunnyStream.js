@@ -1,6 +1,5 @@
 import crypto from 'crypto';
-import { once } from 'events';
-import http from 'http';
+import { FakeVideoService } from './FakeVideoService.js';
 
 const LIBRARY = '123';
 const KEY = 'library-key';
@@ -16,43 +15,20 @@ const KEY = 'library-key';
  */
 
 /** Bunny Stream on this computer: one library with resumable uploads */
-export class FakeBunnyStream {
+export class FakeBunnyStream extends FakeVideoService {
 
   /** @type {Map<string, FakeStreamVideo>} */
   videos = new Map();
-  /** Uploaded files by the IDs of the videos
-   * @type {Map<string, Buffer>} */
-  files = new Map();
   /** Covers by the IDs of the videos
    * @type {Map<string, Buffer>} */
   covers = new Map();
   /** Subtitles by their addresses in the API
    * @type {Map<string, { srclang: string, label: string, content: string }>} */
   captions = new Map();
-  /** @type {string[]} */
-  requests = [];
-  /** Connections that are lost after the next parts. The parts are saved */
-  lostConnections = 0;
   /** Status of the uploaded videos */
   status = 4;
   hasMP4Fallback = true;
   key = KEY;
-  /** @type {Map<string, number>} */
-  #sizes = new Map();
-  #server = http.createServer((req, res) => this.#respond(req, res));
-
-  /** @param {number} [port] */
-  async start(port = 0) {
-    this.#server.listen(port, '127.0.0.1');
-    await once(this.#server, 'listening');
-    this.url = `http://127.0.0.1:${/** @type {import('net').AddressInfo} */ (this.#server.address()).port}`;
-  }
-
-  stop() {
-    this.#server.close();
-    this.#server.closeAllConnections();
-  }
-
   /** @returns {VideoConfig} */
   get config() {
     return {
@@ -82,23 +58,13 @@ export class FakeBunnyStream {
     return guid;
   }
 
-  /**
-   * @param {http.IncomingMessage} req
-   * @param {http.ServerResponse} res
-   */
-  async #respond(req, res) {
-    let { pathname, searchParams } = new URL(req.url, this.url);
-    let body;
-    try {
-      body = Buffer.concat(await Array.fromAsync(req));
-    } catch {
-      return;
-    }
-    let answer = (/** @type {any} */ data, status = 200, headers = {}) => {
-      res.writeHead(status, headers);
-      res.end(data && JSON.stringify(data));
-    };
-    this.requests.push(`${req.method} ${pathname}`);
+  /** @param {string} id */
+  finishUpload(id) {
+    this.videos.get(id).status = this.status;
+  }
+
+  /** @type {FakeVideoService['respond']} */
+  respond(req, res, { pathname, searchParams }, body, answer) {
     let [, folder, ...parts] = pathname.split('/');
     if (folder === 'tusupload') {
       this.#answerUpload(req, body, answer);
@@ -114,22 +80,12 @@ export class FakeBunnyStream {
   }
 
   /**
-   * A public address of a video
-   * @param {string} pathname
-   * @param {http.IncomingMessage} req
-   * @param {http.ServerResponse} res
-   */
-  answerFile(pathname, req, res) {
-    res.writeHead(404);
-    res.end();
-  }
-
-  /**
-   * @param {http.IncomingMessage} req
+   * @param {import('http').IncomingMessage} req
    * @param {Buffer} body
-   * @param {(data: any, status?: number, headers?: object) => void} answer
+   * @param {import('./FakeVideoService.js').Answer} answer
    */
-  #answerUpload({ method, headers, socket }, body, answer) {
+  #answerUpload(req, body, answer) {
+    let { method, headers } = req;
     let id = String(headers.videoid);
     let expires = Number(headers.authorizationexpire);
     let signature = crypto.createHash('sha256').update(`${LIBRARY}${this.key}${expires}${id}`).digest('hex');
@@ -138,37 +94,13 @@ export class FakeBunnyStream {
       return;
     }
     if (method === 'POST') {
-      this.#sizes.set(id, Number(headers['upload-length']));
-      this.files.set(id, Buffer.alloc(0));
+      this.startUpload(id, req);
       answer(null, 201, {
         Location: `/tusupload/${id}`,
       });
       return;
     }
-    let file = this.files.get(id);
-    if (!file) {
-      answer(null, 404);
-      return;
-    }
-    if (method === 'PATCH') {
-      if (Number(headers['upload-offset']) !== file.length) {
-        answer(null, 409);
-        return;
-      }
-      file = Buffer.concat([file, body]);
-      this.files.set(id, file);
-      if (file.length === this.#sizes.get(id)) {
-        this.videos.get(id).status = this.status;
-      }
-      if (this.lostConnections) {
-        this.lostConnections--;
-        socket.destroy();
-        return;
-      }
-    }
-    answer(null, method === 'PATCH' ? 204 : 200, {
-      'Upload-Offset': String(file.length),
-    });
+    this.answerPart(id, req, body, answer);
   }
 
   /** @param {FakeStreamVideo} video */

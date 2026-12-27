@@ -1,6 +1,6 @@
 import Symbiote, { html } from '@symbiotejs/symbiote';
 import { isVideoId } from '../../../iso/collectionId.js';
-import { getPlayerUrl } from '../../../iso/serviceConfig.js';
+import { getPlayerUrl, isClosed } from '../../../iso/serviceConfig.js';
 import { getLocalUrl } from '../../getLocalUrl.js';
 import { icon } from '../../icon.js';
 import { getZoomText } from '../../imageView.js';
@@ -90,8 +90,9 @@ export class VideoViewer extends Symbiote {
     }
     // An old version can be on another service
     if (visibility === 'private' && service === getServiceOf(libraryId, cdnId).name) {
+      let rule = isClosed(getLibraryConfig(libraryId), this.#video) ? 'nobody can watch private videos' : 'private videos can be watched only';
       return {
-        text: `${problem}, and private videos can be watched only on ${service}`,
+        text: `${problem}, and ${rule} on ${service}`,
       };
     }
     let note = `${problem}, ${service} plays it`;
@@ -234,7 +235,7 @@ export class VideoViewer extends Symbiote {
     });
 
     this.sub('playerUrl', (url) => {
-      // Without the address of the page YouTube shows an error, and Bunny Stream can have a list of allowed sites
+      // Without the address of the page YouTube shows an error, and the other services can have a list of allowed sites
       this.ref.player.replaceChildren(...url ? [
         Object.assign(document.createElement('iframe'), {
           src: url,

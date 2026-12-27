@@ -6,6 +6,7 @@ import { readKey } from '../readKey.js';
 import { getErrorMessage } from '../request.js';
 import { toWebVtt } from './toWebVtt.js';
 import { TUS_PARTS, uploadInParts } from './uploadInParts.js';
+import { ANSWERED_STATUSES, createKeyError, getHostUrl, isHostUrl, PART_STATUSES, withRefusals } from './videoRequests.js';
 
 const { name: SERVICE } = VIDEO_SERVICES.bunny;
 const API_URL = 'https://video.bunnycdn.com';
@@ -21,27 +22,11 @@ const MAX_FILE_HEIGHT = 720;
 /** Enough for a large video and a slow connection, in milliseconds */
 const UPLOAD_LIMIT = 24 * 60 * 60 * 1000;
 
-/** Everything except for the statuses that `request` repeats after a pause */
-const ANSWERED_STATUSES = [400, 401, 403, 404, 409, 413, 415, 422];
-
-const PART_STATUSES = [401, 404, 409, 410, 423, 500, 502, 503, 504];
-
-const REFUSED_STATUSES = [400, 413, 415, 422];
-
 /** Numbers of the API, the other ones mean that the video is not ready yet */
 const READY_STATUSES = [4, 8];
 const FAILED_STATUSES = [5, 6];
 
 const ERROR_LEVEL = 3;
-
-/**
- * The work can not go on without the user
- * @param {string} message
- */
-let createKeyError = (message) => Object.assign(new Error(message), {
-  isFinal: true,
-  isKeyError: true,
-});
 
 /** @param {CITConfig} cfg */
 function getKey(cfg) {
@@ -135,22 +120,8 @@ async function deleteVideo(cdnId, cfg, request) {
   }, cfg, request, [404]);
 }
 
-/**
- * Marks the errors that are the same for the same file
- * @param {Promise<any>} result
- */
-async function withRefusals(result) {
-  try {
-    await result;
-  } catch (error) {
-    throw Object.assign(error, {
-      isRefused: REFUSED_STATUSES.includes(error.status),
-    });
-  }
-}
-
 /** @param {CITConfig} cfg */
-let getFolderUrl = ({ video }) => `${/^https?:\/\//.test(video.host) ? '' : 'https://'}${video.host.replace(/\/+$/, '')}`;
+let getFolderUrl = ({ video }) => getHostUrl(video.host);
 
 /**
  * @param {any} video - of the API
@@ -185,9 +156,7 @@ function getVideoInfo({ guid, status, encodeProgress, length, width, height, rot
       // An own cover gets another name
       posterUrl: `${folderUrl}/${thumbnailFileName || 'thumbnail.jpg'}`,
     }),
-    ...(isReady && hasMP4Fallback && fileHeights.length && {
-      fileUrl: `${folderUrl}/play_${Math.max(...fileHeights)}p.mp4`,
-    }),
+    fileUrl: isReady && hasMP4Fallback && fileHeights.length ? `${folderUrl}/play_${Math.max(...fileHeights)}p.mp4` : null,
   };
 }
 
@@ -210,7 +179,7 @@ export const bunnyStream = {
         'video.libraryId': 'It is a number',
       });
     }
-    if (!URL.canParse(folderUrl) || new URL(folderUrl).pathname !== '/') {
+    if (!isHostUrl(folderUrl)) {
       throw new ConfigError(`Wrong host name of the video library: ${cfg.video.host}`, {
         'video.host': 'It looks like my-zone.b-cdn.net',
       });
@@ -337,7 +306,8 @@ export const bunnyStream = {
     return result;
   },
 
-  async setCover(cdnId, imgBytes, cfg, request) {
+  async setCover(cdnId, { readImage }, cfg, request) {
+    let imgBytes = await readImage();
     await withRefusals(send(`/${cdnId}/thumbnail`, {
       method: 'POST',
       headers: {

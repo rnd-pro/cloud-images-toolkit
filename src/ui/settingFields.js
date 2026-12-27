@@ -200,6 +200,21 @@ export const SETTING_GROUPS = [
         videoService: 'bunny',
       },
       {
+        id: 'video.accountId',
+        name: 'Account ID',
+        control: 'text',
+        note: 'On the Stream page of the Cloudflare dashboard',
+        videoService: 'cloudflare',
+      },
+      {
+        id: 'video.customerSubdomain',
+        name: 'Host name',
+        control: 'text',
+        note: 'Customer subdomain from the same page',
+        placeholder: 'customer-1a2b3c.cloudflarestream.com',
+        videoService: 'cloudflare',
+      },
+      {
         id: 'video.srcFolder',
         name: 'Folder',
         control: 'text',
@@ -225,6 +240,11 @@ export const SETTING_GROUPS = [
             note: 'The API key of the library. Keep this file out of Git',
             placeholder: VIDEO_SERVICES.bunny.apiKeyPath,
           },
+          cloudflare: {
+            name: 'API token file',
+            note: 'An API token with the permission "Stream: Edit". Keep this file out of Git',
+            placeholder: VIDEO_SERVICES.cloudflare.apiKeyPath,
+          },
         },
       },
       {
@@ -236,6 +256,10 @@ export const SETTING_GROUPS = [
           bunny: {
             name: 'API key variable',
             note: 'Name of the environment variable with the key, for CI. It is used before the file',
+          },
+          cloudflare: {
+            name: 'API token variable',
+            note: 'Name of the environment variable with the token, for CI. It is used before the file',
           },
         },
       },
@@ -357,12 +381,14 @@ function withSavedOrder(changed, saved) {
  */
 function getKeptFields({ video }, saved) {
   let { srcFolder, syncDataPath } = video || saved.video || /** @type {Partial<VideoConfig>} */ ({});
-  let { libraryId, host } = saved.video || /** @type {Partial<VideoConfig>} */ ({});
+  let { libraryId, host, accountId, customerSubdomain } = saved.video || /** @type {Partial<VideoConfig>} */ ({});
   return {
     srcFolder,
     syncDataPath,
     libraryId,
     host,
+    accountId,
+    customerSubdomain,
   };
 }
 

@@ -3,7 +3,7 @@ import { isVideoId } from '../../../iso/collectionId.js';
 import { isCoverWaiting } from '../../../iso/isCoverWaiting.js';
 import { isOnOtherService } from '../../../iso/serviceConfig.js';
 import { icon } from '../../icon.js';
-import { getLibraryConfig, getServiceOf } from '../../library.js';
+import { getLibraryConfig, getServiceOf, getVideoService } from '../../library.js';
 import { formatMoment } from '../../videoFacts.js';
 import '../cit-preview/cit-preview.js';
 
@@ -42,6 +42,9 @@ export class CitVideoCover extends Symbiote {
     this.$.content = selection;
     this.$.error = !isBusy && cover?.error || '';
     this.$.note = isBusy ? 'Saving the cover' : this.$.error || !isCoverWaiting(video) ? '' : `${service} ${isWaitingForMove ? 'gets it after the move' : state === 'processing' ? 'gets it after the processing' : 'does not have it yet'}`;
+    if (!this.$.note && !this.$.error && cover && cover.time === undefined && !getVideoService(libraryId).hasCoverUpload) {
+      this.$.note = `Widgets and pages show it. ${service} takes no images, so its own page shows a frame`;
+    }
     this.$.canUseFrame = hasFrame && !isBusy;
     this.$.frameHint = hasFrame ? '' : 'Open a video that is on this computer to choose its frame';
   };

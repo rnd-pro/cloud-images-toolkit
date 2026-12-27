@@ -1,6 +1,6 @@
 import { fillTpl } from './fillTpl.js';
 import { getVariantsNum } from './getVariantsNum.js';
-import { getServiceConfig } from './serviceConfig.js';
+import { getServiceConfig, isClosed } from './serviceConfig.js';
 
 /**
  * @param {Pick<CITConfig, 'imgUrlTemplate' | 'originalUrlTemplate'>} templates
@@ -36,11 +36,14 @@ export function getPreviewUrl({ previewUrlTemplate, originalUrlTemplate, variant
 
 /**
  * @param {Partial<CITConfig>} cfg
- * @param {CdnImageVersion} item - image or video
+ * @param {CdnImageVersion & { visibility?: VideoVisibility }} item - image or video
  * @param {number} [minSize]
- * @returns {string} for services where the ID is not enough the address is in the data
+ * @returns {string} for services where the ID is not enough the address is in the data. Empty for a picture that nobody can see
  */
-export function getItemPreviewUrl(cfg, { cdnId, posterUrl }, minSize) {
+export function getItemPreviewUrl(cfg, { cdnId, posterUrl, visibility }, minSize) {
+  if (isClosed(cfg, { cdnId, visibility })) {
+    return '';
+  }
   let serviceCfg = getServiceConfig(cfg, cdnId);
   return serviceCfg.previewUrlTemplate ? getPreviewUrl(serviceCfg, cdnId, minSize) : posterUrl || '';
 }

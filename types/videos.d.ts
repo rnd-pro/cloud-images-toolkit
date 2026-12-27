@@ -82,7 +82,8 @@ declare type VideoInfo = {
   height?: number,
   visibility?: VideoVisibility,
   posterUrl?: string,
-  fileUrl?: string,
+  /** null if there is no file, without the field it is not known */
+  fileUrl?: string | null,
 };
 
 declare type VideoAccount = {
@@ -108,19 +109,23 @@ declare type VideoUploadSource = {
   onProgress: (progress: number) => void,
 };
 
-declare type VideoServiceType = 'youtube' | 'bunny';
+declare type VideoServiceType = 'youtube' | 'bunny' | 'cloudflare';
 
 declare type VideoConfig = {
   service: VideoServiceType,
   srcFolder?: string,
   syncDataPath?: string,
-  /** For YouTube it is the file of an OAuth client from Google Cloud, CIT adds the sign-in to it. For Bunny Stream it is the key of the library */
+  /** For YouTube it is the file of an OAuth client from Google Cloud, CIT adds the sign-in to it. For Bunny Stream it is the key of the library, for Cloudflare Stream an API token */
   apiKeyPath?: string,
   apiKeyEnv?: string,
   /** Only for Bunny Stream */
   libraryId?: string | number,
   /** Only for Bunny Stream, such as `my-zone.b-cdn.net` */
   host?: string,
+  /** Only for Cloudflare Stream */
+  accountId?: string,
+  /** Only for Cloudflare Stream, such as `customer-1a2b3c.cloudflarestream.com` */
+  customerSubdomain?: string,
   /** Another address of the API, for example of a proxy */
   apiUrl?: string,
 };
@@ -136,10 +141,10 @@ declare type VideoConnector = {
   upload: (video: VideoUploadSource, cfg: CITConfig, request: CdnRequest) => Promise<CdnUploadResult>,
   /** Videos that the service does not have are not in the result. `isFull` adds the progress and the size of the picture */
   getInfo: (cdnIds: string[], cfg: CITConfig, request: CdnRequest, isFull: boolean) => Promise<Record<string, VideoInfo>>,
-  /** Not for services where everybody with the address can watch a video, all videos are `unlisted` there */
+  /** Not for services where everybody with the address can watch a video, all videos are `unlisted` there. The values are in `iso/videoServices.js` */
   setVisibility?: (cdnId: string, visibility: VideoVisibility, cfg: CITConfig, request: CdnRequest) => Promise<void>,
-  /** An error with `isRefused` means that the same cover will not be taken later either */
-  setCover: (cdnId: string, imgBytes: Uint8Array, cfg: CITConfig, request: CdnRequest) => Promise<void>,
+  /** Services that take no images use the time of the frame. An error with `isRefused` means that the same cover will not be taken later either */
+  setCover: (cdnId: string, cover: { readImage: () => Promise<Uint8Array>, time?: number, duration?: number }, cfg: CITConfig, request: CdnRequest) => Promise<void>,
   /**
    * Adds subtitles, or replaces the ones with this `trackId`. An error with `isRefused` is the same as for covers
    * @returns ID of the subtitles

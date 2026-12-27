@@ -2,6 +2,7 @@ import path from 'path';
 import { VIDEO_SERVICES } from '../iso/videoServices.js';
 import { ConfigError } from './ConfigError.js';
 import { bunnyStream } from './connectors/bunnyStream.js';
+import { cloudflareStream } from './connectors/cloudflareStream.js';
 import { youtube } from './connectors/youtube.js';
 import { VIDEO_TYPES } from './sendVideoFile.js';
 
@@ -9,6 +10,7 @@ import { VIDEO_TYPES } from './sendVideoFile.js';
 const VIDEO_CONNECTORS = {
   youtube,
   bunny: bunnyStream,
+  cloudflare: cloudflareStream,
 };
 
 const VIDEO_DEFAULTS = {
