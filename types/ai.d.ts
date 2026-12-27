@@ -3,6 +3,10 @@ declare type AiServiceType = 'gemini';
 declare type AiConfig = {
   service: AiServiceType,
   model?: string,
+  /** For descriptions and tags */
+  textModel?: string,
+  /** Of descriptions and tags, such as `German`. English without it */
+  language?: string,
   /** The pictures with their prompts stay here, collections can have the same folder */
   folder?: string,
   apiKeyPath?: string,
@@ -54,6 +58,13 @@ declare type AiData = {
   requests: AiRequest[],
 };
 
+/** Suggested texts of an image */
+declare type AiDescription = {
+  alt: string,
+  /** Without the ones that the image has already */
+  tags: string[],
+};
+
 declare type AiConnector = {
   /** Bytes of all references together */
   maxReferencesSize: number,
@@ -63,4 +74,9 @@ declare type AiConnector = {
     ai: AiConfig & { apiKey: string },
     signal: AbortSignal,
   ) => Promise<Uint8Array>,
+  /** The answer has the shape of the JSON schema, but its values are not checked */
+  readPicture: (
+    request: { prompt: string, picture: { bytes: Uint8Array, mimeType: string }, schema: object },
+    ai: AiConfig & { apiKey: string },
+  ) => Promise<any>,
 };

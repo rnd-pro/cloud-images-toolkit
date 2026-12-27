@@ -5,6 +5,7 @@ import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { videoConfigs } from '../../../node/CFG.js';
 import { getLibraryConfig, getVideoService } from '../../library.js';
 import { getAiPictureUrl, getLocalUrl } from '../../getLocalUrl.js';
+import { WsClient } from '../../WsClient.js';
 
 /** @param {CollectionId} libraryId */
 let getFirstPlace = (libraryId) => ({
@@ -46,6 +47,8 @@ export function getLibraryState(ui) {
     serviceName: '',
     /** The Video tab has nothing to show without a service in the settings */
     needsVideoService: false,
+    /** The collection has an AI service in the settings */
+    hasAiService: false,
 
     /** The tab or the collection is changed */
     openLibrary: (isNewCollection = false) => {
@@ -54,6 +57,7 @@ export function getLibraryState(ui) {
       let hasVideos = Object.hasOwn(videoConfigs, videoId);
       let newId = uiCtx === 'video' && hasVideos ? videoId : collectionIndex;
       ui.$.needsVideoService = uiCtx === 'video' && !hasVideos;
+      ui.$.hasAiService = Boolean(getLibraryConfig(collectionIndex).aiService);
       if (isNewCollection) {
         places.clear();
       } else if (newId === libraryId) {
@@ -67,6 +71,31 @@ export function getLibraryState(ui) {
       Object.entries(places.get(newId) || getFirstPlace(newId)).forEach(([name, value]) => {
         ui.$[name] = value;
       });
+    },
+
+    /** New descriptions and tags are shown at once */
+    saveMeta: async (/** @type {Object<string, Partial<CloudImageDescriptor>>} */ update, /** @type {boolean} */ isSilent) => {
+      let { images, libraryId } = ui.$;
+      ui.$.images = {
+        ...images,
+        ...Object.fromEntries(Object.entries(update).map(([imgPath, values]) => [imgPath, {
+          ...images[imgPath],
+          ...values,
+        }])),
+      };
+      try {
+        await WsClient.send({
+          cmd: 'EDIT',
+          data: {
+            update,
+            collectionIndex: libraryId,
+            isSilent,
+          },
+        });
+      } catch {
+        ui.$.images = images;
+        ui.$.message = '🔴 Not saved: no connection to the CIT server.';
+      }
     },
 
     getVersionPreview: (/** @type {string} */ cdnId, /** @type {number} */ size) => {

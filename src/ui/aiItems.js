@@ -44,6 +44,16 @@ export function getAiItems(requests) {
 /** @param {AiItem} item */
 export let isReady = ({ picture }) => !picture.state;
 
+/**
+ * Images of the collection that a picture is made from, also through other AI pictures
+ * @param {AiItem} item
+ * @param {Record<string, AiItem>} items
+ * @returns {string[]}
+ */
+export function getOriginals({ request }, items) {
+  return [...new Set(request.references.flatMap((id) => Object.hasOwn(items, id) ? getOriginals(items[id], items) : [id]))];
+}
+
 /** @param {AiRequest} request */
 let isRunning = ({ pictures }) => pictures.some(({ state }) => state === 'running');
 

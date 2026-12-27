@@ -115,6 +115,29 @@ cit-ui {
     }
   }
 
+  input[type='radio'] {
+    appearance: none;
+    flex-shrink: 0;
+    width: 16px;
+    min-width: 0;
+    height: 16px;
+    margin: 0;
+    border: none;
+    padding: 0;
+    border-radius: 50%;
+    background-color: var(--bg-well);
+    cursor: pointer;
+
+    &:checked {
+      border: 5px solid var(--color-accent);
+      background-color: #000;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-value);
+    }
+  }
+
   input[type='checkbox']:not([switch]) {
     appearance: none;
     display: grid;

@@ -25,6 +25,7 @@ export {} from './cit-add-subtitles/cit-add-subtitles.js';
 export {} from './cit-widget-editor/cit-widget-editor.js';
 export {} from './cit-widget-strip/cit-widget-strip.js';
 export {} from './cit-image-picker/cit-image-picker.js';
+export {} from './cit-suggest-texts/cit-suggest-texts.js';
 export {} from './cit-cover-picker/cit-cover-picker.js';
 export {} from './cit-widget-picker/cit-widget-picker.js';
 export {} from './cit-scene-list/cit-scene-list.js';

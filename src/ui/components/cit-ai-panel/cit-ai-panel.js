@@ -30,6 +30,7 @@ let createThumb = (id) => ({
 export class AiPanel extends Symbiote {
 
   init$ = {
+    promptHint: '',
     /** @type {ReturnType<typeof createThumb>[]} */
     references: [],
     /** @type {import('../cit-setting-list/cit-setting-list.js').ListSetting[]} */
@@ -180,6 +181,12 @@ export class AiPanel extends Symbiote {
     this.$.hasReady = items.some(isReady);
   };
 
+  /** A new text replaces the old one */
+  focusPrompt() {
+    this.ref.prompt.focus();
+    this.ref.prompt.select();
+  }
+
   renderCallback() {
     initBlocks(this);
 
@@ -197,6 +204,7 @@ export class AiPanel extends Symbiote {
 
     this.sub('^aiReferences', (/** @type {string[]} */ ids) => {
       this.$.references = ids.map(createThumb);
+      this.$.promptHint = ids.length ? 'What should be changed or made from these pictures?' : 'What should the picture show?';
     });
 
     ['^selection', '^aiItems', '^images', '^tasks'].forEach((name) => {

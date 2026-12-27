@@ -3,16 +3,17 @@ import { icon } from '../../icon.js';
 
 export const template = html`
 <textarea rows="1" ref="alt"
-  ${{'@placeholder': 'altPlaceholder', oninput: 'onAltInput', onchange: 'onAltChange', onkeydown: 'onFieldKey'}}></textarea>
+  ${{'@disabled': 'isAsking', '@placeholder': 'altPlaceholder', oninput: 'onAltInput', onchange: 'onAltChange', onkeydown: 'onFieldKey'}}></textarea>
 <div tags>
-  <div itemize="tags" item-tag="cit-tag" ${{onclick: 'onTagsClick'}}>
-    <template>
-      <button add title="Add to all" ${{'@disabled': '!hint'}}>{{name}}<small>{{hint}}</small></button>
-      <button remove title="Remove">${icon('close')}</button>
-    </template>
-  </div>
+  <cit-tags ${{'$.tags': 'tags', '$.onAdd': 'onTagAdd', '$.onRemove': 'onTagRemove'}}></cit-tags>
   <input type="text" placeholder="Add tag" ref="tag" ${{onchange: 'onTagInput', onkeydown: 'onFieldKey'}}>
   <datalist ref="knownTags"></datalist>
 </div>
-<button ${{'@hidden': '!isMany', '@disabled': '!hasChanges', onclick: 'onApply'}}>${icon('save')}Apply to selection</button>
+<div suggested ${{'@hidden': '!isSuggested'}}>Suggested, not saved</div>
+<div controls>
+  <button title="The AI service gets the picture and the tags of the collection" ${{'@hidden': '!canSuggest', '@disabled': 'isAsking', onclick: 'onSuggest'}}>${icon('robot')}{{suggestText}}</button>
+  <button ${{'@hidden': '!isMany', '@disabled': '!hasChanges', onclick: 'onApply'}}>${icon('save')}Apply to selection</button>
+  <button ${{'@hidden': '!isSuggested', onclick: 'onDiscard'}}>${icon('close')}Discard</button>
+  <button ${{'@hidden': '!isSuggested', onclick: 'onApply'}}>${icon('save')}Save</button>
+</div>
 `;

@@ -6,6 +6,21 @@ import { SyncData } from '../SyncData.js';
 const REFERENCE_WIDTH = 1536;
 
 /**
+ * @param {{ bytes: Uint8Array, type: string }} file
+ * @param {string} id - for the error text
+ * @returns {{ bytes: Uint8Array, mimeType: string }}
+ */
+export function getAiFile({ bytes, type }, id) {
+  if (!Object.hasOwn(MIME_TYPES, type)) {
+    throw new Error(`An AI service can not see ${type.toUpperCase()} files: ${id}`);
+  }
+  return {
+    bytes,
+    mimeType: MIME_TYPES[type],
+  };
+}
+
+/**
  * Images of the collection come from the CDN, because it has them in a suitable size
  * @param {string[]} ids
  * @param {Collection} collection
@@ -22,13 +37,7 @@ export async function readReferences(ids, { cfg }, aiImages, maxSize) {
     if (!file) {
       throw new Error(`The reference is not there any more: ${id}`);
     }
-    if (!Object.hasOwn(MIME_TYPES, file.type)) {
-      throw new Error(`An AI service can not see ${file.type.toUpperCase()} files: ${id}`);
-    }
-    return {
-      bytes: file.bytes,
-      mimeType: MIME_TYPES[file.type],
-    };
+    return getAiFile(file, id);
   }));
   let size = files.reduce((sum, { bytes }) => sum + bytes.length, 0);
   if (size > maxSize) {

@@ -138,6 +138,80 @@ describe('AI images', {
     });
   });
 
+  testAi('suggested texts use the tags of the collection and are not saved', async ({ project, gemini }) => {
+    project.changeConfig((config) => ({
+      ...config,
+      ai: {
+        ...gemini.config,
+        language: 'German',
+      },
+    }));
+    ['a', 'b'].forEach((name) => project.writeImage(`${name}.png`, name));
+    gemini.description = {
+      description: ' Ein roter\n Stuhl ',
+      tags: ['MÖBEL', 'rot, alt', 'Stuhl', 'rot'],
+    };
+    await project.withDashboard(async (port) => {
+      await waitUntil(() => Object.keys(project.readSyncData()).length === 2);
+      await sendCommand(port, 'EDIT', {
+        collectionIndex: 0,
+        update: {
+          './store/a.png': {
+            tags: ['Stuhl'],
+          },
+          './store/b.png': {
+            tags: ['Möbel'],
+          },
+        },
+      });
+      let saved = project.readSyncData();
+      let describeImage = (/** @type {string} */ imgPath) => sendCommand(port, 'AI_DESCRIBE', {
+        collectionIndex: 0,
+        imgPath,
+      });
+      assert.deepEqual((await describeImage('./store/a.png')).data, {
+        alt: 'Ein roter Stuhl',
+        tags: ['Möbel', 'rot', 'alt'],
+      });
+      assert.match((await describeImage('../secret.png')).data.error, /not in the collection/);
+      gemini.description = null;
+      assert.match((await describeImage('./store/a.png')).data.error, /gave no description/);
+      assert.deepEqual(project.readSyncData(), saved);
+    });
+    let [{ model, input, response_format: format, store }] = gemini.prompts;
+    assert.equal(model, 'gemini-3.1-flash-lite');
+    assert.equal(format.mime_type, 'application/json');
+    assert.equal(store, false);
+    assert.match(input[0].text, /in German/);
+    assert.match(input[0].text, /"Möbel"/);
+    assert.equal(input[1].type, 'image');
+  });
+
+  testAi('a picture can be a new version of an image', async ({ project, gemini }) => {
+    project.writeImage('a.png', 'chair');
+    await project.withDashboard(async (port) => {
+      await waitUntil(() => Object.keys(project.readSyncData()).length === 1);
+      let { cdnId, alt } = project.readSyncData()['./store/a.png'];
+      let save = (/** @type {string} */ params) => fetch(`http://127.0.0.1:${port}/local-images/0?path=./store/a.png&new-version=1${params}`, {
+        method: 'PUT',
+        body: new Uint8Array(gemini.picture),
+      });
+      assert.deepEqual(await (await save('')).json(), {
+        hasLocalChanges: false,
+      });
+      let image = project.readSyncData()['./store/a.png'];
+      assert.notEqual(image.cdnId, cdnId);
+      assert.equal(image.alt, alt);
+      assert.equal(image.edits, undefined);
+      assert.deepEqual(image.oldVersions.map((version) => version.cdnId), [cdnId]);
+      assert.deepEqual(fs.readFileSync(path.join(project.folder, 'store/a.png')), gemini.picture);
+      assert.equal((await fetch(`http://127.0.0.1:${port}/local-images/0?path=./store/b.png&new-version=1`, {
+        method: 'PUT',
+        body: new Uint8Array(gemini.picture),
+      })).status, 400);
+    });
+  });
+
   testAi('the reason of a failure is in the history', async ({ project }) => {
     await project.withDashboard(async (port) => {
       await start(port, {

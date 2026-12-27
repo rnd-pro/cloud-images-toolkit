@@ -8,6 +8,7 @@ export const template = html`
   <div thumbs itemize="thumbs" item-tag="cit-preview" ${{'@hidden': '!hasThumbs'}}></div>
   <cit-facts ${{'@hidden': '!hasFacts', '$.facts': 'facts'}}></cit-facts>
   <button ${{'@hidden': '!canCheck', onclick: '^onCheck'}}>${icon('refresh')}Check again</button>
+  <button ${{'@hidden': '!canUseAi', onclick: '^onAiChange'}}>${icon('robot')}Change with AI</button>
 </details>
 
 <cit-edits></cit-edits>

@@ -298,7 +298,7 @@ export const SETTING_GROUPS = [
         id: 'ai.service',
         name: 'Service',
         control: 'select',
-        note: 'Makes new images in the AI Tools tab. You pay the service for each of them',
+        note: 'Makes images in the AI Tools tab, and suggests descriptions. You pay the service for each request',
         options: {
           '': 'Not used',
           ...Object.fromEntries(Object.entries(AI_SERVICES).map(([type, { name }]) => [type, name])),
@@ -318,10 +318,23 @@ export const SETTING_GROUPS = [
         note: 'Name of the environment variable with the key. It is used before the file',
       },
       {
+        id: 'ai.language',
+        name: 'Language',
+        control: 'text',
+        note: 'Of the suggested descriptions and tags',
+        placeholder: 'English',
+      },
+      {
         id: 'ai.model',
-        name: 'Model',
+        name: 'Model for images',
         control: 'text',
         placeholder: AI_SERVICES.gemini.model,
+      },
+      {
+        id: 'ai.textModel',
+        name: 'Model for descriptions',
+        control: 'text',
+        placeholder: AI_SERVICES.gemini.textModel,
       },
       {
         id: 'ai.folder',
@@ -435,6 +448,7 @@ const KEPT_FIELDS = {
   },
   ai: ({ ai }, saved) => ({
     folder: (ai || saved.ai)?.folder,
+    language: (ai || saved.ai)?.language,
   }),
 };
 

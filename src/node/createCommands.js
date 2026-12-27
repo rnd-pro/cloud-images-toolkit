@@ -1,10 +1,12 @@
 import { getCountText } from '../iso/getCountText.js';
 import { Activity } from './Activity.js';
 import { AiImages } from './ai/AiImages.js';
+import { describeImage } from './ai/describeImage.js';
 import { checkCollection } from './checkCollection.js';
 import { getCollection } from './CFG.js';
 import FolderSync from './FolderSync.js';
 import ImsSync from './ImsSync.js';
+import { getErrorMessage } from './request.js';
 import { saveProfiles } from './saveProfiles.js';
 import { setCover } from './setCover.js';
 import { StorySync } from './StorySync.js';
@@ -185,6 +187,10 @@ export function createCommands(send, sendToOthers, getPort) {
     AI_STOP: async ({ collectionIndex, selection }) => getAiImages(collectionIndex).stop(selection),
     AI_DELETE: async ({ collectionIndex, selection }) => getAiImages(collectionIndex).delete(selection),
     AI_SAVED: async ({ collectionIndex, id, imgPath }) => getAiImages(collectionIndex).markSaved(id, imgPath),
+    // The reason is shown at the image. An error would also be a message, and there can be many of them
+    AI_DESCRIBE: ({ collectionIndex, imgPath }) => describeImage(imgPath, getCollection(collectionIndex)).catch((error) => ({
+      error: getErrorMessage(error),
+    })),
     SAVE_CONFIG: async ({ profiles }) => {
       if (AiImages.isBusy) {
         throw new Error('CIT restarts after saving, and the AI service is still making pictures. Wait for them, or stop them.');

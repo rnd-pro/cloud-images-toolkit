@@ -78,6 +78,7 @@ export async function createCollection(profile, index = 0) {
     });
   });
   cfg.ai = createAiConfig(cfg.ai);
+  cfg.aiService = cfg.ai?.service;
   cfg.name ||= cfg.imgSrcFolder.replace(/\/+$/, '').split('/').pop() || `Collection ${index}`;
 
   return {

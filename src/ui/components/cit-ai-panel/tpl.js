@@ -4,7 +4,7 @@ import { icon } from '../../icon.js';
 export const template = html`
 <details toolbar block="ai-request">
   <summary>Request</summary>
-  <textarea placeholder="What should the picture show?" ref="prompt" ${{oninput: 'onPromptInput'}}></textarea>
+  <textarea ref="prompt" ${{'@placeholder': 'promptHint', oninput: 'onPromptInput'}}></textarea>
   <div references>
     <div itemize="references" item-tag="cit-ai-reference" ${{onclick: 'onReferenceClick'}}>
       <template>

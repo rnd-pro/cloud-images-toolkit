@@ -5,16 +5,12 @@ import { imageSize } from 'image-size';
 import { getAiPictureId, parseAiPictureId } from '../../iso/aiPictureId.js';
 import { AI_SERVICES, MAX_AI_PICTURES } from '../../iso/aiServices.js';
 import { runLimited } from '../../iso/runLimited.js';
-import { gemini } from '../connectors/gemini.js';
 import { writeFileSafely } from '../files.js';
 import { readKey } from '../readKey.js';
 import { getErrorMessage } from '../request.js';
+import { AI_CONNECTORS } from './connectors.js';
+import { getKeyProblem } from './getKeyProblem.js';
 import { readReferences } from './readReferences.js';
-
-/** @type {Record<AiServiceType, AiConnector>} */
-const CONNECTORS = {
-  gemini,
-};
 
 const DATA_FILE = 'request.json';
 const REQUEST_ID_PATTERN = /^\d{8}-\d{6}-[\da-f]{6}$/;
@@ -29,18 +25,6 @@ const PICTURE_TYPES = [
 function createRequestId() {
   let [day, time] = new Date().toISOString().replace(/\..+|[-:]/g, '').split('T');
   return `${day}-${time}-${crypto.randomBytes(3).toString('hex')}`;
-}
-
-/**
- * @param {AiConfig} ai
- * @returns {string} empty if the key is there
- */
-export function getKeyProblem(ai) {
-  if (readKey(ai)) {
-    return '';
-  }
-  let { name } = AI_SERVICES[ai.service];
-  return `Save the API key of ${name} as ${ai.apiKeyPath}${ai.apiKeyEnv ? `, or set the variable ${ai.apiKeyEnv}` : ''}`;
 }
 
 /**
@@ -241,7 +225,7 @@ export class AiImages {
    */
   async #createPictures(ids, { prompt, references, aspectRatio, size, isTransparent }, collection) {
     let { ai } = collection.cfg;
-    let connector = CONNECTORS[ai.service];
+    let connector = AI_CONNECTORS[ai.service];
     let files = readReferences(references, collection, this, connector.maxReferencesSize);
     await runLimited(ids, PICTURES_AT_ONCE, async (id) => {
       try {

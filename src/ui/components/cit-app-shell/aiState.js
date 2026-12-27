@@ -1,36 +1,15 @@
 import { AI_SERVICES } from '../../../iso/aiServices.js';
 import { getCountText } from '../../../iso/getCountText.js';
-import { getAiItems, getFinishedText, getNameFromPrompt, isReady } from '../../aiItems.js';
-import { NO_EDITS } from '../../imageEdits.js';
-import { loadPicture } from '../../loadPicture.js';
-import { getMimeType, renderEdits } from '../../renderEdits.js';
+import { getAiItems, getFinishedText, getNameFromPrompt, getOriginals, isReady } from '../../aiItems.js';
+import { askLocalFile } from '../../askLocalFile.js';
+import { getAiImageFile } from '../../getAiImageFile.js';
+import { getLocalUrl } from '../../getLocalUrl.js';
+import { getLibraryConfig } from '../../library.js';
+import { getMimeType } from '../../renderEdits.js';
 import { requestFile, uploadFiles } from '../../uploadFiles.js';
 import { WsClient } from '../../WsClient.js';
 
 /** @typedef {import('../../aiItems.js').AiItem} AiItem */
-
-/**
- * @param {string} url
- * @param {string} type - of the picture
- * @param {string} imgPath - of the new file
- * @param {number} quality
- * @returns {Promise<Blob>} the picture as it was made, if the format stays
- */
-async function getImageFile(url, type, imgPath, quality) {
-  let mimeType = getMimeType(imgPath);
-  if (getMimeType(`.${type}`) === mimeType) {
-    return (await requestFile(url)).blob();
-  }
-  let picture = await loadPicture(url, new AbortController().signal);
-  try {
-    return await renderEdits(picture, {
-      ...NO_EDITS,
-      quality,
-    }, mimeType, null);
-  } finally {
-    URL.revokeObjectURL(picture.src);
-  }
-}
 
 /**
  * Requests to the AI service and their results
@@ -65,7 +44,7 @@ export function getAiState(ui) {
 
   /** @param {string[]} ids */
   let setReferences = (ids) => {
-    let { maxReferences } = AI_SERVICES[ui.$.aiData.service];
+    let { maxReferences } = AI_SERVICES[getLibraryConfig(ui.$['APP/collectionIndex']).aiService];
     let references = [...new Set(ids)];
     if (references.length > maxReferences) {
       ui.$.message = `🔴 The service takes no more than ${maxReferences} references.`;
@@ -124,7 +103,7 @@ export function getAiState(ui) {
       let error = '';
       try {
         let file = new File([
-          await getImageFile(ui.$.getPreview(id, Infinity), picture.type, imgPath, quality),
+          await getAiImageFile(ui.$.getPreview(id, Infinity), picture.type, imgPath, quality),
         ], imgPath.split('/').pop());
         [error] = await uploadFiles([
           {
@@ -149,6 +128,38 @@ export function getAiState(ui) {
     ui.$.message = errors.length ? `🔴 Pictures that are not saved: ${errors.length}. ${errors[0]}` : text;
   };
 
+  /**
+   * The image gets the picture, and its old version stays in the list
+   * @param {AiItem} item
+   * @param {string} imgPath
+   * @param {number} quality
+   */
+  let saveVersion = async ({ id, picture }, imgPath, quality) => {
+    let collectionIndex = ui.$['APP/collectionIndex'];
+    try {
+      let body = await getAiImageFile(ui.$.getPreview(id, Infinity), picture.type, imgPath, quality);
+      let isSaved = await askLocalFile(async (isReplacing) => (await requestFile(getLocalUrl(collectionIndex, imgPath, {
+        'new-version': 1,
+        ...(isReplacing && {
+          replace: 1,
+        }),
+      }), {
+        method: 'PUT',
+        body,
+      })).json(), ui.$.ask);
+      if (isSaved) {
+        await send('AI_SAVED', {
+          collectionIndex,
+          id,
+          imgPath,
+        });
+        ui.$.message = `Saved as a new version of ${imgPath.split('/').pop()}.`;
+      }
+    } catch (error) {
+      ui.$.message = `🔴 The new version is not saved: ${error.message}`;
+    }
+  };
+
   return {
     /** @type {AiData | null} null before the loading */
     aiData: null,
@@ -156,9 +167,6 @@ export function getAiState(ui) {
     aiItems: {},
     /** @type {import('../../aiItems.js').AiGroup[]} */
     aiGroups: [],
-    hasAiService: false,
-    /** The AI Tools tab has nothing to show without a service in the settings */
-    needsAiService: false,
     aiQuery: '',
     aiPrompt: '',
     /** Paths of images and IDs of AI pictures
@@ -170,8 +178,6 @@ export function getAiState(ui) {
 
     showAiData: (/** @type {AiData | null} */ aiData) => {
       ui.$.aiItems = getAiItems(aiData?.requests || []);
-      ui.$.hasAiService = Boolean(aiData?.service);
-      ui.$.needsAiService = Boolean(aiData) && !aiData.service;
       ui.$.aiData = aiData;
     },
 
@@ -242,6 +248,27 @@ export function getAiState(ui) {
       }
     },
 
+    /** The selected images become the references, they are not changed */
+    onAiChange: async () => {
+      let { selection, images } = ui.$;
+      let imgPaths = selection.filter((/** @type {string} */ id) => Object.hasOwn(images, id));
+      if (!await ui.$.canLeaveImage()) {
+        return;
+      }
+      ui.$['APP/uiCtx'] = 'ai';
+      ui.$.aiSettings = {
+        ...ui.$.aiSettings,
+        // The service takes the format of the image
+        aspectRatio: '',
+      };
+      setReferences(imgPaths);
+      ui.ref.aiPanel.focusPrompt();
+    },
+
+    onTextsSuggest: (/** @type {string[]} */ imgPaths) => {
+      ui.ref.suggestTexts.open(imgPaths);
+    },
+
     onAiReferencesPick: () => {
       ui.ref.picker.open('the request', ui.$.folder, (/** @type {string[]} */ imgPaths) => {
         setReferences([
@@ -274,6 +301,9 @@ export function getAiState(ui) {
         format: items[0].picture.type,
         count: items.length,
         canChooseFolder: true,
+        picture: items[0].picture,
+        originals: items.length === 1 ? getOriginals(items[0], ui.$.aiItems).filter((id) => Object.hasOwn(ui.$.images, id)) : [],
+        onVersionSave: (imgPath, quality) => saveVersion(items[0], imgPath, quality),
         // A picture in its own format is saved as it is
         isCopy: (type) => types.size === 1 && types.has(type),
         onSave: (imgPaths, quality) => save(items, imgPaths, quality),

@@ -71,7 +71,7 @@ export const CIT_UI_TPL = html`
             <cit-view-bar source="videos" can-add-folder ${{'@hidden': 'isProblemsOpen'}}></cit-view-bar>
             <cit-move-bar ${{'@hidden': '!isBrowsing'}}></cit-move-bar>
           </div>
-          <div ui-ctx="ai" ${{'@hidden': 'needsAiService'}}>
+          <div ui-ctx="ai" ${{'@hidden': '!hasAiService'}}>
             <cit-view-bar source="ai"></cit-view-bar>
           </div>
         </cit-ui-ctx>
@@ -143,13 +143,14 @@ export const CIT_UI_TPL = html`
     <cit-widget-panel></cit-widget-panel>
     <cit-story-panel ref="storyPanel"></cit-story-panel>
     <cit-video-panel ${{'@hidden': 'needsVideoService'}}></cit-video-panel>
-    <cit-ai-panel ${{'@hidden': '!hasAiService'}}></cit-ai-panel>
+    <cit-ai-panel ref="aiPanel" ${{'@hidden': '!hasAiService'}}></cit-ai-panel>
   </cit-ui-ctx>
 </div>
 
 <cit-replace-dialog></cit-replace-dialog>
 <cit-save-as ref="saveAs"></cit-save-as>
 <cit-paste-edits ref="pasteEdits"></cit-paste-edits>
+<cit-suggest-texts ref="suggestTexts"></cit-suggest-texts>
 <cit-image-picker ref="picker"></cit-image-picker>
 <cit-cover-picker ref="coverPicker"></cit-cover-picker>
 <cit-add-subtitles ref="addSubtitles"></cit-add-subtitles>

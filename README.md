@@ -33,12 +33,12 @@ A powerful toolkit for managing image collections directly in your codebase, wit
 - [Videos](#videos) on YouTube, Bunny Stream or Cloudflare Stream: put a file into a folder and get the player code for your page
 - Data-to-image encoding for the uniform asset control workflow (store your widgets data directly in image CDN)
 - Image editing in the dashboard: crop, rotate, straighten, light, color and watermarks, also for many images at once. The original stays, and the edits can be changed later
-- [AI tools](#ai-tools): make new images with Google Gemini from a text and from images of your collection
+- [AI tools](#ai-tools): make and change images with Google Gemini, and get suggested descriptions and tags
 - MCP server for AI agents: describe images and videos, find them, get the embed code, create widgets and stories
 
 ## Coming soon
 
-- Changing an image with AI from its right panel, suggested descriptions and tags, OpenAI as another service
+- OpenAI as another service for the AI tools
 - Additional tag-based grouping and filtering
 
 ## Requirements
@@ -475,7 +475,9 @@ The AI Tools tab makes new images from a text and from images of your collection
 
 - `folder` - where the new images and their prompts are kept, default: `./cit-ai/`. It can not be inside an image folder, because CIT uploads everything from there
 - `apiKeyPath` - default: `./CIT_GEMINI_KEY`. Or use `apiKeyEnv`, the name of an environment variable
-- `model` - default: `gemini-nano-banana-3`
+- `model` - for images, default: `gemini-nano-banana-3`
+- `textModel` - for descriptions and tags, default: `gemini-3.1-flash-lite`
+- `language` - of the suggested descriptions and tags, such as `German`. Default: English
 
 1. Create an API key in [Google AI Studio](https://aistudio.google.com/apikey). Images have no free tier, so the project of the key needs billing.
 2. Save the key as `CIT_GEMINI_KEY` in the project folder.
@@ -485,9 +487,11 @@ Everybody who has the key can use it at your expense. It stays on the server of 
 
 - Write what the picture should show, and choose the format, the size and the number of images, up to 4. "+" adds up to 14 images as references. The price next to "Generate" is an estimate, Google charges for each image.
 - The results stay on your computer with their prompts until you delete them. "Save to collection" copies an image to the image folder, and only then it is uploaded to your CDN.
+- "Change with AI" in the right panel of the Images tab opens AI Tools with the selected images as references. The originals stay. The result can be saved as a new image, or as a new version of the original: the old picture stays in the list of old versions, and published pages show it until you update their links.
 - "Use again" at a request puts its prompt, references and settings back into the right panel. The search finds old prompts.
+- "Suggest" in the block "Description and tags" writes a description and tags for the selected image. You can edit them, and they are saved only with "Save". For several images a window shows all suggestions, and you choose which ones are saved. Tags that your collection already has are preferred, new ones are marked with +.
 - "Stop" ends the waiting, but Google can still charge for images that it has started.
-- The prompt and the references are sent to Google. CIT asks not to store the request there.
+- The prompt and the references are sent to Google, and for suggestions the image and the tags of the collection. CIT asks not to store the request there.
 - Google puts an invisible SynthID watermark into all images.
 
 ## Synchronization

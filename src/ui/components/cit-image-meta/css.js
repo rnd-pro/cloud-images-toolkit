@@ -13,10 +13,6 @@ cit-image-meta {
     gap: var(--gap-min);
     width: 100%;
 
-    > div {
-      display: contents;
-    }
-
     input {
       flex: 1 1 90px;
       width: 90px;
@@ -32,42 +28,13 @@ cit-image-meta {
     }
   }
 
-  cit-tag {
-    display: flex;
-    max-width: 100%;
-    height: var(--row-size);
-    background-color: var(--color-1);
-    border-radius: var(--radius-min);
+  [suggested] {
     font-size: var(--text-min);
+    line-height: 16px;
+    color: var(--color-value);
 
-    button {
-      height: 100%;
-      padding: 0 4px;
-
-      &[add] {
-        display: block;
-        min-width: 0;
-        padding: 0 0 0 8px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-
-        &[disabled] {
-          opacity: 1;
-        }
-      }
-
-      &[remove] span {
-        margin: 0;
-        transform: none;
-        font-size: 14px !important;
-        opacity: .6;
-      }
-    }
-
-    small {
-      margin-left: 6px;
-      font-size: inherit;
-      opacity: .6;
+    &[hidden] {
+      display: none;
     }
   }
 }

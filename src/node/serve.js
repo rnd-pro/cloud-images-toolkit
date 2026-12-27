@@ -33,6 +33,7 @@ const BROWSER_FIELDS = [
   'widgetFields',
   'subtitlesUrlTemplate',
   'videoService',
+  'aiService',
   'otherServices',
 ];
 

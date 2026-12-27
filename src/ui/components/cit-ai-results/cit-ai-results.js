@@ -24,9 +24,9 @@ export class AiResults extends Symbiote {
   }
 
   renderCallback() {
-    ['^hasItems', '^needsAiService'].forEach((name) => {
+    ['^hasItems', '^hasAiService'].forEach((name) => {
       this.sub(name, () => {
-        this.$.isEmpty = !this.$['^hasItems'] && !this.$['^needsAiService'];
+        this.$.isEmpty = !this.$['^hasItems'] && this.$['^hasAiService'];
       });
     });
   }
@@ -116,7 +116,7 @@ cit-ai-results {
 `;
 
 AiResults.template = html`
-<div empty-state ${{'@hidden': '!^needsAiService'}}>
+<div empty-state ${{'@hidden': '^hasAiService'}}>
   ${icon('robot')}
   <div title>This collection does not use AI</div>
   <div sub>Choose a service in the settings: ${SERVICE_NAMES}. It makes new images from a text and from your images</div>

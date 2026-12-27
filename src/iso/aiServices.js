@@ -2,7 +2,8 @@
  * @typedef {Object} AiService
  * @property {string} name
  * @property {string} apiKeyPath
- * @property {string} model - the default one
+ * @property {string} model - the default one for pictures
+ * @property {string} textModel - the default one for descriptions
  * @property {string[]} aspectRatios
  * @property {string[]} sizes
  * @property {string} defaultSize
@@ -16,6 +17,7 @@ export const AI_SERVICES = {
     name: 'Google Gemini',
     apiKeyPath: './CIT_GEMINI_KEY',
     model: 'gemini-nano-banana-3',
+    textModel: 'gemini-3.1-flash-lite',
     aspectRatios: [
       '1:1',
       '4:3',

@@ -50,20 +50,23 @@ export async function readVersion(collection, { imgPath, cdnId }) {
 }
 
 /**
- * Uploads an edited image as its new version. A local file gets the same content
+ * Uploads another picture as a new version of an image. A local file gets the same content
  * @param {Collection} collection
  * @param {Object} options
  * @param {string} options.imgPath
  * @param {Uint8Array<ArrayBuffer>} options.imgBytes
- * @param {ImageEdits} options.edits
+ * @param {ImageEdits} [options.edits] - only for a picture that is made from one of the versions
  * @param {boolean} [options.isReplacing] - a local file with changes that are not uploaded is replaced only with it
  * @returns {Promise<{ hasLocalChanges: boolean }>} nothing is changed if it is true
  */
-export async function saveEditedImage(collection, { imgPath, imgBytes, edits, isReplacing = false }) {
+export async function saveNewVersion(collection, { imgPath, imgBytes, edits, isReplacing = false }) {
   let syncData = SyncData.get(collection.cfg);
   let images = syncData.read();
   let image = images[imgPath];
-  if (!image || !getUsedIds([image]).has(edits.source)) {
+  if (!image) {
+    throw new Error('The image is not in the collection any more.');
+  }
+  if (edits && !getUsedIds([image]).has(edits.source)) {
     throw new Error('The version that you have edited is not in the collection any more.');
   }
   let hasFile = fs.existsSync(imgPath);

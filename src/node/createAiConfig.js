@@ -11,6 +11,7 @@ export let withAiDefaults = (ai) => ({
   folder: './cit-ai/',
   apiKeyPath: AI_SERVICES[ai.service]?.apiKeyPath,
   model: AI_SERVICES[ai.service]?.model,
+  textModel: AI_SERVICES[ai.service]?.textModel,
   ...ai,
 });
 

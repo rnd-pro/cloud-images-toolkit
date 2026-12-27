@@ -5,7 +5,7 @@ import { isSubtitlePath } from '../iso/subtitleFiles.js';
 import { getCollection } from './CFG.js';
 import FolderSync from './FolderSync.js';
 import { sendVideoFile } from './sendVideoFile.js';
-import { readVersion, saveEditedImage } from './versionActions.js';
+import { readVersion, saveNewVersion } from './versionActions.js';
 
 const URL_PATTERN = /^\/local-images\/(\d+(?:-video)?)$/;
 const AI_URL_PATTERN = /^\/ai-images\/(\d+)$/;
@@ -29,11 +29,12 @@ const IMAGE_FORMATS = {
  */
 async function saveImage({ imgPath, collectionIndex, params }, imgBytes) {
   let isReplacing = params.has('replace');
-  if (params.has('edits')) {
-    return saveEditedImage(getCollection(collectionIndex), {
+  let edits = params.get('edits');
+  if (edits || params.has('new-version')) {
+    return saveNewVersion(getCollection(collectionIndex), {
       imgPath,
       imgBytes,
-      edits: JSON.parse(params.get('edits')),
+      edits: edits ? JSON.parse(edits) : undefined,
       isReplacing,
     });
   }
@@ -116,7 +117,8 @@ export function handleAiImage(req, res) {
 /**
  * Files of the image folder: `/local-images/<collection>?path=<image path>`.
  * The dashboard shows images before they are uploaded, plays videos with their subtitles and saves new files here. With `version=<CDN ID>`
- * it gets the original file of a version, and with `edits=<JSON>` an edited image is saved as a new version
+ * it gets the original file of a version, and with `edits=<JSON>` an edited image is saved as a new version.
+ * `new-version=1` does it with another picture
  * @param {import('http').IncomingMessage} req
  * @param {import('http').ServerResponse} res
  * @returns {Promise<boolean>} false if the request is for something else

@@ -26,6 +26,7 @@ export class CitImagesToolbar extends Symbiote {
     isOne: false,
     versionCount: 0,
     canCheck: false,
+    canUseAi: false,
     caption: '',
     subject: '',
     /** @type {string[]} */
@@ -132,6 +133,7 @@ export class CitImagesToolbar extends Symbiote {
       this.#showImages(selection, folders.length);
     }
     this.$.hasSelection = size > 0;
+    this.$.canUseAi = size > 0 && this.$['^hasAiService'];
     this.$.isOne = size === 1;
     this.$.hasFacts = this.$.facts.length > 0;
     this.$.versionCount = oldCount && oldCount + 1;

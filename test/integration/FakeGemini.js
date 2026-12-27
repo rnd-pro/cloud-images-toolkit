@@ -9,6 +9,13 @@ export class FakeGemini extends FakeVideoService {
    * @type {any[]} */
   prompts = [];
   picture = createImage('from Gemini');
+  /** Answer for a picture that has to be described */
+  description = {
+    description: 'A red chair',
+    tags: [
+      'chair',
+    ],
+  };
   /** Requests with the word "slow" wait for it */
   release = () => {};
   #isReleased = new Promise((resolve) => {
@@ -54,6 +61,23 @@ export class FakeGemini extends FakeVideoService {
               {
                 type: 'text',
                 text: 'This is against the rules.',
+              },
+            ],
+          },
+        ],
+      });
+      return;
+    }
+    if (request.response_format.type === 'text') {
+      answer({
+        status: 'completed',
+        steps: [
+          {
+            type: 'model_output',
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify(this.description),
               },
             ],
           },
