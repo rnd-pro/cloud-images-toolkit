@@ -77,14 +77,14 @@ export function drawEdits(picture, edits, { density = 1, ground = '' } = {}) {
 }
 
 /**
- * @param {HTMLImageElement} picture - the original
+ * @param {HTMLImageElement | HTMLCanvasElement} picture - with the changed light
  * @param {import('./imageEdits.js').FullEdits} edits
- * @param {string} type - of the new file
+ * @param {string} type - of the file
  * @param {HTMLImageElement | null} markPicture - if the watermark is not a text
- * @returns {Promise<Blob>}
+ * @returns {HTMLCanvasElement}
  */
-export async function renderEdits(picture, edits, type, markPicture) {
-  let canvas = drawEdits(hasLight(edits) ? renderLight(picture, edits.light) : picture, edits, {
+export function drawResult(picture, edits, type, markPicture) {
+  let canvas = drawEdits(picture, edits, {
     // It has no transparency
     ground: type === 'image/jpeg' ? '#fff' : '',
   });
@@ -93,6 +93,18 @@ export async function renderEdits(picture, edits, type, markPicture) {
     ctx.resetTransform();
     drawMark(ctx, canvas, edits.mark, markPicture);
   }
+  return canvas;
+}
+
+/**
+ * @param {HTMLImageElement} picture - the original
+ * @param {import('./imageEdits.js').FullEdits} edits
+ * @param {string} type - of the new file
+ * @param {HTMLImageElement | null} markPicture - if the watermark is not a text
+ * @returns {Promise<Blob>}
+ */
+export async function renderEdits(picture, edits, type, markPicture) {
+  let canvas = drawResult(hasLight(edits) ? renderLight(picture, edits.light) : picture, edits, type, markPicture);
   /** @type {Blob | null} */
   let blob = await new Promise((resolve) => canvas.toBlob(resolve, type, edits.quality / 100));
   if (blob?.type !== type) {

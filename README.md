@@ -31,7 +31,7 @@ A powerful toolkit for managing image collections directly in your codebase, wit
   - [Bunny.net](https://bunny.net/)
 - Custom CDN endpoints via URL templates, or your own connector module for any other storage
 - Data-to-image encoding for the uniform asset control workflow (store your widgets data directly in image CDN)
-- Image editing in the dashboard: crop, rotate, straighten, light, color and watermarks. The original stays, and the edits can be changed later
+- Image editing in the dashboard: crop, rotate, straighten, light, color and watermarks, also for many images at once. The original stays, and the edits can be changed later
 - MCP server for AI agents: describe images, find them, get the embed code, create widgets and stories
 
 ## Coming soon
@@ -328,6 +328,16 @@ How the result is saved:
 - JPG and PNG files can be saved in any browser. Safari can not save WEBP files, and most browsers can not save AVIF files: there the result can only be saved as a new image. SVG and GIF files can not be edited.
 - An edited file has no camera data, such as the place of the photo.
 - Light and color need WebGL. All current browsers have it, but it can be turned off.
+
+To give several images the same edits:
+
+- Press "Copy edits" in the right panel of an edited image, or `Cmd+C` (`Ctrl+C`). It also works in the editor, before the image is saved.
+- Select other images of the collection and press "Paste to ... images", or `Cmd+V` (`Ctrl+V`). A window shows all results. Choose there what is pasted: crop and rotate, light and color, or the watermark. Nothing is uploaded before you press "Save".
+- A pasted part replaces the same part of an image, its other edits stay. Each image starts from its original.
+- Images of a format that the browser can not save are skipped, and the window names them. If an image is not saved, the window shows the reason and lets you try again.
+- "Back to the originals" removes all edits of the selected images. The edited versions stay in the list of old versions.
+
+Edited images have a small mark next to their names in the list.
 
 ### Sync data file
 

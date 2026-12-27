@@ -7,6 +7,7 @@ import { getCommonFacts, getFolderFacts, getImageFacts, getReportFacts } from '.
 import { initBlocks } from '../../initBlocks.js';
 import { withNewImages } from '../../newImages.js';
 import { getProblemsCount } from '../../problemGroups.js';
+import '../cit-edits/cit-edits.js';
 import '../cit-facts/cit-facts.js';
 import '../cit-image-meta/cit-image-meta.js';
 import '../cit-navigator/cit-navigator.js';

@@ -1,3 +1,4 @@
+import { getLocalUrl } from './getLocalUrl.js';
 import { requestFile } from './uploadFiles.js';
 
 /**
@@ -15,5 +16,21 @@ export async function loadPicture(url, signal) {
   await picture.decode();
   return picture;
 }
+
+/**
+ * The version of an image that is edited
+ * @typedef {Object} EditSource
+ * @property {number} collectionIndex
+ * @property {string} imgPath
+ * @property {string} source - CDN ID
+ */
+
+/**
+ * @param {EditSource} source
+ * @param {AbortSignal} signal
+ */
+export let loadSource = ({ collectionIndex, imgPath, source }, signal) => loadPicture(getLocalUrl(collectionIndex, imgPath, {
+  version: source,
+}), signal);
 
 export default loadPicture;

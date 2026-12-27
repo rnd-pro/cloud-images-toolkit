@@ -10,6 +10,8 @@ export const template = html`
   <button ${{'@hidden': '!canCheck', onclick: '^onCheck'}}>${icon('refresh')}Check again</button>
 </details>
 
+<cit-edits></cit-edits>
+
 <details toolbar block="versions" ${{'@hidden': '!versionCount'}}>
   <summary>Versions<b>{{versionCount}}</b></summary>
   <cit-versions></cit-versions>

@@ -24,6 +24,8 @@ export const SHORTCUT_COLUMNS = [
         ['Add to the selection', [COMMAND, 'Click']],
         ['Select a range', [SHIFT, 'Click']],
         ['Deselect', ['Esc']],
+        ['Copy the edits of an image', [COMMAND, 'C']],
+        ['Paste the edits to the selected images', [COMMAND, 'V']],
       ],
     },
     {

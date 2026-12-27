@@ -37,6 +37,7 @@ All notable changes to this project will be documented in this file.
 - Image editing in the dashboard: crop, rotate, straighten and mirror. The result is a new version or a new image. The original stays, and the edits can be changed later without a loss of quality
 - Light and color of an image: brightness, contrast, highlights, shadows, warmth, saturation, sharpness and blur, with a histogram and an "Auto" button. A line to drag compares the result with the original
 - Watermarks: a text or an image of the collection, in any place of the picture or repeated over it. The next image can get the same one with one click
+- Copy the edits of an image and paste them to many others. A window shows all results before they are saved, and you choose what is pasted. "Back to the originals" undoes the edits of all selected images
 - Old versions of an image in the dashboard: compare them with the current one, go back to one of them, or delete them
 - `cit mcp`: an MCP server that lets AI agents find, describe and upload images, get the embed code, create widgets and stories. Deletion is off until you set `allowAgentDelete` for a collection
 - An agent skill in `skills/cit`

@@ -15,7 +15,14 @@ const COMMON_KEYS = {
 };
 
 /** @type {Shortcuts} */
+const EDITS_KEYS = {
+  'Mod+c': (state) => state.onEditsCopy(),
+  'Mod+v': (state) => state.onEditsPaste(),
+};
+
+/** @type {Shortcuts} */
 const GRID_KEYS = {
+  ...EDITS_KEYS,
   Backspace: (state) => state.onFolderUp(),
   Enter: (state) => state.onSelectionOpen(),
   ' ': (state) => state.onSelectionOpen(),
@@ -33,6 +40,7 @@ const ZOOM_KEYS = {
 /** @type {Shortcuts} */
 const VIEWER_KEYS = {
   ...ZOOM_KEYS,
+  ...EDITS_KEYS,
   Escape: (state) => {
     if (state.versionId) {
       state.versionId = '';
@@ -52,6 +60,7 @@ const VIEWER_KEYS = {
 /** @type {Shortcuts} */
 const IMAGE_EDITOR_KEYS = {
   ...ZOOM_KEYS,
+  ...EDITS_KEYS,
   Escape: (state) => {
     if (state.isComparing && state.editTool !== 'crop') {
       state.onCompareClick();
@@ -214,6 +223,11 @@ function onKey(e, state) {
   if (editor && hasCommand && getKey(e) === 's') {
     e.preventDefault();
     editor.save();
+    return;
+  }
+
+  if (hasCommand && getKey(e) === 'c' && String(document.getSelection())) {
+    // The browser copies the selected text
     return;
   }
 

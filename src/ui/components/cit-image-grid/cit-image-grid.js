@@ -74,13 +74,14 @@ export class ImageGrid extends Symbiote {
 
     let selected = new Set(this.$['^selection']);
     let marks = getMarks(this.$['^tasks'], this.$['^folder']);
-    this.$.tiles = this.#items.slice(this.#firstRow * this.#columns, lastRow * this.#columns).map(({ id, name, isFolder, content, newPaths, pictures, count, icon, hint, isBroken }) => {
+    this.$.tiles = this.#items.slice(this.#firstRow * this.#columns, lastRow * this.#columns).map(({ id, name, isFolder, content, newPaths, pictures, count, icon, hint, isBroken, isEdited = false }) => {
       let task = marks.get(id);
       let usedPictures = pictures || (content.length ? content : newPaths);
       return {
         id,
         name,
         isFolder,
+        isEdited,
         content: usedPictures,
         size: tileSize,
         count: count ?? (isFolder ? content.length + newPaths.length : ''),

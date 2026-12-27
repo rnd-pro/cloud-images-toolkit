@@ -1,10 +1,12 @@
 import Symbiote from '@symbiotejs/symbiote';
+import { hasCrop } from '../../copiedEdits.js';
 import { formatSize } from '../../getFacts.js';
-import { MAX_ANGLE, NO_CROP, NO_EDITS, getChangedEdits, getFrame, getRatioKey, getResultArea, getTurnedSize, hasLight, mirror, setLight, setRatio, swapSides, turn } from '../../imageEdits.js';
+import { MAX_ANGLE, NO_CROP, NO_EDITS, getFrame, getRatioKey, getResultArea, getTurnedSize, hasLight, mirror, setLight, setRatio, swapSides, turn } from '../../imageEdits.js';
 import { initBlocks } from '../../initBlocks.js';
 import { getAutoLight } from '../../lightCurve.js';
 import { LightHistogram } from '../../LightHistogram.js';
 import { canSaveType, getMimeType, hasQuality } from '../../renderEdits.js';
+import '../cit-edits/cit-edits.js';
 import '../cit-facts/cit-facts.js';
 import '../cit-histogram/cit-histogram.js';
 import '../cit-mark-settings/cit-mark-settings.js';
@@ -205,14 +207,13 @@ export class EditPanel extends Symbiote {
       this.$.levels = [];
       return;
     }
-    let changes = getChangedEdits(edits);
     let isLoaded = Boolean(this.$['^editPicture']);
     let type = getMimeType(this.$['^openedId']);
     this.$.isLocked = !isLoaded || this.$['^isSavingEdits'];
     this.$.isCropping = this.$['^editTool'] === 'crop';
     this.$.isLighting = this.$['^editTool'] === 'light';
     this.$.isMarking = this.$['^editTool'] === 'mark';
-    this.$.canResetCrop = Object.keys(NO_CROP).some((name) => name in changes);
+    this.$.canResetCrop = hasCrop(edits);
     this.#updateLight();
     this.#showRatios();
     this.$.angleSettings = [

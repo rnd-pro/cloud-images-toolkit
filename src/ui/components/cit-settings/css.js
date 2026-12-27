@@ -26,9 +26,6 @@ cit-settings {
     > footer > div {
       flex: 1;
       margin-right: var(--gap-mid);
-      font-size: var(--text-min);
-      line-height: 16px;
-      color: var(--color-quiet);
     }
   }
 

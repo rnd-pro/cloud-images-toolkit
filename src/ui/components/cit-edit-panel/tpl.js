@@ -42,6 +42,8 @@ export const template = html`
   <cit-mark-settings></cit-mark-settings>
 </details>
 
+<cit-edits ${{'@inert': 'isLocked'}}></cit-edits>
+
 <details toolbar block="edited-file" ${{'@inert': 'isLocked'}}>
   <summary>File</summary>
   <cit-setting-list ${{'@hidden': '!hasQuality', '$.settings': 'fileSettings', '$.onChange': 'onSetting'}}></cit-setting-list>

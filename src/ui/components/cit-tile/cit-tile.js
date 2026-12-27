@@ -11,6 +11,7 @@ export class CitTile extends Symbiote {
     content: [],
     size: 0,
     isFolder: false,
+    isEdited: false,
     isSelected: false,
     /** Icon of the unfinished work or of the kind */
     mark: '',
@@ -133,6 +134,12 @@ cit-tile {
       font-size: inherit;
       color: var(--color-quiet);
     }
+
+    &[edited]::after {
+      content: 'tune';
+      font: 300 16px/1 'Material Symbols Outlined';
+      color: var(--color-quiet);
+    }
   }
 }
 `;
@@ -143,7 +150,7 @@ CitTile.template = html`
     <cit-preview ${{'$.size': 'size', '$.content': 'content'}}></cit-preview>
     <span class="material-symbols-outlined" ${{'@mark': 'state'}}>{{mark}}</span>
   </div>
-  <div name><span>{{name}}</span><small>{{count}}</small></div>
+  <div name ${{'@edited': 'isEdited'}}><span>{{name}}</span><small>{{count}}</small></div>
 </div>
 `;
 

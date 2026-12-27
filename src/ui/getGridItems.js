@@ -13,6 +13,7 @@ import { getFilesAndFolders } from './getFilesAndFolders.js';
  * @property {string} [icon] - kind of the item
  * @property {string} [hint]
  * @property {boolean} [isBroken]
+ * @property {boolean} [isEdited]
  */
 
 /** @typedef {'name' | 'date' | 'size'} SortType */
@@ -61,6 +62,7 @@ export function getGridItems(images, { sortBy, isSortReversed, ...filter }) {
       id: imgPath,
       name: imgPath.split('/').pop(),
       isFolder: false,
+      isEdited: Boolean(images[imgPath].edits),
       ...getContent([
         imgPath,
       ]),

@@ -8,7 +8,7 @@ const MAX_NAMES = 3;
  * @param {string[]} names
  * @returns {string} for example `pump, heat and 2 more`
  */
-function getNames(names) {
+export function getNames(names) {
   let more = names.length - MAX_NAMES;
   return `${names.slice(0, MAX_NAMES).join(', ')}${more > 0 ? ` and ${more} more` : ''}`;
 }

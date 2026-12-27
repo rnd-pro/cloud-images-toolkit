@@ -12,35 +12,6 @@ cit-replace-dialog {
     padding: 0 16px;
   }
 
-  input {
-    appearance: none;
-    display: grid;
-    place-items: center;
-    width: 16px;
-    min-width: 0;
-    height: 16px;
-    margin: 0;
-    border: none;
-    padding: 0;
-    border-radius: 3px;
-    background-color: var(--bg-well);
-    color: #000;
-    cursor: pointer;
-
-    &:checked {
-      background-color: var(--color-accent);
-
-      &::before {
-        content: 'check';
-        font: 600 14px/1 'Material Symbols Outlined';
-      }
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--color-value);
-    }
-  }
-
   cit-replace-row {
     display: block;
 
@@ -102,13 +73,6 @@ cit-replace-dialog {
         color: var(--color-2);
       }
     }
-  }
-
-  footer > div {
-    margin-right: auto;
-    font-size: var(--text-min);
-    line-height: 16px;
-    color: var(--color-quiet);
   }
 }
 `;

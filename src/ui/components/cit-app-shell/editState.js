@@ -1,12 +1,11 @@
 import { askLocalFile } from '../../askLocalFile.js';
 import { EditHistory } from '../../EditHistory.js';
-import { getLocalUrl } from '../../getLocalUrl.js';
-import { getChangedEdits, getFullEdits, hasLight } from '../../imageEdits.js';
+import { getEditsText, getFullEdits, hasLight } from '../../imageEdits.js';
 import { canChangeLight } from '../../LightRenderer.js';
-import { loadPicture } from '../../loadPicture.js';
+import { loadSource } from '../../loadPicture.js';
+import { prepareEdits } from '../../prepareEdits.js';
 import { canSaveType, getMimeType, renderEdits } from '../../renderEdits.js';
-import { requestFile, uploadFiles } from '../../uploadFiles.js';
-import { WsClient } from '../../WsClient.js';
+import { uploadFiles } from '../../uploadFiles.js';
 import { getMarkState } from './markState.js';
 
 /** @typedef {import('../../imageEdits.js').FullEdits} FullEdits */
@@ -16,13 +15,7 @@ import { getMarkState } from './markState.js';
 /** The saved picture is shown a little later if the CDN is slow */
 const SHOW_LIMIT = 5000;
 
-/**
- * @typedef {Object} EditSession
- * @property {string} imgPath
- * @property {string} source - CDN ID of the version that is edited
- * @property {number} collectionIndex
- * @property {AbortController} loading
- */
+/** @typedef {import('../../loadPicture.js').EditSource & { loading: AbortController }} EditSession */
 
 /**
  * Editing of the opened image. It starts with the first tool and stays until the changes are saved or dropped
@@ -38,18 +31,15 @@ export function getEditState(ui) {
    */
   let session = null;
 
-  /** @param {FullEdits} edits */
-  let getText = (edits) => JSON.stringify(getChangedEdits(edits));
-
   /**
    * An empty text of a watermark is not saved, but it can be typed
    * @param {FullEdits} edits
    */
-  let getState = (edits) => getText(edits) + JSON.stringify(edits.mark);
+  let getState = (edits) => getEditsText(edits) + JSON.stringify(edits.mark);
 
   let hasChanges = () => {
     let { editPicture, imageEdits, images } = ui.$;
-    return Boolean(editPicture) && getText(imageEdits) !== getText(getFullEdits(images[session.imgPath]?.edits));
+    return Boolean(editPicture) && getEditsText(imageEdits) !== getEditsText(getFullEdits(images[session.imgPath]?.edits));
   };
 
   let hasUnsavedChanges = () => hasChanges() && !ui.$.isSavingEdits;
@@ -58,7 +48,7 @@ export function getEditState(ui) {
     let { editPicture, imageEdits, isSavingEdits } = ui.$;
     let isChanged = hasChanges();
     // Without any edits the original becomes current again, there is nothing to save
-    let canSave = isChanged && (getText(imageEdits) === '{}' || canSaveType(getMimeType(session.imgPath)));
+    let canSave = isChanged && (getEditsText(imageEdits) === '{}' || canSaveType(getMimeType(session.imgPath)));
     ui.$.canSaveEdits = canSave && !isSavingEdits;
     ui.$.canUndoEdits = history.canUndo && !isSavingEdits;
     ui.$.canRedoEdits = history.canRedo && !isSavingEdits;
@@ -120,9 +110,7 @@ export function getEditState(ui) {
     ui.$.isEditing = true;
     show(getFullEdits(edits));
     try {
-      let picture = await loadPicture(getLocalUrl(current.collectionIndex, imgPath, {
-        version: current.source,
-      }), current.loading.signal);
+      let picture = await loadSource(current, current.loading.signal);
       if (session === current) {
         ui.$.editPicture = picture;
         updateStatus();
@@ -151,39 +139,6 @@ export function getEditState(ui) {
     await shown.promise;
     window.clearTimeout(timeout);
     subscription.remove();
-  };
-
-  /**
-   * @param {EditSession} current
-   * @returns {Promise<(isReplacing: boolean) => Promise<{ hasLocalChanges: boolean }>>}
-   */
-  let prepareSaving = async ({ imgPath, source, collectionIndex }) => {
-    let { editPicture, imageEdits } = ui.$;
-    let changes = getChangedEdits(imageEdits);
-    if (!Object.keys(changes).length) {
-      return (isReplacing) => WsClient.request('RESTORE_VERSION', {
-        collectionIndex,
-        imgPath,
-        cdnId: source,
-        isReplacing,
-      });
-    }
-    let body = await renderEdits(editPicture, imageEdits, getMimeType(imgPath), await ui.$.getMarkPicture());
-    return async (isReplacing) => {
-      let response = await requestFile(getLocalUrl(collectionIndex, imgPath, {
-        edits: JSON.stringify({
-          source,
-          ...changes,
-        }),
-        ...(isReplacing && {
-          replace: 1,
-        }),
-      }), {
-        method: 'PUT',
-        body,
-      });
-      return response.json();
-    };
   };
 
   /**
@@ -325,7 +280,13 @@ export function getEditState(ui) {
       }
       finishWith(async (current) => {
         let { versionId } = ui.ref.viewer;
-        let isSaved = await askLocalFile(await prepareSaving(current), ui.$.ask);
+        let { editPicture: picture, imageEdits: edits } = ui.$;
+        let isSaved = await askLocalFile(await prepareEdits({
+          ...current,
+          picture,
+          edits,
+          markPicture: await ui.$.getMarkPicture(),
+        }), ui.$.ask);
         if (isSaved && session === current) {
           await waitForViewer(versionId);
         }

@@ -5,9 +5,11 @@ import '../exports.js';
 
 import { TOKENS_CSS } from '../../styles/tokens.js';
 import { CONTROLS_CSS } from '../../styles/controls.js';
+import { FIELDS_CSS } from '../../styles/fields.js';
 import { CIT_UI_CSS } from './css.js';
 import { CIT_UI_TPL } from './tpl.js';
 import { getActivityState } from './activityState.js';
+import { getCopyState } from './copyState.js';
 import { getEditState } from './editState.js';
 import { getImageState } from './imageState.js';
 import { LIST_VIEWS } from './listViews.js';
@@ -54,6 +56,7 @@ class CitUi extends Symbiote {
     ...getSelectionState(this),
     ...getVersionState(this),
     ...getEditState(this),
+    ...getCopyState(this),
     ...getProblemsState(this),
     ...getWidgetState(this),
     ...getStoryState(this),
@@ -475,6 +478,7 @@ CitUi.bindAttributes({
 
 CitUi.rootStyles = TOKENS_CSS;
 CitUi.addRootStyles(CONTROLS_CSS);
+CitUi.addRootStyles(FIELDS_CSS);
 CitUi.addRootStyles(CIT_UI_CSS);
 CitUi.template = CIT_UI_TPL;
 

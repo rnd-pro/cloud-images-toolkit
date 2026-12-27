@@ -6,6 +6,7 @@ export {} from './cit-image-viewer/cit-image-viewer.js';
 export {} from './cit-image-editor/cit-image-editor.js';
 export {} from './cit-edit-panel/cit-edit-panel.js';
 export {} from './cit-save-as/cit-save-as.js';
+export {} from './cit-paste-edits/cit-paste-edits.js';
 export {} from './cit-timeline/cit-timeline.js';
 export {} from './cit-activity/cit-activity.js';
 export {} from './cit-replace-dialog/cit-replace-dialog.js';

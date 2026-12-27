@@ -134,6 +134,7 @@ export const CIT_UI_TPL = html`
 
 <cit-replace-dialog></cit-replace-dialog>
 <cit-save-as ref="saveAs"></cit-save-as>
+<cit-paste-edits ref="pasteEdits"></cit-paste-edits>
 <cit-image-picker ref="picker"></cit-image-picker>
 <cit-widget-picker ref="widgetPicker"></cit-widget-picker>
 <cit-settings ref="settings"></cit-settings>

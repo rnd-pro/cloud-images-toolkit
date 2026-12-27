@@ -87,6 +87,9 @@ export function getChangedEdits(edits) {
   }).filter(([name, value]) => JSON.stringify(value) !== JSON.stringify(NO_EDITS[name])));
 }
 
+/** @param {FullEdits} edits - equal ones have an equal text */
+export let getEditsText = (edits) => JSON.stringify(getChangedEdits(edits));
+
 /**
  * @param {FullEdits} edits
  * @param {ImageLight} changes

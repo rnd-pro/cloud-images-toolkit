@@ -172,3 +172,39 @@ test('saves a watermark, and the next image gets the same one', async ({ page })
   await expect(sliders[0].locator('output')).toHaveText('100%');
   await expect(picker).toBeHidden();
 });
+
+test('pastes the chosen edits to several images', async ({ page }) => {
+  let saved = await openImage(page);
+  await page.getByTitle('Crop and Rotate').click();
+  let panel = page.locator('cit-edit-panel');
+  await panel.getByText('1:1').click();
+  await page.getByTitle('Light and Color').click();
+  await panel.locator('label').filter({
+    hasText: 'Saturation',
+  }).locator('input').press('Home');
+  await panel.getByText('Copy edits').click();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.locator('cit-question dialog').getByText('Close without saving').click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('ControlOrMeta+v');
+
+  let dialog = page.locator('cit-paste-edits dialog');
+  await expect(dialog.getByLabel('Crop and rotate')).not.toBeChecked();
+  await expect(dialog.getByLabel('Light and color')).toBeChecked();
+  await expect(dialog.locator('img[src^="blob:"]')).toHaveCount(2);
+  expect(saved).toHaveLength(0);
+  await dialog.getByText('Save 2 images').click();
+
+  await expect(dialog).toContainText('The CDN does not answer');
+  await expect(dialog.getByText('Save 2 images')).toBeEnabled();
+  let edits = saved.map(({ url }) => JSON.parse(url.searchParams.get('edits')));
+  expect(edits.map(({ source, ...parts }) => parts)).toEqual(Array(2).fill({
+    light: {
+      saturation: -100,
+    },
+  }));
+  expect(new Set(edits.map(({ source }) => source)).size).toBe(2);
+  let rows = await readPixels(page, saved[0].body);
+  expect(rows[5].slice(20, 24)).toEqual([54, 54, 54, 255]);
+});
