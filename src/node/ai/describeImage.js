@@ -1,9 +1,8 @@
 import { countTags } from '../../iso/countTags.js';
 import { fetchPreview } from '../fetchPreview.js';
-import { readKey } from '../readKey.js';
 import { SyncData } from '../SyncData.js';
 import { AI_CONNECTORS } from './connectors.js';
-import { getKeyProblem } from './getKeyProblem.js';
+import { getAccount } from './getKeyProblem.js';
 import { getAiFile } from './readReferences.js';
 
 /** Enough to see what is in the picture */
@@ -82,10 +81,7 @@ export async function describeImage(imgPath, { cfg }) {
   if (!ai) {
     throw new Error('No AI service is chosen in the settings');
   }
-  let problem = getKeyProblem(ai);
-  if (problem) {
-    throw new Error(problem);
-  }
+  let account = getAccount(ai, ai.service);
   let images = SyncData.get(cfg).read();
   if (!Object.hasOwn(images, imgPath)) {
     throw new Error(`The image is not in the collection any more: ${imgPath}`);
@@ -95,10 +91,7 @@ export async function describeImage(imgPath, { cfg }) {
     prompt: getPrompt(ai.language || 'English', knownTags),
     picture: getAiFile(await fetchPreview(cfg, images[imgPath], PICTURE_WIDTH), imgPath),
     schema: SCHEMA,
-  }, {
-    ...ai,
-    apiKey: readKey(ai),
-  });
+  }, account);
   return getDescription(answer, knownTags, images[imgPath].tags || []);
 }
 

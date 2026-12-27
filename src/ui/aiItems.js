@@ -57,12 +57,18 @@ export function getOriginals({ request }, items) {
 /** @param {AiRequest} request */
 let isRunning = ({ pictures }) => pictures.some(({ state }) => state === 'running');
 
-/** @param {AiRequest} request */
-function getRequestInfo({ date, aspectRatio, size, isTransparent, references, isAgent }) {
+/**
+ * @param {AiRequest} request
+ * @param {boolean} hasServiceName
+ */
+function getRequestInfo({ date, service, aspectRatio, size, quality, isTransparent, references, isAgent }, hasServiceName) {
+  let { name, qualities } = AI_SERVICES[service] || {};
   return [
     formatTime(date),
+    hasServiceName && name,
     aspectRatio,
     size,
+    quality && `${qualities?.[quality] || quality} quality`.toLowerCase(),
     isTransparent && 'transparent',
     references.length && getCountText(references.length, 'reference'),
     isAgent && 'by an AI agent',
@@ -104,10 +110,11 @@ function getTile(picture, isInCollection) {
  */
 export function getAiGroups(requests, query, isInCollection) {
   let words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  let hasServiceNames = new Set(requests.map(({ service }) => service)).size > 1;
   return requests.filter(({ prompt }) => words.every((word) => prompt.toLowerCase().includes(word))).map((request) => ({
     id: request.id,
     prompt: request.prompt,
-    info: getRequestInfo(request),
+    info: getRequestInfo(request, hasServiceNames),
     error: [...new Set(request.pictures.filter(({ state }) => state === 'failed').map(getErrorText))].join('. '),
     isRunning: isRunning(request),
     gridItems: request.pictures.map((picture) => {
@@ -138,15 +145,38 @@ export function getFinishedText(old, data) {
   return pictures.length ? `AI Tools: ${getCountText(pictures.length, 'new picture')}.` : '';
 }
 
+/** @param {AiData} data */
+export let getReadyServices = ({ services }) => services.filter(({ error }) => !error);
+
+/**
+ * The settings of the last request that fit the services of this collection
+ * @param {AiData} data
+ * @param {Partial<AiRequestSettings> & { service?: string, count?: number }} settings
+ */
+export function getUsedSettings(data, { service, aspectRatio, size, quality, count, isTransparent }) {
+  let ready = getReadyServices(data);
+  let used = ready.find((item) => item.service === service) || ready[0] || data.services[0];
+  let { aspectRatios, sizes, defaultSize, qualities, defaultQuality } = AI_SERVICES[used.service];
+  return {
+    service: used.service,
+    aspectRatio: aspectRatios.includes(aspectRatio) ? aspectRatio : '',
+    size: sizes.includes(size) ? size : defaultSize,
+    quality: Object.hasOwn(qualities || {}, quality) ? quality : defaultQuality,
+    count,
+    isTransparent,
+  };
+}
+
 /**
  * @param {AiData} data
- * @param {string} size
- * @param {number} count
- * @returns {string} empty for a model with an unknown price
+ * @param {ReturnType<typeof getUsedSettings>} settings
+ * @returns {string}
  */
-export function getPriceText({ service, model }, size, count) {
-  let price = AI_SERVICES[service]?.prices[model]?.[size];
-  return price ? `about $${(price * count).toFixed(2)}` : '';
+export function getPriceText({ services }, { service, size, quality, count }) {
+  let { model } = services.find((item) => item.service === service);
+  let bySize = AI_SERVICES[service].prices[model]?.[size];
+  let price = typeof bySize === 'object' ? bySize[quality] : bySize;
+  return price ? `about $${(price * count).toFixed(2)}` : 'The price is not known';
 }
 
 /**

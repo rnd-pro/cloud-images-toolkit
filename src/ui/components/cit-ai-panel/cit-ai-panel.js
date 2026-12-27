@@ -1,7 +1,7 @@
 import Symbiote from '@symbiotejs/symbiote';
 import { AI_SERVICES, MAX_AI_PICTURES } from '../../../iso/aiServices.js';
 import { getCountText } from '../../../iso/getCountText.js';
-import { formatTime, getPriceText, isReady } from '../../aiItems.js';
+import { formatTime, getPriceText, getReadyServices, getUsedSettings, isReady } from '../../aiItems.js';
 import { formatSize } from '../../getFacts.js';
 import { initBlocks } from '../../initBlocks.js';
 import '../cit-facts/cit-facts.js';
@@ -78,13 +78,23 @@ export class AiPanel extends Symbiote {
   #updateRequest = () => {
     /** @type {AiData | null} */
     let data = this.$['^aiData'];
-    if (!data?.service) {
+    if (!data?.services.length) {
       return;
     }
-    let { aspectRatios, sizes, defaultSize } = AI_SERVICES[data.service];
-    let { aspectRatio, size, count, isTransparent } = this.$['^aiSettings'];
-    let usedSize = sizes.includes(size) ? size : defaultSize;
+    let settings = getUsedSettings(data, this.$['^aiSettings']);
+    let { service, aspectRatio, size, quality, count, isTransparent } = settings;
+    let { aspectRatios, sizes, qualities } = AI_SERVICES[service];
+    let ready = getReadyServices(data);
     this.$.settings = [
+      ...ready.length > 1 ? [
+        {
+          id: 'service',
+          name: 'Service',
+          control: 'select',
+          options: Object.fromEntries(ready.map((item) => [item.service, AI_SERVICES[item.service].name])),
+          value: service,
+        },
+      ] : [],
       {
         id: 'aspectRatio',
         name: 'Format',
@@ -93,15 +103,24 @@ export class AiPanel extends Symbiote {
           '': 'Auto',
           ...getOptions(aspectRatios),
         },
-        value: aspectRatios.includes(aspectRatio) ? aspectRatio : '',
+        value: aspectRatio,
       },
       {
         id: 'size',
         name: 'Size',
         control: 'select',
         options: getOptions(sizes),
-        value: usedSize,
+        value: size,
       },
+      ...qualities ? [
+        {
+          id: 'quality',
+          name: 'Quality',
+          control: 'select',
+          options: qualities,
+          value: quality,
+        },
+      ] : [],
       {
         id: 'count',
         name: 'Images',
@@ -118,9 +137,9 @@ export class AiPanel extends Symbiote {
         value: isTransparent,
       },
     ];
-    this.$.problem = data.error;
-    this.$.price = getPriceText(data, usedSize, count);
-    this.$.canStart = Boolean(this.$['^aiPrompt'].trim()) && !data.error && !this.$['^isAiStarting'];
+    this.$.problem = ready.length ? '' : data.services[0].error;
+    this.$.price = getPriceText(data, settings);
+    this.$.canStart = Boolean(this.$['^aiPrompt'].trim()) && ready.length > 0 && !this.$['^isAiStarting'];
   };
 
   /** @param {AiItem} item */

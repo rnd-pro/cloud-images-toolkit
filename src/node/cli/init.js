@@ -111,10 +111,13 @@ export async function init(args) {
       apiKeyPath,
     })),
     ...videos,
-    ...aiConfigs.map(({ folder, apiKeyPath }) => ({
+    ...aiConfigs.flatMap(({ folder, gemini, openai }) => [
+      gemini,
+      openai,
+    ].map(({ apiKeyPath }) => ({
       srcFolder: folder,
       apiKeyPath,
-    })),
+    }))),
   ].flatMap(({ srcFolder, apiKeyPath }) => [
     srcFolder && `${srcFolder.replace(/\/+$/, '')}/`,
     apiKeyPath,

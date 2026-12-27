@@ -1,10 +1,19 @@
-declare type AiServiceType = 'gemini';
+declare type AiServiceType = 'gemini' | 'openai';
 
-declare type AiConfig = {
-  service: AiServiceType,
+declare type AiServiceConfig = {
   model?: string,
   /** For descriptions and tags */
   textModel?: string,
+  apiKeyPath?: string,
+  apiKeyEnv?: string,
+  /** Another address of the API, for example of a proxy */
+  apiUrl?: string,
+};
+
+/** The services are used if they have a key */
+declare type AiConfig = Partial<Record<AiServiceType, AiServiceConfig>> & {
+  /** The main one: for descriptions, for AI agents, and for requests without an own choice */
+  service: AiServiceType,
   /** Of descriptions and tags, such as `German`. English without it */
   language?: string,
   /** The pictures with their prompts stay here, collections can have the same folder */
@@ -13,10 +22,6 @@ declare type AiConfig = {
   allowAgents?: boolean,
   /** Collections with the same folder are counted together */
   agentImagesPerDay?: number,
-  apiKeyPath?: string,
-  apiKeyEnv?: string,
-  /** Another address of the API, for example of a proxy */
-  apiUrl?: string,
 };
 
 /** What the user has asked for */
@@ -27,6 +32,8 @@ declare type AiRequestSettings = {
   /** Such as `16:9`. Without it the service chooses */
   aspectRatio?: string,
   size: string,
+  /** Only for services that have it */
+  quality?: string,
   isTransparent?: boolean,
 };
 
@@ -56,12 +63,18 @@ declare type AiRequest = AiRequestSettings & {
 
 /** Everything that the dashboard needs for the AI tools of a collection */
 declare type AiData = {
-  /** Without it the collection does not use AI */
-  service?: AiServiceType,
-  model?: string,
-  /** Why new pictures can not be made */
-  error?: string,
+  /** The main one is the first. Empty if the collection does not use AI */
+  services: {
+    service: AiServiceType,
+    model: string,
+    /** Why it can not make pictures */
+    error: string,
+  }[],
   requests: AiRequest[],
+};
+
+declare type AiAccount = AiServiceConfig & {
+  apiKey: string,
 };
 
 /** Suggested texts of an image */
@@ -77,12 +90,12 @@ declare type AiConnector = {
   /** One picture for one request. The signal stops the waiting */
   createImage: (
     request: Omit<AiRequestSettings, 'references'> & { references: { bytes: Uint8Array, mimeType: string }[] },
-    ai: AiConfig & { apiKey: string },
+    account: AiAccount,
     signal: AbortSignal,
   ) => Promise<Uint8Array>,
   /** The answer has the shape of the JSON schema, but its values are not checked */
   readPicture: (
     request: { prompt: string, picture: { bytes: Uint8Array, mimeType: string }, schema: object },
-    ai: AiConfig & { apiKey: string },
+    account: AiAccount,
   ) => Promise<any>,
 };

@@ -26,7 +26,9 @@ export class FakeGemini extends FakeVideoService {
   get config() {
     return {
       service: 'gemini',
-      apiUrl: this.url,
+      gemini: {
+        apiUrl: this.url,
+      },
     };
   }
 

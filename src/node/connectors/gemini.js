@@ -1,33 +1,10 @@
-import { request } from '../request.js';
-import { ANSWERED_STATUSES } from './videoRequests.js';
+import { postToAi } from './postToAi.js';
 
 const API_URL = 'https://generativelanguage.googleapis.com';
 const API_REVISION = '2026-05-20';
 
 /** Google counts the text of the request, base64 makes the pictures larger by a third */
 const MAX_REFERENCES_SIZE = 14 * 1024 * 1024;
-
-/**
- * @param {Response} response
- * @returns {Promise<Error>}
- */
-async function getError(response) {
-  let text = await response.text();
-  let message = '';
-  try {
-    ({ message } = JSON.parse(text).error);
-  } catch {
-    // Not from the API itself
-  }
-  let reason = message || `HTTP ${response.status} ${text.slice(0, 300)}`.trim();
-  if ([401, 403].includes(response.status)) {
-    return new Error(`Google does not take this API key. ${reason}`);
-  }
-  if (response.status === 429) {
-    return new Error(`The limit of your Google account is reached. ${reason}`);
-  }
-  return new Error(reason);
-}
 
 /**
  * @param {any} answer
@@ -42,20 +19,23 @@ function getRefusal({ errors = [], status }, content) {
 
 /**
  * @param {{ prompt: string, pictures: { bytes: Uint8Array, mimeType: string }[], responseFormat: object, model: string }} input
- * @param {AiConfig & { apiKey: string }} ai
+ * @param {AiAccount} account
  * @param {AbortSignal} [signal]
  * @returns {Promise<{ answer: any, content: any[] }>}
  */
 async function send({ prompt, pictures, responseFormat, model }, { apiUrl = API_URL, apiKey }, signal) {
-  let response = await request(`${apiUrl}/v1beta/interactions`, {
-    method: 'POST',
+  let answer = await postToAi(`${apiUrl}/v1beta/interactions`, {
+    owner: 'Google',
+    keyStatuses: [
+      401,
+      403,
+    ],
     signal,
     headers: {
       'x-goog-api-key': apiKey,
       'Api-Revision': API_REVISION,
-      'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
+    body: {
       model,
       input: [
         {
@@ -71,16 +51,8 @@ async function send({ prompt, pictures, responseFormat, model }, { apiUrl = API_
       response_format: responseFormat,
       // Google does not keep the request
       store: false,
-    }),
-  }, [
-    ...ANSWERED_STATUSES,
-    402,
-    429,
-  ]);
-  if (!response.ok) {
-    throw await getError(response);
-  }
-  let answer = await response.json();
+    },
+  });
   return {
     answer,
     content: (answer.steps || [])
@@ -93,11 +65,11 @@ async function send({ prompt, pictures, responseFormat, model }, { apiUrl = API_
 export const gemini = {
   maxReferencesSize: MAX_REFERENCES_SIZE,
 
-  async createImage({ prompt, references, aspectRatio, size, isTransparent }, ai, signal) {
+  async createImage({ prompt, references, aspectRatio, size, isTransparent }, account, signal) {
     let { answer, content } = await send({
       prompt,
       pictures: references,
-      model: ai.model,
+      model: account.model,
       responseFormat: {
         type: 'image',
         image_size: size,
@@ -109,7 +81,7 @@ export const gemini = {
           mime_type: 'image/png',
         }),
       },
-    }, ai, signal);
+    }, account, signal);
     let picture = content.findLast((/** @type {any} */ { type, data }) => type === 'image' && data);
     if (!picture) {
       throw new Error(getRefusal(answer, content));
@@ -117,19 +89,19 @@ export const gemini = {
     return Buffer.from(picture.data, 'base64');
   },
 
-  async readPicture({ prompt, picture, schema }, ai) {
+  async readPicture({ prompt, picture, schema }, account) {
     let { content } = await send({
       prompt,
       pictures: [
         picture,
       ],
-      model: ai.textModel,
+      model: account.textModel,
       responseFormat: {
         type: 'text',
         mime_type: 'application/json',
         schema,
       },
-    }, ai);
+    }, account);
     let text = content.map((part) => part.text || '').join('').trim();
     try {
       return JSON.parse(text);

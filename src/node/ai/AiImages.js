@@ -6,11 +6,10 @@ import { getAiPictureId, parseAiPictureId } from '../../iso/aiPictureId.js';
 import { AI_SERVICES, MAX_AI_PICTURES } from '../../iso/aiServices.js';
 import { runLimited } from '../../iso/runLimited.js';
 import { writeFileSafely } from '../files.js';
-import { readKey } from '../readKey.js';
 import { getErrorMessage, waitFor } from '../request.js';
 import { checkAgentsAllowed, countAgentImages } from './agentLimit.js';
 import { AI_CONNECTORS } from './connectors.js';
-import { getKeyProblem } from './getKeyProblem.js';
+import { getAccount, getKeyProblem } from './getKeyProblem.js';
 import { readReferences } from './readReferences.js';
 
 const DATA_FILE = 'request.json';
@@ -29,22 +28,25 @@ function createRequestId() {
   return `${day}-${time}-${crypto.randomBytes(3).toString('hex')}`;
 }
 
-/**
- * @param {AiRequestSettings & { count: number }} input
- * @param {AiConfig} ai
- */
-function checkInput({ prompt, references, aspectRatio, size, count }, ai) {
-  let { aspectRatios, sizes, maxReferences } = AI_SERVICES[ai.service];
+/** @typedef {AiRequestSettings & { count: number, service: AiServiceType }} AiInput */
+
+/** @param {AiInput} input */
+function checkInput({ prompt, references, aspectRatio, size, quality, count, service }) {
+  if (!Object.hasOwn(AI_SERVICES, service)) {
+    throw new Error(`Unknown AI service: "${service}"`);
+  }
+  let { name, aspectRatios, sizes, qualities, maxReferences } = AI_SERVICES[service];
   let isRight = typeof prompt === 'string' && prompt.trim()
     && Array.isArray(references) && references.every((id) => typeof id === 'string')
     && (!aspectRatio || aspectRatios.includes(aspectRatio))
     && sizes.includes(size)
+    && (!quality || Object.hasOwn(qualities || {}, quality))
     && Number.isInteger(count) && count > 0 && count <= MAX_AI_PICTURES;
   if (!isRight) {
     throw new Error('The request for the AI service has a wrong value');
   }
   if (references.length > maxReferences) {
-    throw new Error(`The service takes no more than ${maxReferences} references`);
+    throw new Error(`${name} takes no more than ${maxReferences} references`);
   }
 }
 
@@ -194,36 +196,36 @@ export class AiImages {
 
   /**
    * The answer comes at once, the pictures come later one by one
-   * @param {AiRequestSettings & { count: number }} input
+   * @param {Omit<AiInput, 'service'> & { service?: AiServiceType }} input - without a service the main one is used
    * @param {Collection} collection
    * @param {boolean} [isAgent]
    * @returns {string} ID of the request
    */
   start({ count, ...input }, collection, isAgent = false) {
     let { ai } = collection.cfg;
+    let { service = ai.service } = input;
     checkInput({
       ...input,
+      service,
       count,
-    }, ai);
-    let problem = getKeyProblem(ai);
-    if (problem) {
-      throw new Error(problem);
-    }
+    });
+    let account = getAccount(ai, service);
     if (isAgent) {
       checkAgentsAllowed(collection.cfg);
       countAgentImages(ai, count);
     }
-    let { prompt, references, aspectRatio, size, isTransparent } = input;
+    let { prompt, references, aspectRatio, size, quality, isTransparent } = input;
     /** @type {AiRequest} */
     let request = {
       id: createRequestId(),
       date: new Date().toISOString(),
-      service: ai.service,
-      model: ai.model,
+      service,
+      model: account.model,
       prompt: prompt.trim(),
       references,
       aspectRatio: aspectRatio || undefined,
       size,
+      quality: quality || AI_SERVICES[service].defaultQuality,
       isTransparent: isTransparent === true || undefined,
       isAgent: isAgent || undefined,
       pictures: Array.from({
@@ -241,7 +243,7 @@ export class AiImages {
       ids.forEach((id) => this.#running.delete(id));
       throw error;
     }
-    this.#createPictures(ids, request, collection);
+    this.#createPictures(ids, request, collection, account);
     return request.id;
   }
 
@@ -249,10 +251,10 @@ export class AiImages {
    * @param {string[]} ids
    * @param {AiRequest} request
    * @param {Collection} collection
+   * @param {AiAccount} account
    */
-  async #createPictures(ids, { prompt, references, aspectRatio, size, isTransparent }, collection) {
-    let { ai } = collection.cfg;
-    let connector = AI_CONNECTORS[ai.service];
+  async #createPictures(ids, { service, prompt, references, aspectRatio, size, quality, isTransparent }, collection, account) {
+    let connector = AI_CONNECTORS[service];
     let files = readReferences(references, collection, this, connector.maxReferencesSize);
     await runLimited(ids, PICTURES_AT_ONCE, async (id) => {
       try {
@@ -266,11 +268,9 @@ export class AiImages {
           references: referenceFiles,
           aspectRatio,
           size,
+          quality,
           isTransparent,
-        }, {
-          ...ai,
-          apiKey: readKey(ai),
-        }, signal);
+        }, account, signal);
         this.#save(id, bytes);
       } catch (error) {
         this.#fail(id, getErrorMessage(error));
@@ -373,13 +373,23 @@ export class AiImages {
  * @returns {AiData}
  */
 export function getAiData({ ai }) {
-  return ai ? {
-    service: ai.service,
-    model: ai.model,
-    error: getKeyProblem(ai),
+  if (!ai) {
+    return {
+      services: [],
+      requests: [],
+    };
+  }
+  let names = new Set([
+    ai.service,
+    .../** @type {AiServiceType[]} */ (Object.keys(AI_SERVICES)),
+  ]);
+  return {
+    services: [...names].map((service) => ({
+      service,
+      model: ai[service].model,
+      error: getKeyProblem(ai, service),
+    })),
     requests: AiImages.get(ai).list(),
-  } : {
-    requests: [],
   };
 }
 

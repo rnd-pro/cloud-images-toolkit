@@ -21,8 +21,10 @@ const DEFAULTS = {
   subtitleLanguage: '',
   /** The last request to the AI service */
   aiSettings: {
+    service: '',
     aspectRatio: '',
     size: '',
+    quality: '',
     count: 1,
     isTransparent: false,
   },

@@ -1,6 +1,6 @@
 import { AI_SERVICES } from '../../../iso/aiServices.js';
 import { getCountText } from '../../../iso/getCountText.js';
-import { getAiItems, getFinishedText, getNameFromPrompt, getOriginals, isReady } from '../../aiItems.js';
+import { getAiItems, getFinishedText, getNameFromPrompt, getOriginals, getUsedSettings, isReady } from '../../aiItems.js';
 import { askLocalFile } from '../../askLocalFile.js';
 import { getAiImageFile } from '../../getAiImageFile.js';
 import { getLocalUrl } from '../../getLocalUrl.js';
@@ -44,10 +44,12 @@ export function getAiState(ui) {
 
   /** @param {string[]} ids */
   let setReferences = (ids) => {
-    let { maxReferences } = AI_SERVICES[getLibraryConfig(ui.$['APP/collectionIndex']).aiService];
+    let { aiData, aiSettings } = ui.$;
+    let service = aiData ? getUsedSettings(aiData, aiSettings).service : getLibraryConfig(ui.$['APP/collectionIndex']).aiService;
+    let { name, maxReferences } = AI_SERVICES[service];
     let references = [...new Set(ids)];
     if (references.length > maxReferences) {
-      ui.$.message = `🔴 The service takes no more than ${maxReferences} references.`;
+      ui.$.message = `🔴 ${name} takes no more than ${maxReferences} references.`;
     }
     ui.$.aiReferences = references.slice(0, maxReferences);
   };
@@ -201,18 +203,12 @@ export function getAiState(ui) {
 
     onAiStart: async () => {
       let { aiPrompt, aiReferences, aiSettings, aiData } = ui.$;
-      let { aspectRatios, sizes, defaultSize } = AI_SERVICES[aiData.service];
-      let { aspectRatio, size, count, isTransparent } = aiSettings;
       ui.$.isAiStarting = true;
       let id = await send('AI_START', {
         request: {
           prompt: aiPrompt,
           references: aiReferences,
-          // They could be chosen for another service
-          aspectRatio: aspectRatios.includes(aspectRatio) ? aspectRatio : '',
-          size: sizes.includes(size) ? size : defaultSize,
-          count,
-          isTransparent,
+          ...getUsedSettings(aiData, aiSettings),
         },
       });
       ui.$.isAiStarting = false;
@@ -232,14 +228,16 @@ export function getAiState(ui) {
     onAiDelete: () => remove(getSelected()),
 
     onAiUseAgain: (/** @type {string} */ requestId) => {
-      let { prompt, references, aspectRatio = '', size, isTransparent = false } = getRequestItems(requestId)[0].request;
+      let { service, prompt, references, aspectRatio = '', size, quality = '', isTransparent = false } = getRequestItems(requestId)[0].request;
       let available = references.filter(isAvailable);
       ui.$.aiPrompt = prompt;
       ui.$.aiReferences = available;
       ui.$.aiSettings = {
         ...ui.$.aiSettings,
+        service,
         aspectRatio,
         size,
+        quality,
         isTransparent,
       };
       let lostCount = references.length - available.length;

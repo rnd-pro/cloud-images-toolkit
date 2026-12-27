@@ -88,7 +88,7 @@ describe('AI images', {
         count: 3,
       });
       await waitForAll(port);
-      let { requests: [request], error } = await getData(port);
+      let { requests: [request], services: [{ error }] } = await getData(port);
       assert.equal(error, '');
       assert.equal(request.id, id);
       assert.equal(request.prompt, 'A red chair');
@@ -225,7 +225,7 @@ describe('AI images', {
       let { pictures } = (await getData(port)).requests.find((request) => request.id === id);
       assert.match(pictures[0].error, /does not take this API key/);
       fs.rmSync(path.join(project.folder, KEY_FILE));
-      assert.match((await getData(port)).error, /Save the API key of Google Gemini as \.\/CIT_GEMINI_KEY/);
+      assert.match((await getData(port)).services[0].error, /Save the API key of Google Gemini as \.\/CIT_GEMINI_KEY/);
       assert.match((await start(port, {})).error, /Save the API key/);
     });
   });

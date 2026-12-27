@@ -9,11 +9,14 @@ import { isInsideFolder } from './files.js';
  */
 export let withAiDefaults = (ai) => ({
   folder: './cit-ai/',
-  apiKeyPath: AI_SERVICES[ai.service]?.apiKeyPath,
-  model: AI_SERVICES[ai.service]?.model,
-  textModel: AI_SERVICES[ai.service]?.textModel,
   agentImagesPerDay: AGENT_IMAGES_PER_DAY,
   ...ai,
+  ...Object.fromEntries(Object.entries(AI_SERVICES).map(([service, { apiKeyPath, model, textModel }]) => [service, {
+    apiKeyPath,
+    model,
+    textModel,
+    ...ai[/** @type {AiServiceType} */ (service)],
+  }])),
 });
 
 /**

@@ -1,4 +1,4 @@
-import { AI_SETTINGS } from './aiSettings.js';
+import { AI_SETTING_GROUPS } from './aiSettings.js';
 import { VIDEO_SERVICES } from '../iso/videoServices.js';
 
 /**
@@ -291,7 +291,7 @@ export const SETTING_GROUPS = [
       },
     ],
   },
-  AI_SETTINGS,
+  ...AI_SETTING_GROUPS,
   {
     name: 'Requests to the CDN',
     fields: [
@@ -377,7 +377,7 @@ function withSavedOrder(changed, saved) {
 }
 
 /**
- * What stays after a change of the service: the files, the library that the videos are still in, and what fits all services
+ * What stays after a change of the service: the files and the library that the videos are still in. AI services have own settings
  * @type {Record<'video' | 'ai', (profile: CITConfig, saved: CITConfig) => Record<string, any>>}
  */
 const KEPT_FIELDS = {
@@ -393,16 +393,23 @@ const KEPT_FIELDS = {
       customerSubdomain,
     };
   },
-  ai: ({ ai }, saved) => {
-    let { folder, language, allowAgents, agentImagesPerDay } = ai || saved.ai || /** @type {Partial<AiConfig>} */ ({});
-    return {
-      folder,
-      language,
-      allowAgents,
-      agentImagesPerDay,
-    };
-  },
+  ai: ({ ai }, saved) => ai || saved.ai || {},
 };
+
+/**
+ * @param {Record<string, any> | undefined} part
+ * @param {Record<string, any> | undefined} savedPart
+ * @param {string[]} names - of a field in the part or deeper
+ * @param {any} value
+ * @returns {Record<string, any> | undefined} nothing if the part is empty
+ */
+function withPartValue(part, savedPart, [name, ...names], value) {
+  let changed = withSavedOrder({
+    ...part,
+    [name]: names.length ? withPartValue(part?.[name], savedPart?.[name], names, value) : value,
+  }, savedPart || {});
+  return Object.keys(changed).length ? changed : undefined;
+}
 
 /**
  * An empty value and a default value do not need a line in the config
@@ -416,26 +423,22 @@ export function withConfigValue(profile, saved, id, value) {
   let isEmpty = value === '' || Number.isNaN(value) || Array.isArray(value) && !value.length;
   let isDefault = value === FIELDS.get(id).defaultValue && getConfigValue(saved, id) === undefined;
   let newValue = isEmpty || isDefault ? undefined : value;
-  let [partName, name] = id.split('.');
-  if (!name) {
+  let [partName, ...names] = id.split('.');
+  if (!names.length) {
     return /** @type {CITConfig} */ (withSavedOrder({
       ...profile,
       [id]: newValue,
     }, saved));
   }
   let savedPart = saved[partName];
-  let part = withSavedOrder(name === 'service' ? {
+  let isService = names[0] === 'service';
+  let part = withPartValue(isService ? {
     // The key of another service does not fit
     ...(newValue === savedPart?.service && savedPart),
     ...KEPT_FIELDS[partName](profile, saved),
-    service: newValue,
-  } : {
-    ...profile[partName],
-    [name]: newValue,
-  }, savedPart || {});
-  let isUsed = Object.keys(part).length > 0 && !(name === 'service' && isEmpty);
+  } : profile[partName], savedPart, names, newValue);
   return /** @type {CITConfig} */ (withSavedOrder({
     ...profile,
-    [partName]: isUsed ? part : undefined,
+    [partName]: isService && isEmpty ? undefined : part,
   }, saved));
 }

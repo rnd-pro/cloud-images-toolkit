@@ -47,7 +47,7 @@ All notable changes to this project will be documented in this file.
 - Videos on Cloudflare Stream: the usual `<video>` tag with an MP4 file, its own player for videos with subtitles, private and unlisted videos. It needs an API token with the permission "Stream: Edit"
 - Videos can be moved from one video service to another, with their descriptions, tags, covers and subtitles. The old ones stay on their service, and widgets and stories are updated when you agree
 - "Check for problems" and `cit check` find videos that are lost on the video service. The dashboard can upload them again or remove them from the collection
-- AI tools: make images with Google Gemini from a prompt and reference images. The results stay in a local folder with their prompts until you save them to the collection or delete them. It needs your own API key, and Google charges for each image
+- AI tools: make images with Google Gemini or OpenAI from a prompt and reference images. The results stay in a local folder with their prompts until you save them to the collection or delete them. It needs your own API key, and the service charges for each image. A collection can use both services, with a choice for each request
 - "Change with AI" uses images of the collection as references. The result can be a new image or a new version of the original
 - Suggested descriptions and tags for one or many images, in the language of your choice. You check and edit them before they are saved
 - Old versions of an image in the dashboard: compare them with the current one, go back to one of them, or delete them
