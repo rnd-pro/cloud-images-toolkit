@@ -24,8 +24,10 @@ planning
 
 ## cloud images src folder
 cit-store/
+cit-videos/
 
 ## api key
 CIT_API_KEY
+CIT_YOUTUBE_KEY
 cit-config.json
 

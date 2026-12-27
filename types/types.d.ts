@@ -16,6 +16,85 @@ declare type CloudImageDescriptor = {
   height: string,
   aspectRatio: string,
   srcFormat: string,
+} & Partial<VideoFields>;
+
+/** Videos have the same data as images, and these fields */
+declare type VideoFields = {
+  /** Bytes */
+  fileSize: number,
+  /** Seconds */
+  duration: number,
+  visibility: VideoVisibility,
+  /** The service has the file, but the video can not be played yet, or never. A ready video has no state */
+  state: 'processing' | 'failed',
+  /** Why the service can not process the file */
+  error: string,
+  /** Only for the dashboard, it is not saved: how the file on this computer differs from the uploaded one */
+  localFile: 'changed' | 'old' | 'none',
+};
+
+declare type VideoVisibility = 'private' | 'unlisted' | 'public';
+
+/** What the service knows about a video */
+declare type VideoInfo = {
+  state: 'processing' | 'ready' | 'failed',
+  /** From 0 to 1 */
+  progress?: number,
+  error?: string,
+  duration?: number,
+  width?: number,
+  height?: number,
+  visibility?: VideoVisibility,
+};
+
+declare type VideoAccount = {
+  isConnected: boolean,
+  /** The service knows this installation of CIT */
+  canSignIn: boolean,
+  /** Name of the channel */
+  name?: string,
+  /** What the user has to do before the sign-in, or why the last one does not work any more */
+  error?: string,
+};
+
+declare type VideoUploadSource = {
+  filePath: string,
+  fileSize: number,
+  sha256: string,
+  title: string,
+  alt: string,
+  tags: string[],
+  visibility: VideoVisibility,
+  /** The previous video of a changed file, its texts are used for the new one */
+  oldId?: string,
+  onProgress: (progress: number) => void,
+};
+
+declare type VideoConfig = {
+  service: 'youtube',
+  srcFolder?: string,
+  syncDataPath?: string,
+  /** For YouTube it is the file of an OAuth client from Google Cloud, CIT adds the sign-in to it */
+  apiKeyPath?: string,
+  apiKeyEnv?: string,
+  /** Another address of the API, for example of a proxy */
+  apiUrl?: string,
+};
+
+/** All methods get the config of the videos, see `createVideoCollection.js` */
+declare type VideoConnector = {
+  name: string,
+  /** Adds the public addresses to the config */
+  applyDefaults: (cfg: CITConfig) => void,
+  getAccount: (cfg: CITConfig, request: CdnRequest) => Promise<VideoAccount>,
+  /** `result` is ready after the user has allowed the access at the address */
+  signIn: (cfg: CITConfig, request: CdnRequest) => Promise<{ url: string, result: Promise<void> }>,
+  upload: (video: VideoUploadSource, cfg: CITConfig, request: CdnRequest) => Promise<CdnUploadResult>,
+  /** Videos that the service does not have are not in the result. `isFull` adds the progress and the size of the picture */
+  getInfo: (cdnIds: string[], cfg: CITConfig, request: CdnRequest, isFull: boolean) => Promise<Record<string, VideoInfo>>,
+  setVisibility: (cdnId: string, visibility: VideoVisibility, cfg: CITConfig, request: CdnRequest) => Promise<void>,
+  /** A video that is already deleted is not an error */
+  remove: CdnConnector['remove'],
 };
 
 declare type CdnType = 'cloudflare' | 'cloudinary' | 'imagekit' | 'bunny';
@@ -104,7 +183,8 @@ declare type SyncResult = {
   errors: string[],
 };
 
-declare type ActivityType = 'upload' | 'download' | 'delete';
+/** A video service processes a video after the upload */
+declare type ActivityType = 'upload' | 'download' | 'delete' | 'process';
 
 declare type ActivityState = 'waiting' | 'running' | 'done' | 'failed';
 
@@ -117,6 +197,8 @@ declare type ActivityTask = {
   time: number,
   /** Reason of the last failure. A task with it can still wait for the next attempt */
   error?: string,
+  /** From 0 to 1, for the work with large files */
+  progress?: number,
 };
 
 /** Changes since the previous message */
@@ -132,6 +214,7 @@ declare type ActivityUpdate = {
 
 declare type CollectionSyncResult = SyncResult & {
   name: string,
+  isVideo?: boolean,
   error?: string,
 };
 
@@ -222,11 +305,42 @@ declare type CITConfig = {
   host?: string,
   /** Lets AI agents delete images and widgets through MCP, off by default */
   allowAgentDelete?: boolean,
+  video?: VideoConfig,
+  /** Addresses of the page and the player of a video, only in the config of the videos */
+  pageUrlTemplate?: string,
+  playerUrlTemplate?: string,
 };
+
+/** Number of a collection in the config. Its videos are a collection too, with an ID such as `0-video` */
+declare type CollectionId = number | string;
 
 declare type Collection = {
   cfg: CITConfig,
   connector: CdnConnector,
+  /** Only for videos */
+  videoConnector?: VideoConnector,
+};
+
+/** A file of the collection that can be uploaded */
+declare type OpenedFile = {
+  sha256: string,
+  /** Data that is read from the file */
+  info: Partial<CloudImageDescriptor>,
+  upload: (options: {
+    /** Data of the file with the same path, if it was uploaded before */
+    image?: CloudImageDescriptor,
+    /** Tells if another image or an old version already has this ID. Needed when the ID is not made by the CDN */
+    isIdUsed: (cdnId: string) => boolean,
+  }) => Promise<CdnImageVersion & Partial<CloudImageDescriptor>>,
+};
+
+/** What is different in the work with images and videos */
+declare type FileKind = {
+  /** How many files are uploaded at the same time */
+  uploadsLimit: number,
+  /** Changed files are uploaded only when the user asks for it */
+  isChangeConfirmed: boolean,
+  open: (collection: Collection, imgPath: string) => Promise<OpenedFile>,
 };
 
 declare type CITRawConfig = CITConfig | CITConfig[];
@@ -335,7 +449,7 @@ declare type StoryFolder = {
   error?: string,
 };
 
-declare type WsCmdType = 'HELLO' | 'FETCH' | 'REMOVE' | 'UPDATE' | 'EDIT' | 'TEXT' | 'SAVE_IMS' | 'PUB_DATA_IMG' | 'DELETE_IMS' | 'UPDATE_IMS' | 'SAVE_STORY' | 'DELETE_STORY' | 'SAVE_CONFIG' | 'RELOAD' | 'SYNC' | 'RESULT' | 'ACTIVITY' | 'RETRY' | 'DISCARD' | 'CLEAR_ACTIVITY' | 'CHECK' | 'UPLOAD_AGAIN' | 'RESTORE_VERSION' | 'DELETE_VERSIONS';
+declare type WsCmdType = 'HELLO' | 'FETCH' | 'REMOVE' | 'UPDATE' | 'EDIT' | 'TEXT' | 'SAVE_IMS' | 'PUB_DATA_IMG' | 'DELETE_IMS' | 'UPDATE_IMS' | 'SAVE_STORY' | 'DELETE_STORY' | 'SAVE_CONFIG' | 'RELOAD' | 'SYNC' | 'RESULT' | 'ACTIVITY' | 'RETRY' | 'DISCARD' | 'CLEAR_ACTIVITY' | 'CHECK' | 'UPLOAD_AGAIN' | 'RESTORE_VERSION' | 'DELETE_VERSIONS' | 'UPLOAD_CHANGED' | 'GET_ACCOUNT' | 'SIGN_IN' | 'SET_VISIBILITY';
 
 declare type WsMsg = {
   cmd: WsCmdType,
@@ -355,7 +469,7 @@ declare type WsMsgData = {
   imgData?: string,
   hash?: string,
   srcData?: any,
-  collectionIndex?: number,
+  collectionIndex?: CollectionId,
   /** The dashboard shows no message about a successful change */
   isSilent?: boolean,
   config?: CITConfig,

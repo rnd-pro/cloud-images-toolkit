@@ -1,5 +1,5 @@
 /**
- * @param {number} collectionIndex
+ * @param {CollectionId} collectionIndex
  * @param {string} imgPath
  * @param {Record<string, string | number>} [params]
  * @returns {string} address of a file in the image folder

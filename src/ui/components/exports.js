@@ -15,6 +15,7 @@ export {} from './cit-view-bar/cit-view-bar.js';
 export {} from './cit-ui-ctx/cit-ui-ctx.js';
 export {} from './cit-images-toolbar/cit-images-toolbar.js';
 export {} from './cit-widget-panel/cit-widget-panel.js';
+export {} from './cit-video-panel/cit-video-panel.js';
 export {} from './cit-widget-editor/cit-widget-editor.js';
 export {} from './cit-widget-strip/cit-widget-strip.js';
 export {} from './cit-image-picker/cit-image-picker.js';

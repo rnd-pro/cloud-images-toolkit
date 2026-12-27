@@ -3,14 +3,15 @@ import path from 'path';
 import { getSrcFolder } from '../iso/getSrcFolder.js';
 import { runLimited } from '../iso/runLimited.js';
 import { Activity } from './Activity.js';
-import { configs, connectors, getCollection } from './CFG.js';
+import { collectionIds, getCollection } from './CFG.js';
 import { CDN_REQUESTS_LIMIT } from './cdn.js';
 import { CollectionSync } from './CollectionSync.js';
 import { getImgTypes } from './compareImages.js';
-import { checkDir, getContentHash, getFileHash, isInsideFolder, writeFileSafely } from './files.js';
+import { checkDir, getContentHash, getFileHash, isInsideFolder, writeFileSafely, writeStreamSafely } from './files.js';
 import { getCurrentVersion, getUsedIds, getVersions, isOldVersion } from './imageVersions.js';
 import { getErrorMessage } from './request.js';
 import { SyncData } from './SyncData.js';
+import { VideoStates } from './VideoStates.js';
 
 export { checkDir };
 
@@ -63,44 +64,83 @@ function getImgPath(cfg, filePath) {
   }
   let imgTypes = getImgTypes(cfg);
   if (!imgTypes.includes(filePath.split('.').pop().toLowerCase())) {
-    throw new Error(`Supported image types: ${imgTypes.join(', ')}`);
+    throw new Error(`Supported types: ${imgTypes.join(', ')}`);
   }
   return getSrcFolder(cfg) + path.relative(cfg.imgSrcFolder, filePath).split(path.sep).join('/');
 }
 
 export class FolderSync {
 
-  /** @type {CollectionSync[]} */
-  static #syncs = [];
+  /** @type {Map<string, CollectionSync>} */
+  static #syncs = new Map();
+
+  /** @type {Map<string, VideoStates>} */
+  static #videoStates = new Map();
+
+  /** @type {((result: SyncResult, collection: Collection) => void) | undefined} */
+  static #onUpdate;
 
   /**
-   * Every caller gets the same objects, because only one of them can work with a collection at a time
-   * @param {(result: SyncResult) => void} [onUpdate]
-   * @returns {CollectionSync[]}
+   * Every caller gets the same object, because only one of them can work with a collection at a time
+   * @param {CollectionId} collectionIndex
+   * @returns {CollectionSync}
    */
-  static #getSyncs(onUpdate) {
-    if (!FolderSync.#syncs.length) {
-      FolderSync.#syncs = configs.map((cfg, i) => new CollectionSync({
-        cfg,
-        connector: connectors[i],
-      }, onUpdate));
+  static #getSync(collectionIndex) {
+    let id = String(collectionIndex);
+    let sync = FolderSync.#syncs.get(id);
+    if (!sync) {
+      let collection = getCollection(collectionIndex);
+      sync = new CollectionSync(collection, (result) => {
+        FolderSync.#videoStates.get(id)?.watch();
+        FolderSync.#onUpdate?.(result, collection);
+      });
+      FolderSync.#syncs.set(id, sync);
+      if (collection.videoConnector) {
+        FolderSync.#videoStates.set(id, new VideoStates(collection, () => FolderSync.#onUpdate?.({
+          done: 0,
+          failed: 0,
+          errors: [],
+        }, collection)));
+      }
     }
-    return FolderSync.#syncs;
+    return sync;
   }
 
-  /** @param {(result: SyncResult) => void} [onUpdate] */
+  /**
+   * The state of the videos that are changed on the website of the service or processed there
+   * @param {CollectionId} collectionIndex
+   */
+  static async updateVideos(collectionIndex) {
+    FolderSync.#getSync(collectionIndex);
+    let states = FolderSync.#videoStates.get(String(collectionIndex));
+    let { cfg, videoConnector } = getCollection(collectionIndex);
+    let hasVideos = Object.keys(FolderSync.getImages(collectionIndex)).length > 0;
+    if (!hasVideos || !(await videoConnector.getAccount(cfg, Activity.get(cfg).request)).isConnected) {
+      return;
+    }
+    await states.refresh();
+    states.watch();
+  }
+
+  /** @param {(result: SyncResult, collection: Collection) => void} [onUpdate] - also called without uploads if other local files are different */
   static startAll(onUpdate) {
-    let syncs = FolderSync.#getSyncs(onUpdate);
-    configs.forEach((cfg, i) => {
+    FolderSync.#onUpdate = onUpdate;
+    collectionIds.forEach((id) => {
+      let { cfg, videoConnector } = getCollection(id);
       fs.mkdirSync(cfg.imgSrcFolder, {
         recursive: true,
       });
 
-      let sync = syncs[i];
+      let sync = FolderSync.#getSync(id);
       /** @type {ReturnType<typeof setTimeout>} */
       let watchTimeout;
 
       sync.start();
+      if (videoConnector) {
+        FolderSync.updateVideos(id).catch((error) => {
+          console.error(`🔴 [${cfg.name}] The videos are not checked:`, getErrorMessage(error));
+        });
+      }
 
       fs.watch(cfg.imgSrcFolder, {
         recursive: true,
@@ -116,26 +156,79 @@ export class FolderSync {
    * @returns {Promise<CollectionSyncResult[]>}
    */
   static async syncAll() {
-    return Promise.all(FolderSync.#getSyncs().map((sync) => sync.start()));
+    return Promise.all(collectionIds.map((id) => FolderSync.#getSync(id).start()));
   }
 
   /**
    * Uploads new and changed images of one collection
-   * @param {number} [collectionIndex=0]
+   * @param {CollectionId} [collectionIndex=0]
    * @returns {Promise<CollectionSyncResult>}
    */
   static async sync(collectionIndex = 0) {
-    return FolderSync.#getSyncs()[collectionIndex].start();
+    return FolderSync.#getSync(collectionIndex).start();
   }
 
   /**
    * Uploads images that are missing on the CDN and have the same local file. Description and tags stay
    * @param {string[]} selection
-   * @param {number} [collectionIndex=0]
+   * @param {CollectionId} [collectionIndex=0]
    * @returns {Promise<CollectionSyncResult>}
    */
   static async uploadAgain(selection, collectionIndex = 0) {
-    return FolderSync.#getSyncs()[collectionIndex].uploadAgain(selection);
+    return FolderSync.#getSync(collectionIndex).uploadAgain(selection);
+  }
+
+  /**
+   * Uploads changed videos as new ones, the old ones stay
+   * @param {string[]} selection
+   * @param {CollectionId} collectionIndex
+   * @returns {Promise<CollectionSyncResult>}
+   */
+  static async uploadChanged(selection, collectionIndex) {
+    return FolderSync.#getSync(collectionIndex).uploadChanged(selection);
+  }
+
+  /**
+   * @param {CollectionId} collectionIndex
+   * @returns {Record<string, CloudImageDescriptor>} data of the videos and how their local files differ
+   */
+  static getVideos(collectionIndex) {
+    let { localStates } = FolderSync.#getSync(collectionIndex);
+    return Object.fromEntries(Object.entries(FolderSync.getImages(collectionIndex)).map(([imgPath, video]) => [imgPath, {
+      ...video,
+      localFile: localStates[imgPath],
+    }]));
+  }
+
+  /**
+   * @param {string[]} selection
+   * @param {VideoVisibility} visibility
+   * @param {CollectionId} collectionIndex
+   * @returns {Promise<SyncResult>}
+   */
+  static async setVisibility(selection, visibility, collectionIndex) {
+    let { cfg, videoConnector } = getCollection(collectionIndex);
+    let videos = FolderSync.getImages(collectionIndex);
+    let paths = selection.filter((imgPath) => Object.hasOwn(videos, imgPath) && videos[imgPath].visibility !== visibility);
+    /** @type {string[]} */
+    let errors = [];
+    for (let imgPath of paths) {
+      try {
+        await videoConnector.setVisibility(videos[imgPath].cdnId, visibility, cfg, Activity.get(cfg).request);
+        FolderSync.edit({
+          [imgPath]: {
+            visibility,
+          },
+        }, collectionIndex);
+      } catch (error) {
+        errors.push(`${imgPath}: ${getErrorMessage(error)}`);
+      }
+    }
+    return {
+      done: paths.length - errors.length,
+      failed: errors.length,
+      errors,
+    };
   }
 
   /** @deprecated Use startAll() */
@@ -144,7 +237,7 @@ export class FolderSync {
   }
 
   /**
-   * @param {number} [collectionIndex=0]
+   * @param {CollectionId} [collectionIndex=0]
    * @returns {Readonly<Object<string, CloudImageDescriptor>>}
    */
   static getImages(collectionIndex = 0) {
@@ -162,7 +255,7 @@ export class FolderSync {
 
   /**
    * @param {Object<string, Partial<CloudImageDescriptor>>} update
-   * @param {number} [collectionIndex=0]
+   * @param {CollectionId} [collectionIndex=0]
    */
   static edit(update, collectionIndex = 0) {
     let syncData = SyncData.get(getCollection(collectionIndex).cfg);
@@ -183,11 +276,14 @@ export class FolderSync {
   /**
    * Downloads images that have no local file or an old version of it
    * @param {string[]} selection
-   * @param {number} [collectionIndex=0]
+   * @param {CollectionId} [collectionIndex=0]
    * @returns {Promise<SyncResult>}
    */
   static async fetch(selection, collectionIndex = 0) {
-    let { cfg, connector } = getCollection(collectionIndex);
+    let { cfg, connector, videoConnector } = getCollection(collectionIndex);
+    if (videoConnector) {
+      throw new Error(`${videoConnector.name} does not give the original files back`);
+    }
     let syncData = SyncData.get(cfg);
     let images = syncData.read();
     /** @type {Map<string, CdnImageVersion>} */
@@ -225,7 +321,7 @@ export class FolderSync {
   /**
    * Deletes the images with all their versions. A CDN copy that is used by another image stays
    * @param {string[]} selection
-   * @param {number} [collectionIndex=0]
+   * @param {CollectionId} [collectionIndex=0]
    * @returns {Promise<SyncResult>}
    */
   static async remove(selection, collectionIndex = 0) {
@@ -257,7 +353,7 @@ export class FolderSync {
   /**
    * @param {string} imgPath
    * @param {string} imgData - image data URL
-   * @param {number} [collectionIndex=0]
+   * @param {CollectionId} [collectionIndex=0]
    */
   static async saveImage(imgPath, imgData, collectionIndex = 0) {
     if (!imgData?.startsWith('data:image/')) {
@@ -269,26 +365,54 @@ export class FolderSync {
   }
 
   /**
-   * Puts a file into the image folder, it is uploaded after that
    * @param {string} filePath
-   * @param {Uint8Array} bytes
-   * @param {{ collectionIndex?: number, isReplacing?: boolean }} [options] - an existing image is replaced only with `isReplacing`
+   * @param {CollectionId} collectionIndex
+   * @param {boolean} isReplacing
+   * @returns {string}
    */
-  static saveFile(filePath, bytes, { collectionIndex = 0, isReplacing = false } = {}) {
+  static #getNewPath(filePath, collectionIndex, isReplacing) {
     let { cfg } = getCollection(collectionIndex);
     let imgPath = getImgPath(cfg, filePath);
     if (!isReplacing && (fs.existsSync(imgPath) || Object.hasOwn(SyncData.get(cfg).read(), imgPath))) {
       throw new Error(`${imgPath} is already in the collection.`);
     }
+    return imgPath;
+  }
+
+  /**
+   * Puts a video into the folder of videos. The user has asked for the new file, so it is uploaded also instead of an old one
+   * @param {string} filePath
+   * @param {import('stream').Readable} stream
+   * @param {{ collectionIndex: CollectionId, isReplacing: boolean }} options
+   */
+  static async saveVideo(filePath, stream, { collectionIndex, isReplacing }) {
+    let imgPath = FolderSync.#getNewPath(filePath, collectionIndex, isReplacing);
+    await writeStreamSafely(imgPath, stream);
+    Activity.get(getCollection(collectionIndex).cfg).add([
+      imgPath,
+    ], 'upload');
+    FolderSync.uploadChanged([
+      imgPath,
+    ], collectionIndex);
+  }
+
+  /**
+   * Puts a file into the image folder, it is uploaded after that
+   * @param {string} filePath
+   * @param {Uint8Array} bytes
+   * @param {{ collectionIndex?: CollectionId, isReplacing?: boolean }} [options] - an existing image is replaced only with `isReplacing`
+   */
+  static saveFile(filePath, bytes, { collectionIndex = 0, isReplacing = false } = {}) {
+    let imgPath = FolderSync.#getNewPath(filePath, collectionIndex, isReplacing);
     writeFileSafely(imgPath, bytes);
-    Activity.get(cfg).add([
+    Activity.get(getCollection(collectionIndex).cfg).add([
       imgPath,
     ], 'upload');
   }
 
   /**
    * @param {string} filePath
-   * @param {number} [collectionIndex=0]
+   * @param {CollectionId} [collectionIndex=0]
    * @returns {Uint8Array | null} content of a local image
    */
   static readFile(filePath, collectionIndex = 0) {
@@ -302,26 +426,28 @@ export class FolderSync {
   /**
    * Repeats failed work
    * @param {string[]} selection
-   * @param {number} [collectionIndex=0]
+   * @param {CollectionId} [collectionIndex=0]
    */
   static async retry(selection, collectionIndex = 0) {
     let activity = Activity.get(getCollection(collectionIndex).cfg);
     let uploads = activity.getFailed(selection, 'upload');
     let downloads = activity.getFailed(selection, 'download');
     let deletions = activity.getFailed(selection, 'delete');
+    let processed = activity.getFailed(selection, 'process');
     // Only the work that is still needed comes back
-    [...downloads, ...deletions].forEach((imgPath) => activity.remove(imgPath));
+    [...downloads, ...deletions, ...processed].forEach((imgPath) => activity.remove(imgPath));
     await Promise.all([
-      uploads.length && FolderSync.#getSyncs()[collectionIndex].start(),
-      FolderSync.fetch(downloads, collectionIndex),
+      uploads.length && FolderSync.#getSync(collectionIndex).start(),
+      downloads.length && FolderSync.fetch(downloads, collectionIndex),
       FolderSync.remove(deletions, collectionIndex),
+      processed.length && FolderSync.updateVideos(collectionIndex),
     ]);
   }
 
   /**
    * Deletes local files that can not be uploaded. An image that is already in the collection stays there with its CDN copy
    * @param {string[]} selection
-   * @param {number} [collectionIndex=0]
+   * @param {CollectionId} [collectionIndex=0]
    */
   static discard(selection, collectionIndex = 0) {
     let activity = Activity.get(getCollection(collectionIndex).cfg);

@@ -23,6 +23,14 @@ export function formatDate(date) {
 /** @param {{ width: string | number, height: string | number }} image */
 export let formatSize = ({ width, height }) => width && height ? `${width} x ${height}` : '';
 
+/** @param {number} bytes */
+export function formatFileSize(bytes) {
+  if (bytes < 1e6) {
+    return `${Math.ceil(bytes / 1e3)} KB`;
+  }
+  return bytes < 1e9 ? `${(bytes / 1e6).toFixed(1)} MB` : `${(bytes / 1e9).toFixed(1)} GB`;
+}
+
 /** @param {string[]} values */
 export function getCommonValue(values) {
   return values.every((value) => value === values[0]) ? values[0] : undefined;
@@ -31,9 +39,10 @@ export function getCommonValue(values) {
 /**
  * @param {Readonly<Object<string, CloudImageDescriptor>>} images
  * @param {string} folder - with a slash at the end
+ * @param {string} [name] - of the files
  * @returns {Fact[]}
  */
-export function getFolderFacts(images, folder) {
+export function getFolderFacts(images, folder, name = 'Images') {
   let imgPaths = findImages(images, {
     folder,
   });
@@ -43,7 +52,7 @@ export function getFolderFacts(images, folder) {
   }, '');
   return [
     {
-      name: 'Images',
+      name,
       text: String(imgPaths.length),
       value: '',
     },

@@ -16,7 +16,7 @@ export async function sync(args) {
   /** @type {CollectionSyncResult[]} */
   let results = await runDashboardCommand(dashboard, 'SYNC');
 
-  results.forEach(({ name, done, failed, errors, error }) => {
+  results.forEach(({ name, isVideo, done, failed, errors, error }) => {
     if (dashboard) {
       // Without the dashboard they are already in the output
       errors.forEach((text) => console.error(`🔴 [${name}] ${text}`));
@@ -24,7 +24,7 @@ export async function sync(args) {
     if (error) {
       console.error(`🔴 [${name}] ${error}`);
     } else {
-      console.log(`${failed ? '🔴' : '✅'} [${name}] Updated images: ${done}, failed: ${failed}`);
+      console.log(`${failed ? '🔴' : '✅'} [${name}] Updated ${isVideo ? 'videos' : 'images'}: ${done}, failed: ${failed}`);
     }
   });
   return results.some(({ failed, error }) => failed || error) ? 1 : 0;

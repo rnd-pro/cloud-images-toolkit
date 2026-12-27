@@ -1,6 +1,6 @@
 /**
  * @typedef {Object} SettingField
- * @property {string} id - name of the field in the config
+ * @property {string} id - name of the field in the config, `video.service` is a field of `video`
  * @property {string} name
  * @property {'text' | 'number' | 'switch' | 'select' | 'chips'} control
  * @property {string} [note]
@@ -163,6 +163,48 @@ export const SETTING_GROUPS = [
     ],
   },
   {
+    name: 'Video',
+    fields: [
+      {
+        id: 'video.service',
+        name: 'Service',
+        control: 'select',
+        note: 'Stores the videos and shows them on your pages',
+        options: {
+          '': 'No videos',
+          youtube: 'YouTube',
+        },
+      },
+      {
+        id: 'video.srcFolder',
+        name: 'Folder',
+        control: 'text',
+        note: 'CIT uploads new videos from here. Keep it out of Git, videos are large',
+        placeholder: './cit-videos/',
+      },
+      {
+        id: 'video.syncDataPath',
+        name: 'Collection file',
+        control: 'text',
+        note: 'The list of videos with descriptions and tags. CIT uploads all videos again if this file is new',
+        placeholder: './cit-video-data.json',
+      },
+      {
+        id: 'video.apiKeyPath',
+        name: 'Google client file',
+        control: 'text',
+        note: 'File of a "Desktop app" client from Google Cloud. CIT adds your sign-in to it. Keep this file out of Git',
+        placeholder: './CIT_YOUTUBE_KEY',
+      },
+      {
+        id: 'video.apiKeyEnv',
+        name: 'Client variable',
+        control: 'text',
+        note: 'Name of the environment variable with the text of this file, for CI. It is used before the file',
+      },
+    ],
+  },
+  {
     name: 'Widgets',
     fields: [
       {
@@ -229,6 +271,12 @@ const FIELDS = new Map(SETTING_GROUPS.flatMap(({ fields }) => fields.map((field)
 export let hasOnlyFieldErrors = ({ fields }) => Object.keys(fields).length > 0 && Object.keys(fields).every((id) => FIELDS.has(id));
 
 /**
+ * @param {Record<string, any>} profile
+ * @param {string} id
+ */
+export let getConfigValue = (profile, id) => id.split('.').reduce((value, name) => value?.[name], profile);
+
+/**
  * @param {string} id
  * @param {CITConfig} profile
  */
@@ -245,8 +293,21 @@ export function getSetting(id, profile) {
         [cdn]: cdn,
       },
     },
-    value: profile[id] ?? defaultValue,
+    value: getConfigValue(profile, id) ?? defaultValue,
   };
+}
+
+/**
+ * @param {Record<string, any>} changed
+ * @param {Record<string, any>} saved
+ * @returns {Record<string, any>} a returned value has its old place, so the undone change is not a change
+ */
+function withSavedOrder(changed, saved) {
+  let names = Object.keys({
+    ...saved,
+    ...changed,
+  }).filter((name) => changed[name] !== undefined);
+  return Object.fromEntries(names.map((name) => [name, changed[name]]));
 }
 
 /**
@@ -259,19 +320,23 @@ export function getSetting(id, profile) {
  */
 export function withConfigValue(profile, saved, id, value) {
   let isEmpty = value === '' || Number.isNaN(value) || Array.isArray(value) && !value.length;
-  let isDefault = value === FIELDS.get(id).defaultValue && !Object.hasOwn(saved, id);
-  /** @type {Record<string, any>} */
-  let changed = {
-    ...profile,
-    [id]: value,
-  };
-  if (isEmpty || isDefault) {
-    delete changed[id];
+  let isDefault = value === FIELDS.get(id).defaultValue && getConfigValue(saved, id) === undefined;
+  let newValue = isEmpty || isDefault ? undefined : value;
+  if (!id.startsWith('video.')) {
+    return /** @type {CITConfig} */ (withSavedOrder({
+      ...profile,
+      [id]: newValue,
+    }, saved));
   }
-  // A returned value has its old place, so the undone change is not a change
-  let names = Object.keys({
-    ...saved,
-    ...changed,
-  }).filter((name) => Object.hasOwn(changed, name));
-  return /** @type {CITConfig} */ (Object.fromEntries(names.map((name) => [name, changed[name]])));
+  let name = id.replace('video.', '');
+  let video = withSavedOrder({
+    // The service is chosen again
+    ...(profile.video || name === 'service' && saved.video),
+    [name]: newValue,
+  }, saved.video || {});
+  let isUsed = Object.keys(video).length > 0 && !(name === 'service' && isEmpty);
+  return /** @type {CITConfig} */ (withSavedOrder({
+    ...profile,
+    video: isUsed ? video : undefined,
+  }, saved));
 }

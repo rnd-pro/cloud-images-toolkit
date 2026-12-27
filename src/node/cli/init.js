@@ -4,6 +4,7 @@ import { parseArgs } from 'util';
 import { CONFIG_FILE, readProfiles } from '../config.js';
 import { BUILT_IN_CDNS, resolveConnector } from '../connectors/index.js';
 import { writeFileSafely } from '../files.js';
+import { VIDEO_DEFAULTS } from '../createVideoCollection.js';
 import { getPath } from '../getPath.js';
 import { ask } from './ask.js';
 
@@ -90,7 +91,14 @@ export async function init(args) {
   }
 
   let profiles = readProfiles();
-  let folders = profiles.map(({ imgSrcFolder }) => imgSrcFolder).filter((folder) => folder && !fs.existsSync(folder));
+  let videos = profiles.filter(({ video }) => video).map(({ video }) => ({
+    ...VIDEO_DEFAULTS,
+    ...video,
+  }));
+  let folders = [
+    ...profiles.map(({ imgSrcFolder }) => imgSrcFolder),
+    ...videos.map(({ srcFolder }) => srcFolder),
+  ].filter((folder) => folder && !fs.existsSync(folder));
   new Set(folders).forEach((folder) => {
     fs.mkdirSync(folder, {
       recursive: true,
@@ -98,8 +106,14 @@ export async function init(args) {
     console.log(`✅ Created ${folder}`);
   });
 
-  let ignoredLines = addToGitignore(profiles.flatMap(({ imgSrcFolder, apiKeyPath }) => [
-    imgSrcFolder && `${imgSrcFolder.replace(/\/+$/, '')}/`,
+  let ignoredLines = addToGitignore([
+    ...profiles.map(({ imgSrcFolder, apiKeyPath }) => ({
+      srcFolder: imgSrcFolder,
+      apiKeyPath,
+    })),
+    ...videos,
+  ].flatMap(({ srcFolder, apiKeyPath }) => [
+    srcFolder && `${srcFolder.replace(/\/+$/, '')}/`,
     apiKeyPath,
   ]).filter(Boolean));
   if (ignoredLines.length) {

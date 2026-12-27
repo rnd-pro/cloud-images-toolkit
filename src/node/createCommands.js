@@ -49,6 +49,35 @@ export function createCommands(send, sendToOthers, getPort) {
     DISCARD: async (data) => FolderSync.discard(data.selection, data.collectionIndex),
     CLEAR_ACTIVITY: async (data) => Activity.get(getCollection(data.collectionIndex).cfg).clear(data.state),
     SYNC: async (data) => data?.collectionIndex === undefined ? FolderSync.syncAll() : FolderSync.sync(data.collectionIndex),
+    UPLOAD_CHANGED: async (data) => FolderSync.uploadChanged(data.selection, data.collectionIndex),
+    GET_ACCOUNT: async ({ collectionIndex }) => {
+      let { cfg, videoConnector } = getCollection(collectionIndex);
+      return videoConnector.getAccount(cfg, Activity.get(cfg).request);
+    },
+    SIGN_IN: async ({ collectionIndex }) => {
+      let { cfg, videoConnector } = getCollection(collectionIndex);
+      let { url, result } = await videoConnector.signIn(cfg, Activity.get(cfg).request);
+      result.then(async () => {
+        [
+          send,
+          sendToOthers,
+        ].forEach((notify) => notify('UPDATE'));
+        send('TEXT', `${videoConnector.name} is connected.`);
+        FolderSync.sync(collectionIndex);
+        await FolderSync.updateVideos(collectionIndex);
+      }).catch((error) => send('TEXT', `🔴 ${error.message}`));
+      return {
+        url,
+      };
+    },
+    SET_VISIBILITY: async ({ selection, visibility, collectionIndex }) => {
+      let { failed, errors } = await FolderSync.setVisibility(selection, visibility, collectionIndex);
+      send('UPDATE');
+      sendToOthers('UPDATE');
+      if (failed) {
+        send('TEXT', `🔴 Videos that are not changed: ${failed}. ${errors[0]}`);
+      }
+    },
     UPLOAD_AGAIN: async (data) => FolderSync.uploadAgain(data.selection, data.collectionIndex),
     CHECK: async ({ collectionIndex }) => checkCollection(getCollection(collectionIndex), {
       onProgress: (done, total) => send('CHECK', {

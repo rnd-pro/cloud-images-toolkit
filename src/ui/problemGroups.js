@@ -51,6 +51,7 @@ const FIXED_BY = {
     'canUploadAgain',
     'outdated',
   ],
+  process: [],
 };
 
 /**

@@ -1,3 +1,4 @@
+import { isVideoId } from '../../../iso/collectionId.js';
 import { configs } from '../../../node/CFG.js';
 import { getCountText } from '../../../iso/getCountText.js';
 import { withoutFixed } from '../../problemGroups.js';
@@ -95,10 +96,11 @@ export function getProblemsState(ui) {
 
     showCheck,
 
-    updateReport: (/** @type {ActivityUpdate & { collectionIndex: number }} */ { collectionIndex, tasks }) => {
-      let check = checks[collectionIndex];
-      let report = check.report && withoutFixed(check.report, tasks);
-      if (report !== check.report) {
+    updateReport: (/** @type {ActivityUpdate & { collectionIndex: CollectionId }} */ { collectionIndex, tasks }) => {
+      // Videos are not checked
+      let check = isVideoId(collectionIndex) ? null : checks[collectionIndex];
+      let report = check?.report && withoutFixed(check.report, tasks);
+      if (report && report !== check.report) {
         check.report = report;
         showCheck();
       }

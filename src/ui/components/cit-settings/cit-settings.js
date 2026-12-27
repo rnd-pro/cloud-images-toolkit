@@ -1,6 +1,6 @@
 import Symbiote from '@symbiotejs/symbiote';
 import { configs, profiles } from '../../../node/CFG.js';
-import { SETTING_GROUPS, hasOnlyFieldErrors, withConfigValue } from '../../settingFields.js';
+import { SETTING_GROUPS, getConfigValue, hasOnlyFieldErrors, withConfigValue } from '../../settingFields.js';
 import { WsClient } from '../../WsClient.js';
 import '../cit-json/cit-json.js';
 import './cit-config-setting.js';
@@ -136,7 +136,7 @@ export class CitSettings extends Symbiote {
     this.#errors = this.#errors.map((error) => error.collectionIndex === this.#index ? {
       ...error,
       fields: Object.fromEntries(Object.entries(error.fields).filter(([field]) => {
-        return JSON.stringify(profile[field]) === JSON.stringify(old[field]);
+        return JSON.stringify(getConfigValue(profile, field)) === JSON.stringify(getConfigValue(old, field));
       })),
     } : error).filter(({ fields }) => Object.keys(fields).length);
     this.#update();
@@ -238,7 +238,8 @@ export class CitSettings extends Symbiote {
     this.sub('APP/settingsTab', () => this.#update());
   }
 
-  open() {
+  /** @param {string} [groupName] - without it the settings are open from the top */
+  open(groupName) {
     this.#index = this.$['APP/collectionIndex'];
     this.#group = 0;
     this.#profiles = [...profiles];
@@ -248,6 +249,10 @@ export class CitSettings extends Symbiote {
     this.#update();
     this.ref.dialog.showModal();
     this.ref.form.scrollTop = 0;
+    if (groupName) {
+      let group = SETTING_GROUPS.findIndex(({ name }) => name === groupName);
+      this.#scrollTo(this.ref.form.querySelectorAll('section')[group], group);
+    }
   }
 }
 

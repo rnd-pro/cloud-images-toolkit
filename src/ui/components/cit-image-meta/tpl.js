@@ -11,8 +11,8 @@ export const template = html`
       <button remove title="Remove">${icon('close')}</button>
     </template>
   </div>
-  <input type="text" placeholder="Add tag" list="cit-known-tags" ref="tag" ${{onchange: 'onTagInput', onkeydown: 'onFieldKey'}}>
-  <datalist id="cit-known-tags" ref="knownTags"></datalist>
+  <input type="text" placeholder="Add tag" ref="tag" ${{onchange: 'onTagInput', onkeydown: 'onFieldKey'}}>
+  <datalist ref="knownTags"></datalist>
 </div>
 <button ${{'@hidden': '!isMany', '@disabled': '!hasChanges', onclick: 'onApply'}}>${icon('save')}Apply to selection</button>
 `;

@@ -1,5 +1,5 @@
 import Symbiote, { html } from '@symbiotejs/symbiote';
-import { getSetting } from '../../settingFields.js';
+import { getConfigValue, getSetting } from '../../settingFields.js';
 import '../cit-setting-control/cit-setting-control.js';
 
 /** A field of the config with a short explanation, or with the reason why its value is wrong */
@@ -23,7 +23,7 @@ export class ConfigSetting extends Symbiote {
     this.$.name = name;
     this.$.note = error || note;
     this.$.isWrong = Boolean(error);
-    this.$.isChanged = JSON.stringify(profile[id]) !== JSON.stringify(savedProfile[id]);
+    this.$.isChanged = JSON.stringify(getConfigValue(profile, id)) !== JSON.stringify(getConfigValue(savedProfile, id));
   };
 
   renderCallback() {

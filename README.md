@@ -30,13 +30,13 @@ A powerful toolkit for managing image collections directly in your codebase, wit
   - [ImageKit](https://imagekit.io/)
   - [Bunny.net](https://bunny.net/)
 - Custom CDN endpoints via URL templates, or your own connector module for any other storage
+- [Videos on YouTube](#videos-on-youtube): put a file into a folder and get the player code for your page
 - Data-to-image encoding for the uniform asset control workflow (store your widgets data directly in image CDN)
 - Image editing in the dashboard: crop, rotate, straighten, light, color and watermarks, also for many images at once. The original stays, and the edits can be changed later
 - MCP server for AI agents: describe images, find them, get the embed code, create widgets and stories
 
 ## Coming soon
 
-- Video publishing & video collections view
 - Built-in AI image generation support and prompt editor
 - Additional tag-based grouping and filtering
 
@@ -87,11 +87,11 @@ npm run cit
 
 ## Command line
 
-- `cit` opens the dashboard and uploads new and changed images while it is running.
+- `cit` opens the dashboard and uploads new and changed images, and new videos, while it is running.
 - `cit init` creates the config, the image folder and the `.gitignore` entries. Existing files keep their content. You can name the CDN, for example `cit init cloudinary`.
-- `cit sync` uploads new and changed images and exits.
+- `cit sync` uploads new and changed images, and new videos, and exits.
 - `cit mcp` gives an AI agent access to the collections, see [AI agents](#ai-agents).
-- `cit check` finds problems without changing anything: images that are not uploaded, images that are missing on the CDN, old local files and a damaged sync data file. It requests every image from the CDN, use `cit check --offline` to skip this. "Check for problems" in the collection menu of the dashboard does the same check, shows the images and can repair most of the problems.
+- `cit check` finds problems without changing anything: images that are not uploaded, images that are missing on the CDN, old local files and a damaged sync data file. It requests every image from the CDN, use `cit check --offline` to skip this. Videos are not checked. "Check for problems" in the collection menu of the dashboard does the same check, shows the images and can repair most of the problems.
 
 `cit sync` and `cit check` exit with code 1 if something is wrong, so they can stop a commit or a CI job. Without installation, use `npx cloud-images-toolkit` instead of `cit`, for example `npx cloud-images-toolkit init`.
 
@@ -296,6 +296,49 @@ Omit the `cdn` field and provide all URL templates manually. CIT will use `Beare
   "removeUrlTemplate": "https://..."
 }
 ```
+
+## Videos on YouTube
+
+A collection can have videos too. They have their own folder and their own data file, images do not change. Choose YouTube in "Settings", "Video", or add this to the config of the collection:
+
+```json
+{
+  "video": {
+    "service": "youtube",
+    "srcFolder": "./cit-videos/",
+    "syncDataPath": "./cit-video-data.json",
+    "apiKeyPath": "./CIT_YOUTUBE_KEY"
+  }
+}
+```
+
+Only `service` is required, the other values are the defaults.
+
+### Connect your channel
+
+CIT uploads videos through your own project in Google Cloud, so your files and your sign-in go only to Google:
+
+1. Create a project in the [Google Cloud console](https://console.cloud.google.com/) and enable "YouTube Data API v3" in its API library.
+2. Set up the consent screen for external users, and add your Google account to the test users.
+3. Create an OAuth client of the type "Desktop app". Download its JSON file and save it as `CIT_YOUTUBE_KEY` in the project folder.
+4. Open the Video tab of the dashboard, press "Connect YouTube" and choose the account of the channel. Do it in a browser on the computer where CIT runs.
+
+After the sign-in CIT adds it to the same file. Everybody who has this file can manage your channel, so keep it and the video folder out of git. `cit init` adds both to `.gitignore`, also for a config that you already have.
+
+- While the project in Google Cloud is in the "Testing" state, the sign-in ends after 7 days, and you connect the channel again. Publish the app there to keep it longer. Google shows a warning about an unverified app then, because only you know this project.
+- To upload from a CI server, set the name of an environment variable in `apiKeyEnv` of the `video` part. Its value is the text of the file after the sign-in.
+
+### How videos are uploaded
+
+- A new file in the video folder is uploaded at once, as an unlisted video: only people with the link and visitors of your pages can see it. Its title is the name of the file. "Who can see it" in the right panel makes it private or public.
+- Videos are uploaded one after another. After a lost connection CIT goes on from the same place.
+- YouTube processes a new video for minutes or hours. The dashboard shows it, and the length and the cover appear at the end.
+- YouTube can not replace a video. If you change a file, CIT only marks it. "Upload as new video" in the right panel uploads it with a new link, the old video stays until you delete it.
+- The description and the tags at the time of the upload go to YouTube too. Later changes stay in CIT.
+- YouTube does not give the original file back, so keep your own copy of it.
+- "Copy embed code" gives the player for your page, "Copy link" the address on YouTube.
+
+Limits of YouTube: 100 uploads a day for a project, and videos over 15 minutes only from a verified account. Whether videos are made for kids comes from the settings of your channel.
 
 ## Synchronization
 

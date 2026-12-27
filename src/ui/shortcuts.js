@@ -21,11 +21,21 @@ const EDITS_KEYS = {
 };
 
 /** @type {Shortcuts} */
-const GRID_KEYS = {
-  ...EDITS_KEYS,
-  Backspace: (state) => state.onFolderUp(),
+const LIST_KEYS = {
   Enter: (state) => state.onSelectionOpen(),
   ' ': (state) => state.onSelectionOpen(),
+};
+
+/** @type {Shortcuts} */
+const FOLDER_KEYS = {
+  ...LIST_KEYS,
+  Backspace: (state) => state.onFolderUp(),
+};
+
+/** @type {Shortcuts} */
+const GRID_KEYS = {
+  ...FOLDER_KEYS,
+  ...EDITS_KEYS,
 };
 
 /** @type {Shortcuts} */
@@ -75,12 +85,6 @@ const IMAGE_EDITOR_KEYS = {
   l: VIEWER_KEYS.l,
   w: VIEWER_KEYS.w,
   o: (state) => state.onCompareClick(),
-};
-
-/** @type {Shortcuts} */
-const LIST_KEYS = {
-  Enter: (state) => state.onSelectionOpen(),
-  ' ': (state) => state.onSelectionOpen(),
 };
 
 /** @type {Shortcuts} */
@@ -146,6 +150,7 @@ function getViewKeys(state) {
     images: state.isEditing ? IMAGE_EDITOR_KEYS : state.openedId ? VIEWER_KEYS : GRID_KEYS,
     ims: state.isWidgetShown ? EDITOR_KEYS : LIST_KEYS,
     stories: state.isMapShown ? MAP_KEYS : state.isStoryShown ? STORY_KEYS : LIST_KEYS,
+    video: FOLDER_KEYS,
   };
   return views[state['APP/uiCtx']] || {};
 }

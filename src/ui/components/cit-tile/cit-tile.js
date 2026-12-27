@@ -19,6 +19,13 @@ export class CitTile extends Symbiote {
     isPale: false,
     hasPicture: true,
     hint: '',
+    isVideo: false,
+    isChanged: false,
+    duration: '',
+    status: '',
+    statusIcon: '',
+    /** Width of the bar */
+    progress: '',
   };
 }
 
@@ -90,6 +97,74 @@ cit-tile {
     font-size: 48px;
   }
 
+  [video] [picture] {
+    align-self: center;
+    aspect-ratio: 16 / 9;
+    background-color: var(--color-1);
+    border-radius: 2px;
+  }
+
+  [badge] {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    padding: 0 5px;
+    background-color: rgba(0, 0, 0, .75);
+    border-radius: var(--radius-min);
+    color: var(--color-2);
+    font-variant-numeric: tabular-nums;
+
+    &[changed] {
+      right: auto;
+      left: 4px;
+      color: var(--color-warning);
+    }
+
+    &[hidden],
+    &:empty {
+      display: none;
+    }
+  }
+
+  [process] {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+
+    &[hidden] {
+      display: none;
+    }
+
+    [icon='error'] {
+      color: var(--color-warning);
+    }
+
+    [icon='progress_activity'] {
+      animation: spin 1.5s linear infinite;
+    }
+  }
+
+  [bar] {
+    width: 60%;
+    height: 3px;
+    background-color: rgba(255, 255, 255, .2);
+    border-radius: 2px;
+    overflow: hidden;
+
+    &[hidden] {
+      display: none;
+    }
+
+    div {
+      height: 100%;
+      background-color: var(--color-value);
+    }
+  }
+
   [folder] cit-preview {
     margin-top: 7px;
     padding: 6px;
@@ -145,10 +220,17 @@ cit-tile {
 `;
 
 CitTile.template = html`
-<div tile ${{'@folder': 'isFolder', '@selected': 'isSelected', '@title': 'hint'}}>
+<div tile ${{'@folder': 'isFolder', '@video': 'isVideo', '@selected': 'isSelected', '@title': 'hint'}}>
   <div picture ${{'@pale': 'isPale', '@empty': '!hasPicture'}}>
     <cit-preview ${{'$.size': 'size', '$.content': 'content'}}></cit-preview>
     <span class="material-symbols-outlined" ${{'@mark': 'state'}}>{{mark}}</span>
+    <div process ${{'@hidden': '!status'}}>
+      <span class="material-symbols-outlined" ${{'@icon': 'statusIcon'}}>{{statusIcon}}</span>
+      <div>{{status}}</div>
+      <div bar ${{'@hidden': '!progress'}}><div ${{'style.width': 'progress'}}></div></div>
+    </div>
+    <span badge>{{duration}}</span>
+    <span badge changed ${{'@hidden': '!isChanged'}}>Changed</span>
   </div>
   <div name ${{'@edited': 'isEdited'}}><span>{{name}}</span><small>{{count}}</small></div>
 </div>

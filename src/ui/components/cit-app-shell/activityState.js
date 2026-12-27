@@ -1,4 +1,4 @@
-import { configs } from '../../../node/CFG.js';
+import { collectionIds } from '../../../node/CFG.js';
 
 /**
  * @typedef {Object} CollectionActivity
@@ -7,20 +7,20 @@ import { configs } from '../../../node/CFG.js';
  */
 
 /**
- * Uploads, downloads and deletions of all collections
+ * Work with the images and videos of all collections
  * @param {any} ui - `cit-ui`
  */
 export function getActivityState(ui) {
-  /** @type {CollectionActivity[]} */
-  let activities = configs.map(() => ({
+  /** @type {Map<CollectionId, CollectionActivity>} */
+  let activities = new Map(collectionIds.map((id) => [id, {
     tasks: new Map(),
     pausedUntil: 0,
-  }));
+  }]));
 
   return {
     activities,
-    /** The active collection */
-    tasks: activities[0].tasks,
+    /** The current library */
+    tasks: activities.get(0).tasks,
 
     onActivityOpen: () => {
       ui.ref.activity.open();
@@ -33,8 +33,8 @@ export function getActivityState(ui) {
       });
     },
 
-    updateActivity: (/** @type {ActivityUpdate & { collectionIndex: number }} */ { collectionIndex, tasks, removed, pause }) => {
-      let activity = activities[collectionIndex];
+    updateActivity: (/** @type {ActivityUpdate & { collectionIndex: CollectionId }} */ { collectionIndex, tasks, removed, pause }) => {
+      let activity = activities.get(collectionIndex);
       removed.forEach((imgPath) => activity.tasks.delete(imgPath));
       tasks.forEach((task) => activity.tasks.set(task.imgPath, task));
       activity.pausedUntil = pause && Date.now() + pause;

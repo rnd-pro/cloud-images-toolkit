@@ -1,11 +1,13 @@
+import { getCollectionIndex, isVideoId } from '../iso/collectionId.js';
+
 /**
- * @param {number} [collectionIndex=0]
+ * @param {CollectionId} [libraryId=0]
  * @param {(text: string) => void} [onError]
  * @returns {Promise<Object<string, CloudImageDescriptor>>}
  */
-export async function getCloudImagesData(collectionIndex = 0, onError) {
+export async function getCloudImagesData(libraryId = 0, onError) {
   try {
-    let response = await window.fetch(`./sync-data/${collectionIndex}.json`);
+    let response = await window.fetch(`./${isVideoId(libraryId) ? 'video-data' : 'sync-data'}/${getCollectionIndex(libraryId)}.json`);
     if (!response.ok) {
       throw new Error(await response.text());
     }

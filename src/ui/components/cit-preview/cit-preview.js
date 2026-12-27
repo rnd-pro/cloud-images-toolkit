@@ -117,7 +117,8 @@ cit-preview {
     background: var(--ground);
     border-radius: 2px;
 
-    &[broken] {
+    &[broken],
+    &[src=''] {
       visibility: hidden;
     }
 

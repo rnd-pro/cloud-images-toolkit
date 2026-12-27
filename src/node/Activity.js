@@ -101,6 +101,19 @@ export class Activity {
       imgPath,
       state,
       error,
+      progress: undefined,
+    });
+  }
+
+  /**
+   * @param {string} imgPath
+   * @param {number} [progress] - from 0 to 1, if it is known
+   */
+  setProgress(imgPath, progress) {
+    this.#set({
+      ...this.#tasks.get(imgPath),
+      state: 'running',
+      progress,
     });
   }
 
@@ -113,6 +126,11 @@ export class Activity {
       this.#images[imgPath] = image;
     }
     this.update(imgPath, 'done');
+  }
+
+  /** @param {string[]} imgPaths - images with new data that the dashboards load themselves, the next update must not replace it */
+  dropImages(imgPaths) {
+    imgPaths.forEach((imgPath) => delete this.#images[imgPath]);
   }
 
   /** @param {string} imgPath */

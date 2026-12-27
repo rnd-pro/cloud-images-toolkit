@@ -14,9 +14,10 @@ import { getFilesAndFolders } from './getFilesAndFolders.js';
  * @property {string} [hint]
  * @property {boolean} [isBroken]
  * @property {boolean} [isEdited]
+ * @property {CloudImageDescriptor} [video]
  */
 
-/** @typedef {'name' | 'date' | 'size'} SortType */
+/** @typedef {'name' | 'date' | 'size' | 'duration'} SortType */
 
 /** @param {CloudImageDescriptor} image */
 let getArea = ({ width, height }) => Number(width) * Number(height) || 0;
@@ -28,6 +29,7 @@ let getArea = ({ width, height }) => Number(width) * Number(height) || 0;
 const SORTERS = {
   date: (a, b) => (b.uploadDate || '').localeCompare(a.uploadDate || ''),
   size: (a, b) => getArea(b) - getArea(a),
+  duration: (a, b) => (b.duration || 0) - (a.duration || 0),
 };
 
 /**

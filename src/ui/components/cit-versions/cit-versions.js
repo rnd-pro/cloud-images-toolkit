@@ -1,4 +1,5 @@
 import Symbiote, { html, css } from '@symbiotejs/symbiote';
+import { isVideoId } from '../../../iso/collectionId.js';
 import { icon } from '../../icon.js';
 import { getVersionList } from '../../getVersionList.js';
 import '../cit-preview/cit-preview.js';
@@ -30,7 +31,8 @@ export class CitVersions extends Symbiote {
       return;
     }
     let versionId = this.$['^versionId'];
-    this.$.canUse = Boolean(versionId);
+    // A video service does not give the files back
+    this.$.canUse = Boolean(versionId) && !isVideoId(this.$['^libraryId']);
     this.$.deleteText = versionId ? 'Delete' : 'Delete old versions';
     this.$.rows = getVersionList(image).map(({ cdnId, date, size, isCurrent }) => ({
       id: cdnId,

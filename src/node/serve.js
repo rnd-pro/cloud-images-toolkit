@@ -3,7 +3,7 @@ import { WebSocketServer } from 'ws';
 import fs from 'fs';
 import http from 'http';
 import { Activity } from './Activity.js';
-import { configHash, configs, host, port, profiles } from './CFG.js';
+import { collectionIds, configHash, configs, getCollection, host, port, profiles, videoConfigs } from './CFG.js';
 import indexHtml from '../ui/index.html.js';
 import { writeFileSafely } from './files.js';
 import FolderSync from './FolderSync.js';
@@ -14,6 +14,7 @@ import { isLocalRequest } from './isLocalRequest.js';
 import { handleLocalImage } from './localImages.js';
 import { saveDashboardAddress } from './openDashboard.js';
 import { StorySync } from './StorySync.js';
+import { getVideoId } from '../iso/collectionId.js';
 
 /** Only these values go to the browser: a connector can keep secrets in the config */
 const BROWSER_FIELDS = [
@@ -25,24 +26,34 @@ const BROWSER_FIELDS = [
   'previewUrlTemplate',
   'originalUrlTemplate',
   'imsUrlTemplate',
+  'pageUrlTemplate',
+  'playerUrlTemplate',
 ];
 
-let browserConfigs = configs.map((cfg) => Object.fromEntries(BROWSER_FIELDS.map((field) => [field, cfg[field]])));
+/** @param {CITConfig} cfg */
+let getBrowserConfig = (cfg) => Object.fromEntries(BROWSER_FIELDS.map((field) => [field, cfg[field]]));
+
+let browserConfigs = configs.map(getBrowserConfig);
+
+let browserVideoConfigs = Object.fromEntries(Object.entries(videoConfigs).map(([id, cfg]) => [id, getBrowserConfig(cfg)]));
 
 /** Values that the user edits in the dashboard */
 let browserProfiles = profiles.map(({ apiKey, ...profile }) => profile);
 
 let browserConfigModule = [
   `export const configs = ${JSON.stringify(browserConfigs)};`,
+  `export const videoConfigs = ${JSON.stringify(browserVideoConfigs)};`,
+  `export const collectionIds = ${JSON.stringify(collectionIds)};`,
   `export const profiles = ${JSON.stringify(browserProfiles)};`,
   'export const CFG = configs[0];',
   'export default CFG;',
 ].join('\n');
 
 // Ensure sync data files exist for all collections
-for (let cfg of configs) {
-  if (!fs.existsSync(cfg.syncDataPath)) {
-    writeFileSafely(cfg.syncDataPath, '{}');
+for (let id of collectionIds) {
+  let { syncDataPath } = getCollection(id).cfg;
+  if (!fs.existsSync(syncDataPath)) {
+    writeFileSafely(syncDataPath, '{}');
   }
 }
 
@@ -78,6 +89,7 @@ const COLLECTION_DATA = {
   'ims-data': (collectionIndex) => ImsSync.getList(collectionIndex),
   'ims-files': (collectionIndex) => ImsSync.getFiles(collectionIndex),
   'stories': (collectionIndex) => StorySync.getFolders(collectionIndex),
+  'video-data': (collectionIndex) => FolderSync.getVideos(getVideoId(collectionIndex)),
 };
 
 /**
@@ -197,8 +209,8 @@ wss.on('connection', (ws) => {
     }));
   };
 
-  configs.forEach((cfg, collectionIndex) => {
-    let { snapshot } = Activity.get(cfg);
+  collectionIds.forEach((collectionIndex) => {
+    let { snapshot } = Activity.get(getCollection(collectionIndex).cfg);
     if (snapshot.tasks.length) {
       send('ACTIVITY', {
         collectionIndex,
@@ -245,20 +257,23 @@ httpServer.listen(port, host, () => {
     port: usedPort,
   });
   saveDashboardAddress(host, usedPort);
-  for (let cfg of configs) {
-    console.log(`✅ [${cfg.name}] Watching: ${cfg.imgSrcFolder}`);
-  }
+  collectionIds.map((id) => getCollection(id).cfg).forEach(({ name, imgSrcFolder }) => {
+    console.log(`✅ [${name}] Watching: ${imgSrcFolder}`);
+  });
   console.log(`✅ Cloud Images Toolkit dashboard is available at http://localhost:${usedPort}`);
 
-  configs.forEach((cfg, collectionIndex) => {
-    Activity.get(cfg).onUpdate = (update) => broadcast('ACTIVITY', {
+  collectionIds.forEach((collectionIndex) => {
+    Activity.get(getCollection(collectionIndex).cfg).onUpdate = (update) => broadcast('ACTIVITY', {
       collectionIndex,
       ...update,
     });
   });
-  FolderSync.startAll(({ failed }) => {
+  FolderSync.startAll(({ done, failed }, { videoConnector }) => {
     broadcast('UPDATE');
-    broadcast('TEXT', failed ? `🔴 Uploading finished, failed images: ${failed}.` : 'Uploading finished successfully!');
+    if (done || failed) {
+      let name = videoConnector ? 'videos' : 'images';
+      broadcast('TEXT', failed ? `🔴 Uploading finished, failed ${name}: ${failed}.` : 'Uploading finished successfully!');
+    }
   });
   ImsSync.startAll(() => broadcast('UPDATE_IMS'));
 });

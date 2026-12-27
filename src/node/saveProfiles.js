@@ -3,6 +3,7 @@ import { configHash, host, profiles } from './CFG.js';
 import { CONFIG_FILE, getConfigHash, readRawConfig } from './config.js';
 import { ConfigError } from './ConfigError.js';
 import { createCollection } from './createCollection.js';
+import { checkVideoPaths, createVideoCollection } from './createVideoCollection.js';
 import { writeFileSafely } from './files.js';
 
 const LISTS = [
@@ -38,6 +39,7 @@ async function checkProfile(profile, index) {
     throw new Error('Invalid collection profile');
   }
   await createCollection(profile, index);
+  createVideoCollection(profile, '');
   let { imgUrlTemplate, httpPort = 0 } = profile;
   let wrongList = LISTS.find((field) => {
     return !Array.isArray(profile[field]) || !profile[field].length || !profile[field].every((item) => item && typeof item === 'string');
@@ -91,7 +93,10 @@ export async function saveProfiles(changes, usedPort) {
 
   let indexes = Object.keys(changes).map(Number).filter((index) => profiles[index]);
   for (let index of indexes) {
-    await run(index, () => checkProfile(changes[index], index));
+    await run(index, async () => {
+      await checkProfile(changes[index], index);
+      checkVideoPaths(newProfiles, index);
+    });
   }
 
   // One dashboard has all collections, the first value is used

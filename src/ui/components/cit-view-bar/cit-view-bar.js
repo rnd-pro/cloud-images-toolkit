@@ -5,6 +5,7 @@ import { IMAGES_SOURCE } from './imagesSource.js';
 import { PROBLEMS_SOURCE } from './problemsSource.js';
 import { STORIES_SOURCE } from './storiesSource.js';
 import { template } from './tpl.js';
+import { VIDEOS_SOURCE } from './videosSource.js';
 import { WIDGETS_SOURCE } from './widgetsSource.js';
 
 /** @typedef {import('../cit-menu/cit-menu.js').MenuItem} MenuItem */
@@ -43,6 +44,7 @@ const SOURCES = {
   problems: PROBLEMS_SOURCE,
   widgets: WIDGETS_SOURCE,
   stories: STORIES_SOURCE,
+  videos: VIDEOS_SOURCE,
 };
 
 /** Path, search, filter and sorting of the view, tile size and background */

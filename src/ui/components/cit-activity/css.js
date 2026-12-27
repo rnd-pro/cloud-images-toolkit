@@ -20,6 +20,7 @@ cit-activity {
 
   [bar] {
     width: 140px;
+    min-width: 20px;
     height: 3px;
     border-radius: 2px;
     background: linear-gradient(90deg, var(--color-accent) var(--progress), rgba(255, 255, 255, .2) 0);

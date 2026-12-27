@@ -166,7 +166,7 @@ CitLeftPanel.template = html`
       ${{onclick: '^onTabOpen'}}
       title="Open in a New Tab">${icon('open_in_new')}</button>
   </div>
-  <div ui-ctx="images" ${{'@hidden': '!^isBrowsing'}}>
+  <div ui-ctx="images video" ${{'@hidden': '!^isBrowsing'}}>
     <button round
       ${{'@disabled': '!hasFolders', onclick: '^onTreeToggle'}}
       title="Folders">
@@ -198,7 +198,7 @@ CitLeftPanel.template = html`
       ${{'@disabled': '!^canRunStory', onclick: '^onStoryTabOpen'}}
       title="Open in a New Tab">${icon('open_in_new')}</button>
   </div>
-  <div ui-ctx="images ims stories" ${{'@hidden': '!!^isItemOpen'}}>
+  <div ui-ctx="images ims stories video" ${{'@hidden': '!!^isItemOpen'}}>
     <button round
       ${{onclick: '^scrollTop'}}
       title="Scroll to Top">${icon('arrow_upward')}</button>

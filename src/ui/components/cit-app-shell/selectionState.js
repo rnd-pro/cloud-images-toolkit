@@ -4,6 +4,7 @@ import { sortBySubNumber } from '../../../iso/sortBySubNumber.js';
 import { getCountText } from '../../../iso/getCountText.js';
 import { getImagesQuestion } from '../../deleteQuestions.js';
 import { getWidgets } from '../../getWidgets.js';
+import { getItemName } from '../../library.js';
 import { getWidgetUses } from '../../getWidgetUses.js';
 import { getWidgetName } from '../../widgetItems.js';
 import { WsClient } from '../../WsClient.js';
@@ -57,7 +58,7 @@ export function getSelectionState(ui) {
         return ui.$.images[path].cdnId;
       });
       await navigator.clipboard.writeText(JSON.stringify(selection, undefined, 2));
-      ui.$.message = `Selection of ${getCountText(ui.$.selection.length, 'image')} is copied to clipboard in JSON format`;
+      ui.$.message = `Selection of ${getCountText(ui.$.selection.length, getItemName(ui.$.libraryId))} is copied to clipboard in JSON format`;
     },
 
     onRemove: async () => {

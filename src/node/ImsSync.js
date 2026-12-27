@@ -130,7 +130,7 @@ export class ImsSync {
   /**
    * @param {string} hash
    * @param {any} data
-   * @param {number} [collectionIndex=0]
+   * @param {CollectionId} [collectionIndex=0]
    */
   static save(hash, data, collectionIndex = 0) {
     let { cfg } = getCollection(collectionIndex);
@@ -139,7 +139,7 @@ export class ImsSync {
 
   /**
    * @param {string} hash
-   * @param {number} [collectionIndex=0]
+   * @param {CollectionId} [collectionIndex=0]
    */
   static delete(hash, collectionIndex = 0) {
     let { cfg } = getCollection(collectionIndex);

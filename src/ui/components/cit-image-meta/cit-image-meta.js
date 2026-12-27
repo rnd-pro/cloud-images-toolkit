@@ -1,13 +1,18 @@
 import Symbiote from '@symbiotejs/symbiote';
+import { isVideoId } from '../../../iso/collectionId.js';
 import { countTags } from '../../../iso/countTags.js';
+import { getCountText } from '../../../iso/getCountText.js';
 import { compareBySubNumber } from '../../../iso/sortBySubNumber.js';
 import { getCommonValue } from '../../getFacts.js';
 import { getMetaUpdate } from '../../getMetaUpdate.js';
+import { getItemName } from '../../library.js';
 import { WsClient } from '../../WsClient.js';
 import { styles } from './css.js';
 import { template } from './tpl.js';
 
-/** Description and tags: changes of one image are saved at once, changes of several images after a confirmation */
+let fieldsCount = 0;
+
+/** Description and tags of images, or of videos with the attribute `videos`: changes of one are saved at once, changes of several after a confirmation */
 export class CitImageMeta extends Symbiote {
 
   /**
@@ -89,7 +94,8 @@ export class CitImageMeta extends Symbiote {
 
   /** @returns {string[]} */
   get #selection() {
-    return this.$['^selection'].filter((imgPath) => Object.hasOwn(this.$['^images'], imgPath));
+    let isUsed = isVideoId(this.$['^libraryId']) === this.hasAttribute('videos');
+    return isUsed ? this.$['^selection'].filter((imgPath) => Object.hasOwn(this.$['^images'], imgPath)) : [];
   }
 
   /**
@@ -136,7 +142,7 @@ export class CitImageMeta extends Symbiote {
         cmd: 'EDIT',
         data: {
           update,
-          collectionIndex: this.$['APP/collectionIndex'],
+          collectionIndex: this.$['^libraryId'],
           isSilent: !this.$.isMany,
         },
       });
@@ -161,7 +167,7 @@ export class CitImageMeta extends Symbiote {
       // The same value has to replace the typed text too
       this.ref.alt.value = alt || '';
     }
-    this.$.altPlaceholder = size === 1 ? 'Description' : alt === undefined ? 'Different descriptions' : `Description for ${size} images`;
+    this.$.altPlaceholder = size === 1 ? 'Description' : alt === undefined ? 'Different descriptions' : `Description for ${getCountText(size, getItemName(this.$['^libraryId']))}`;
 
     let tags = countTags(selected);
     this.#addedTags.forEach((name) => tags.set(name, size));
@@ -178,6 +184,8 @@ export class CitImageMeta extends Symbiote {
   }
 
   renderCallback() {
+    this.ref.knownTags.id = `cit-known-tags-${++fieldsCount}`;
+    this.ref.tag.setAttribute('list', this.ref.knownTags.id);
     this.sub('^selection', () => {
       this.#resetChanges();
       this.#update(true);

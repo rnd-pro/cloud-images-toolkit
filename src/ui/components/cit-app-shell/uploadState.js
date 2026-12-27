@@ -1,4 +1,4 @@
-import { configs } from '../../../node/CFG.js';
+import { getLibraryConfig } from '../../library.js';
 import { getNewPaths } from '../../newImages.js';
 import { readDroppedFiles } from '../../readDroppedFiles.js';
 import { uploadFiles } from '../../uploadFiles.js';
@@ -9,7 +9,7 @@ import { getUploadPlan, withFreeNames } from '../../uploadPlan.js';
  * @param {any} ui - `cit-ui`
  */
 export function getUploadState(ui) {
-  let getImgTypes = () => configs[ui.$['APP/collectionIndex']].imgTypes;
+  let getImgTypes = () => getLibraryConfig(ui.$.libraryId).imgTypes;
 
   let getTakenPaths = () => {
     let { images, tasks } = ui.$;
@@ -21,7 +21,7 @@ export function getUploadState(ui) {
    * @param {boolean} [isReplacing]
    */
   let upload = async (files, isReplacing) => {
-    let errors = await uploadFiles(files, ui.$['APP/collectionIndex'], isReplacing);
+    let errors = await uploadFiles(files, ui.$.libraryId, isReplacing);
     if (errors.length) {
       ui.$.message = `🔴 Files that are not saved: ${errors.length}. ${errors[0]}`;
     }
@@ -68,8 +68,8 @@ export function getUploadState(ui) {
     },
 
     onFilesDrop: async (/** @type {DataTransfer} */ dataTransfer) => {
-      if (ui.$['APP/uiCtx'] === 'images') {
-        let { folder } = ui.$;
+      let { folder, needsVideoService, 'APP/uiCtx': uiCtx } = ui.$;
+      if (['images', 'video'].includes(uiCtx) && !needsVideoService) {
         addFiles(await readDroppedFiles(dataTransfer), folder);
       }
     },

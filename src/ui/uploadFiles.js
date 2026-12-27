@@ -21,7 +21,7 @@ export async function requestFile(url, options) {
 /**
  * Saves the files to the image folder, the server uploads them to the CDN after that
  * @param {import('./uploadPlan.js').UploadFile[]} files
- * @param {number} collectionIndex
+ * @param {CollectionId} collectionIndex
  * @param {boolean} [isReplacing] - without it an existing image is never changed
  * @returns {Promise<string[]>} reasons for the files that are not saved
  */

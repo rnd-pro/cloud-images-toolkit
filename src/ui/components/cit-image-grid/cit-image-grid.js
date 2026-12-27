@@ -3,6 +3,8 @@ import { itemizeProcessor } from '@symbiotejs/symbiote/core/itemizeProcessor.js'
 import { itemizeProcessor as keyedItemizeProcessor } from '@symbiotejs/symbiote/core/itemizeProcessor-keyed.js';
 import { getMarks } from '../../getMarks.js';
 import { getNextSelection } from '../../getNextSelection.js';
+import { getVideoStatus } from '../../getVideoStatus.js';
+import { formatDuration } from '../../videoFacts.js';
 import '../cit-tile/cit-tile.js';
 
 /** @type {Partial<Record<ActivityState, string>>} */
@@ -18,7 +20,7 @@ const CAPTION_SIZE = 20;
 /** Rows above and below the visible part */
 const EXTRA_ROWS = 2;
 
-/** Images, folders or widgets. Only the visible tiles are in the page, so their number does not matter */
+/** Images, videos, folders or widgets. Only the visible tiles are in the page, so their number does not matter */
 export class ImageGrid extends Symbiote {
 
   #columns = 1;
@@ -74,8 +76,9 @@ export class ImageGrid extends Symbiote {
 
     let selected = new Set(this.$['^selection']);
     let marks = getMarks(this.$['^tasks'], this.$['^folder']);
-    this.$.tiles = this.#items.slice(this.#firstRow * this.#columns, lastRow * this.#columns).map(({ id, name, isFolder, content, newPaths, pictures, count, icon, hint, isBroken, isEdited = false }) => {
+    this.$.tiles = this.#items.slice(this.#firstRow * this.#columns, lastRow * this.#columns).map(({ id, name, isFolder, content, newPaths, pictures, count, icon, hint, isBroken, isEdited = false, video }) => {
       let task = marks.get(id);
+      let videoStatus = getVideoStatus(video || {}, video && task);
       let usedPictures = pictures || (content.length ? content : newPaths);
       return {
         id,
@@ -86,11 +89,15 @@ export class ImageGrid extends Symbiote {
         size: tileSize,
         count: count ?? (isFolder ? content.length + newPaths.length : ''),
         isSelected: content.length > 0 && content.every((imgPath) => selected.has(imgPath)),
-        mark: MARK_ICONS[task?.state] || icon || '',
+        mark: video ? '' : MARK_ICONS[task?.state] || icon || '',
         state: task?.state || (isBroken ? 'failed' : ''),
         hasPicture: usedPictures.length > 0,
-        isPale: !isFolder && (task?.type === 'upload' || task?.type === 'delete' && task.state !== 'failed'),
-        hint: hint ?? [id, task?.error].filter(Boolean).join('\n'),
+        isPale: video ? Boolean(videoStatus.status) : !isFolder && (task?.type === 'upload' || task?.type === 'delete' && task.state !== 'failed'),
+        hint: hint ?? [id, task?.error || video?.error].filter(Boolean).join('\n'),
+        isVideo: Boolean(video),
+        isChanged: video?.localFile === 'changed' && !task,
+        duration: videoStatus.status ? '' : formatDuration(video?.duration),
+        ...videoStatus,
       };
     });
   };

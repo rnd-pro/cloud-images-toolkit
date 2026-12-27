@@ -1,8 +1,9 @@
+import { isVideoId } from '../iso/collectionId.js';
 import { getCollection } from './CFG.js';
 import FolderSync from './FolderSync.js';
 import { readVersion, saveEditedImage } from './versionActions.js';
 
-const URL_PATTERN = /^\/local-images\/(\d+)$/;
+const URL_PATTERN = /^\/local-images\/(\d+(?:-video)?)$/;
 
 const IMAGE_FORMATS = {
   jpg: 'jpeg',
@@ -12,7 +13,7 @@ const IMAGE_FORMATS = {
 /**
  * @typedef {Object} LocalImageRequest
  * @property {string} imgPath
- * @property {number} collectionIndex
+ * @property {CollectionId} collectionIndex
  * @property {URLSearchParams} params
  */
 
@@ -50,7 +51,7 @@ async function readImage({ imgPath, collectionIndex, params }) {
 
 /**
  * Files of the image folder: `/local-images/<collection>?path=<image path>`.
- * The dashboard shows images before they are uploaded and saves new files here. With `version=<CDN ID>`
+ * The dashboard shows images before they are uploaded and saves new files here, also videos. With `version=<CDN ID>`
  * it gets the original file of a version, and with `edits=<JSON>` an edited image is saved as a new version
  * @param {import('http').IncomingMessage} req
  * @param {import('http').ServerResponse} res
@@ -64,16 +65,23 @@ export async function handleLocalImage(req, res) {
     return false;
   }
 
+  if (isVideoId(collectionIndex) && req.method === 'GET') {
+    return false;
+  }
+
   let request = {
     imgPath,
-    collectionIndex: Number(collectionIndex),
+    collectionIndex,
     params: searchParams,
   };
   /** @type {Uint8Array | null} */
   let content;
   try {
     if (req.method === 'PUT') {
-      let answer = await saveImage(request, Buffer.concat(await Array.fromAsync(req)));
+      let answer = isVideoId(collectionIndex) ? await FolderSync.saveVideo(imgPath, req, {
+        collectionIndex,
+        isReplacing: searchParams.has('replace'),
+      }) : await saveImage(request, Buffer.concat(await Array.fromAsync(req)));
       res.writeHead(answer ? 200 : 204, answer && {
         'Content-Type': 'application/json',
       });

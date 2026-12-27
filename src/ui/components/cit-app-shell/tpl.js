@@ -20,7 +20,6 @@ export const CIT_UI_TPL = html`
         <cit-ui-ctx read-from="APP/uiCtx" process-inner-html="false">
           <div ui-ctx="images" ${{'@hidden': 'isEditing'}}>
             <button accent ${{onclick: 'onUploadClick'}}>${icon('upload')}Upload</button>
-            <input type="file" multiple hidden ref="fileInput" ${{onchange: 'onFilesChosen'}}>
           </div>
           <div ui-ctx="images" ${{'@hidden': '!isEditing'}}>
             <button accent ${{'@disabled': '!canSaveEdits', onclick: 'onEditsSave'}}>${icon('save')}Save</button>
@@ -37,7 +36,12 @@ export const CIT_UI_TPL = html`
           <div ui-ctx="stories" ${{'@hidden': '!isStoryOpen'}}>
             <button accent ${{'@disabled': '!canSaveStory', onclick: 'onStorySave'}}>${icon('save')}Save</button>
           </div>
+          <div ui-ctx="video" ${{'@hidden': 'needsVideoService'}}>
+            <button accent ${{'@hidden': 'needsSignIn', onclick: 'onUploadClick'}}>${icon('upload')}Upload</button>
+            <button accent ${{'@hidden': '!needsSignIn', onclick: 'onSignIn'}}>${icon('link')}Connect YouTube</button>
+          </div>
         </cit-ui-ctx>
+        <input type="file" multiple hidden ref="fileInput" ${{onchange: 'onFilesChosen'}}>
       </div>
     </cit-tabs>
 
@@ -58,12 +62,15 @@ export const CIT_UI_TPL = html`
           <div ui-ctx="stories">
             <cit-view-bar source="stories"></cit-view-bar>
           </div>
+          <div ui-ctx="video" ${{'@hidden': 'needsVideoService'}}>
+            <cit-view-bar source="videos" can-add-folder></cit-view-bar>
+          </div>
         </cit-ui-ctx>
         <cit-dropzone process-inner-html="false">
           <div scroller ref="viewport" ${{'@hidden': '!isGridShown'}}>
             <cit-ui-ctx read-from="APP/uiCtx" process-inner-html="false">
 
-              <div ui-ctx="images ims stories">
+              <div ui-ctx="images ims stories video" ${{'@hidden': 'needsVideoService'}}>
                 <div empty-state ${{'@hidden': 'hasItems'}}>
                   <span class="material-symbols-outlined">{{emptyIcon}}</span>
                   <div title>{{emptyTitle}}</div>
@@ -73,12 +80,12 @@ export const CIT_UI_TPL = html`
                 <cit-image-grid ref="grid" ${{'@hidden': '!hasItems'}}></cit-image-grid>
               </div>
 
-              <div ui-ctx="video" tiles>
+              <div ui-ctx="video" ${{'@hidden': '!needsVideoService'}}>
                 <div empty-state>
-                  ${icon('play_circle')}
-                  <div title>Video</div>
-                  <div sub>Coming soon...</div>
-                  <div>Give us a star on <a target="_blank" href="https://github.com/rnd-pro/cloud-images-toolkit">GitHub</a> to see it faster.</div>
+                  ${icon('movie')}
+                  <div title>This collection has no videos</div>
+                  <div sub>Choose a video service in the settings, for example YouTube</div>
+                  <button ${{onclick: 'onVideoSettingsOpen'}}>Open settings</button>
                 </div>
               </div>
               <div ui-ctx="ai" tiles>
@@ -129,6 +136,7 @@ export const CIT_UI_TPL = html`
     <cit-edit-panel ${{'@hidden': '!editTool'}}></cit-edit-panel>
     <cit-widget-panel></cit-widget-panel>
     <cit-story-panel ref="storyPanel"></cit-story-panel>
+    <cit-video-panel ${{'@hidden': 'needsVideoService'}}></cit-video-panel>
   </cit-ui-ctx>
 </div>
 

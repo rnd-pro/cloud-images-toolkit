@@ -2,13 +2,12 @@ import fs from 'fs';
 import path from 'path';
 import { runLimited } from '../iso/runLimited.js';
 import { Activity } from './Activity.js';
-import { CDN_REQUESTS_LIMIT, uploadToCdn } from './cdn.js';
 import { compareImages, getLocalHashes } from './compareImages.js';
-import { getContentHash } from './files.js';
-import { getFileInfo } from './getFileInfo.js';
+import { IMAGE_FILES } from './imageFiles.js';
 import { findVersion, getCurrentVersion, getUsedIds, setVersion, withoutVersions } from './imageVersions.js';
 import { getErrorMessage, waitFor } from './request.js';
 import { SyncData } from './SyncData.js';
+import { VIDEO_FILES } from './videoFiles.js';
 
 const UPLOAD_RETRIES = 3;
 
@@ -21,7 +20,10 @@ function isSameName(firstPath, secondPath) {
   return firstPath.normalize().toLowerCase() === secondPath.normalize().toLowerCase();
 }
 
-/** Uploads new and changed images of one collection and follows moved files. Files are compared by their content */
+/**
+ * Uploads new and changed images of one collection and follows moved files. Files are compared by their content.
+ * The videos of a collection have the same data, so "image" means a video for them
+ */
 export class CollectionSync {
 
   /** @type {Collection} */
@@ -30,8 +32,10 @@ export class CollectionSync {
   #syncData;
   /** @type {Activity} */
   #activity;
-  /** @type {((result: SyncResult) => void) | undefined} */
+  /** @type {((result: SyncResult, collection: Collection) => void) | undefined} */
   #onUpdate;
+  /** @type {FileKind} */
+  #files;
   /**
    * Local images found by the last check, by path
    * @type {Map<string, string>}
@@ -47,19 +51,26 @@ export class CollectionSync {
    * @type {Map<string, string>}
    */
   #missingIds = new Map();
+  /**
+   * Changed files that the user wants to upload, for the kinds that ask about it
+   * @type {Set<string>}
+   */
+  #confirmedPaths = new Set();
+  #localStates = '{}';
   #isQueued = false;
   /** @type {Promise<CollectionSyncResult> | null} */
   #running = null;
 
   /**
    * @param {Collection} collection
-   * @param {(result: SyncResult) => void} [onUpdate]
+   * @param {(result: SyncResult, collection: Collection) => void} [onUpdate] - also called without uploads if other local files are different
    */
   constructor(collection, onUpdate) {
     this.#collection = collection;
     this.#syncData = SyncData.get(collection.cfg);
     this.#activity = Activity.get(collection.cfg);
     this.#onUpdate = onUpdate;
+    this.#files = collection.videoConnector ? VIDEO_FILES : IMAGE_FILES;
   }
 
   /**
@@ -69,8 +80,32 @@ export class CollectionSync {
    */
   start() {
     this.#isQueued = true;
+    if (this.#running && this.#files.isChangeConfirmed) {
+      this.#showNews().catch((error) => this.#logError('The folder is not checked', error));
+    }
     this.#running ??= this.#runQueue();
     return this.#running;
+  }
+
+  /** A large file is uploaded for a long time. The files that are added or changed in the meantime are shown before the next run */
+  async #showNews() {
+    let hashes = await getLocalHashes(this.#collection.cfg, () => {});
+    if (!this.#running) {
+      return;
+    }
+    let { added, changed, outdated } = compareImages(this.#syncData.read(), hashes, this.#hashes);
+    let known = new Set(this.#pendingPaths);
+    this.#activity.add(added.filter((imgPath) => !known.has(imgPath)), 'upload');
+    this.#updateLocalStates(changed, outdated, hashes);
+  }
+
+  /** For changes before the end of a run */
+  #showChanges() {
+    this.#onUpdate?.({
+      done: 0,
+      failed: 0,
+      errors: [],
+    }, this.#collection);
   }
 
   /**
@@ -86,11 +121,29 @@ export class CollectionSync {
     return this.start();
   }
 
+  /**
+   * Uploads changed files that wait for the user
+   * @param {string[]} imgPaths
+   * @returns {Promise<CollectionSyncResult>}
+   */
+  uploadChanged(imgPaths) {
+    imgPaths.forEach((imgPath) => this.#confirmedPaths.add(imgPath));
+    return this.start();
+  }
+
+  /** @returns {Record<string, CloudImageDescriptor['localFile']>} files that differ from the uploaded ones, by the last check */
+  get localStates() {
+    return JSON.parse(this.#localStates);
+  }
+
   /** @returns {Promise<CollectionSyncResult>} */
   async #runQueue() {
     /** @type {CollectionSyncResult} */
     let total = {
       name: this.#collection.cfg.name,
+      ...(this.#collection.videoConnector && {
+        isVideo: true,
+      }),
       done: 0,
       failed: 0,
       errors: [],
@@ -104,7 +157,7 @@ export class CollectionSync {
         total.errors = result.errors;
         if (result.done || result.failed) {
           this.#log(result.failed ? 'Uploading finished with errors' : 'Uploading finished successfully');
-          this.#onUpdate?.(result);
+          this.#onUpdate?.(result, this.#collection);
         }
       }
     } catch (error) {
@@ -148,7 +201,7 @@ export class CollectionSync {
       let result = await this.#run(attempt === UPLOAD_RETRIES);
       done += result.done;
       errors = result.errors;
-      if (!errors.length) {
+      if (!result.canRetry) {
         break;
       }
     }
@@ -161,16 +214,17 @@ export class CollectionSync {
 
   /**
    * @param {boolean} isLastAttempt
-   * @returns {Promise<SyncResult>}
+   * @returns {Promise<SyncResult & { canRetry: boolean }>}
    */
   async #run(isLastAttempt) {
     let done = 0;
+    let canRetry = false;
     /** @type {string[]} */
     let errors = [];
 
     /**
      * @param {string} imgPath
-     * @param {Error & { code?: string }} error
+     * @param {Error & { code?: string, isFinal?: boolean }} error
      */
     let onError = (imgPath, error) => {
       // The file can be deleted in the meantime
@@ -178,9 +232,10 @@ export class CollectionSync {
         this.#activity.remove(imgPath);
         return;
       }
-      this.#logError(`Error uploading image "${imgPath}"`, error);
+      this.#logError(`Error uploading "${imgPath}"`, error);
       errors.push(`${imgPath}: ${getErrorMessage(error)}`);
-      this.#activity.update(imgPath, isLastAttempt ? 'failed' : 'waiting', getErrorMessage(error));
+      canRetry ||= !error.isFinal;
+      this.#activity.update(imgPath, isLastAttempt || error.isFinal ? 'failed' : 'waiting', getErrorMessage(error));
     };
     let pendingPaths = this.#pendingPaths;
 
@@ -188,16 +243,20 @@ export class CollectionSync {
     this.#hashes = await getLocalHashes(this.#collection.cfg, onError);
     let { added, changed, outdated, withoutHash } = compareImages(this.#syncData.read(), this.#hashes, this.#previousHashes);
     this.#addMissingHashes(withoutHash);
-    if (outdated.length) {
+    let isAsking = this.#files.isChangeConfirmed;
+    let confirmed = isAsking ? changed.filter((imgPath) => this.#confirmedPaths.has(imgPath)) : changed;
+    if (isAsking) {
+      this.#updateLocalStates(changed, outdated);
+    } else if (outdated.length) {
       this.#log(`🟡 Local files with an old version of the image: ${outdated.length}. Select them in the dashboard and press "Download remotes" to update them: ${outdated.join(', ')}`);
     }
 
-    let imgPaths = [...added, ...changed, ...this.#findMissing()];
+    let imgPaths = [...added, ...confirmed, ...this.#findMissing()];
     this.#planUploads(imgPaths, pendingPaths);
 
     // Files with the same content go one after another, so the content is uploaded once
     let groups = Object.values(Object.groupBy(imgPaths, (imgPath) => this.#hashes.get(imgPath)));
-    await runLimited(groups, CDN_REQUESTS_LIMIT, async (group) => {
+    await runLimited(groups, this.#files.uploadsLimit, async (group) => {
       for (let imgPath of group) {
         try {
           this.#activity.update(imgPath, 'running');
@@ -205,6 +264,10 @@ export class CollectionSync {
             done++;
           }
           this.#activity.finish(imgPath, this.#syncData.read()[imgPath]);
+          if (isAsking) {
+            // The next one can take an hour
+            this.#showChanges();
+          }
         } catch (error) {
           onError(imgPath, error);
         }
@@ -212,11 +275,33 @@ export class CollectionSync {
     });
 
     this.#syncData.save();
+    if (isAsking) {
+      this.#updateLocalStates(changed.filter((imgPath) => this.#syncData.read()[imgPath]?.sha256 !== this.#hashes.get(imgPath)), outdated);
+    }
     return {
       done,
       failed: errors.length,
       errors,
+      canRetry,
     };
+  }
+
+  /**
+   * @param {string[]} changed
+   * @param {string[]} outdated
+   * @param {Map<string, string>} [hashes]
+   */
+  #updateLocalStates(changed, outdated, hashes = this.#hashes) {
+    let imgPaths = Object.keys(this.#syncData.read());
+    let newStates = JSON.stringify({
+      ...Object.fromEntries(imgPaths.filter((imgPath) => !hashes.has(imgPath)).map((imgPath) => [imgPath, 'none'])),
+      ...Object.fromEntries(changed.map((imgPath) => [imgPath, 'changed'])),
+      ...Object.fromEntries(outdated.map((imgPath) => [imgPath, 'old'])),
+    });
+    if (newStates !== this.#localStates) {
+      this.#localStates = newStates;
+      this.#showChanges();
+    }
   }
 
   /** @returns {string[]} images to upload again, the others have no local file with the same content any more */
@@ -266,9 +351,7 @@ export class CollectionSync {
    * @returns {Promise<boolean>} false if the image is already up to date
    */
   async #publish(imgPath) {
-    let imgBytes = await fs.promises.readFile(imgPath);
-    let sha256 = getContentHash(imgBytes);
-    let fileInfo = getFileInfo(imgPath, imgBytes);
+    let { sha256, info, upload } = await this.#files.open(this.#collection, imgPath);
     let images = this.#syncData.read();
     let isNew = !Object.hasOwn(images, imgPath);
     let missingId = this.#missingIds.get(imgPath);
@@ -282,41 +365,36 @@ export class CollectionSync {
     if (movedFrom) {
       this.#log(`Image moved: ${movedFrom} to ${imgPath}`);
     } else if (version) {
-      this.#log(`The CDN already has this image: ${imgPath}`);
+      this.#log(`Already uploaded with the same content: ${imgPath}`);
     } else {
-      this.#log(`Uploading image: ${imgPath}`);
-      version = {
-        ...await uploadToCdn(this.#collection, {
-          bytes: imgBytes,
-          fileName: fileInfo.imageName,
-          imgPath,
-          sha256,
-          // With the same ID the published pages work again
-          isIdUsed: (cdnId) => cdnId !== missingId && getUsedIds(Object.values(this.#syncData.read())).has(cdnId),
-        }),
-        sha256,
-      };
+      this.#log(`Uploading: ${imgPath}`);
+      version = await upload({
+        image: images[imgPath],
+        // With the same ID the published pages work again
+        isIdUsed: (cdnId) => cdnId !== missingId && getUsedIds(Object.values(this.#syncData.read())).has(cdnId),
+      });
     }
 
     this.#syncData.update((data) => {
       let { alt = '', tags = [] } = data[copies[0]] || {};
-      let image = data[imgPath] || data[movedFrom] || {
+      let image = data[imgPath] || data[movedFrom] || /** @type {CloudImageDescriptor} */ ({
         ...version,
-        ...fileInfo,
+        ...info,
         alt,
         tags,
-      };
+      });
       data[imgPath] = {
         ...withoutVersions(setVersion(image, version), [
           missingId,
         ]),
-        ...fileInfo,
+        ...info,
       };
       if (movedFrom) {
         delete data[movedFrom];
       }
     });
     this.#missingIds.delete(imgPath);
+    this.#confirmedPaths.delete(imgPath);
     return true;
   }
 

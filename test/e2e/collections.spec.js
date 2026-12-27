@@ -64,7 +64,7 @@ test.describe('Second collection', () => {
       hasText: 'shoe',
     }).click();
     await page.getByPlaceholder('Description for 2 images').fill('A shoe');
-    await page.getByPlaceholder('Add tag').fill('left, right');
+    await page.locator('cit-images-toolbar').getByPlaceholder('Add tag').fill('left, right');
     await page.keyboard.press('Enter');
     await page.getByRole('button', {
       name: 'Apply to selection',

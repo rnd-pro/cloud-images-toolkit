@@ -174,12 +174,14 @@ cit-ui {
 
   [status] {
     anchor-name: --status;
+    contain: inline-size;
     display: flex;
     align-items: center;
     gap: var(--gap-max);
     padding: 0 var(--gap-min);
     font-size: var(--text-min);
     color: var(--color-text);
+    white-space: nowrap;
 
     [selected-size] {
       display: flex;
@@ -220,6 +222,7 @@ cit-ui {
 
     button[line] {
       gap: var(--gap-mid);
+      max-width: 100%;
       height: 100%;
       padding: 0;
       background: none;

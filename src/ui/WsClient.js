@@ -181,7 +181,7 @@ export class WsClient {
     this.textCallbacks.push(cb);
   }
 
-  /** @param {(update: ActivityUpdate & { collectionIndex: number }) => void} cb */
+  /** @param {(update: ActivityUpdate & { collectionIndex: CollectionId }) => void} cb */
   static onActivity(cb) {
     if (!this.activityCallbacks) {
       this.activityCallbacks = [];

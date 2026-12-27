@@ -4,6 +4,9 @@ const DEFAULTS = {
   /** @type {import('./getGridItems.js').SortType} */
   sortBy: 'name',
   isSortReversed: false,
+  /** @type {import('./getGridItems.js').SortType} */
+  videoSortBy: 'name',
+  isVideoSortReversed: false,
   /** @type {import('./widgetItems.js').WidgetSortType} */
   widgetSortBy: 'date',
   isWidgetSortReversed: false,

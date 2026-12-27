@@ -1,6 +1,10 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { pipeline } from 'stream/promises';
+
+/** Bytes that are read at once, videos do not fit in the memory */
+const READ_SIZE = 1024 * 1024;
 
 /** @type {Map<string, { stamp: string, sha256: string }>} */
 let knownHashes = new Map();
@@ -12,24 +16,57 @@ export function checkDir(fullPath) {
   });
 }
 
+/** @param {string} filePath */
+function getTargetPaths(filePath) {
+  checkDir(filePath);
+  let targetPath = fs.existsSync(filePath) ? fs.realpathSync(filePath) : filePath;
+  return {
+    targetPath,
+    tmpPath: `${targetPath}.${process.pid}.tmp`,
+  };
+}
+
+/** @param {string} tmpPath */
+function removeTmpFile(tmpPath) {
+  fs.rmSync(tmpPath, {
+    force: true,
+  });
+}
+
 /**
  * The file appears with the complete content or does not change at all, also when the process is stopped
  * @param {string} filePath
  * @param {string | Uint8Array} content
+ * @param {{ mode?: number }} [options]
  */
-export function writeFileSafely(filePath, content) {
-  checkDir(filePath);
-  let targetPath = fs.existsSync(filePath) ? fs.realpathSync(filePath) : filePath;
-  let tmpPath = `${targetPath}.${process.pid}.tmp`;
+export function writeFileSafely(filePath, content, options) {
+  let { targetPath, tmpPath } = getTargetPaths(filePath);
   try {
     fs.writeFileSync(tmpPath, content, {
+      ...options,
       flush: true,
     });
     fs.renameSync(tmpPath, targetPath);
   } catch (error) {
-    fs.rmSync(tmpPath, {
-      force: true,
-    });
+    removeTmpFile(tmpPath);
+    throw error;
+  }
+}
+
+/**
+ * The same for a file that is too large for the memory
+ * @param {string} filePath
+ * @param {import('stream').Readable} stream
+ */
+export async function writeStreamSafely(filePath, stream) {
+  let { targetPath, tmpPath } = getTargetPaths(filePath);
+  try {
+    await pipeline(stream, fs.createWriteStream(tmpPath, {
+      flush: true,
+    }));
+    fs.renameSync(tmpPath, targetPath);
+  } catch (error) {
+    removeTmpFile(tmpPath);
     throw error;
   }
 }
@@ -82,7 +119,11 @@ export async function getFileHash(filePath) {
   if (known?.stamp === stamp) {
     return known.sha256;
   }
-  let sha256 = getContentHash(await fs.promises.readFile(filePath));
+  let hash = crypto.createHash('sha256');
+  await pipeline(fs.createReadStream(filePath, {
+    highWaterMark: READ_SIZE,
+  }), hash);
+  let sha256 = hash.digest('hex');
   knownHashes.set(filePath, {
     stamp,
     sha256,

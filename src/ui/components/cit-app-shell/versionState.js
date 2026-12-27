@@ -1,5 +1,4 @@
-import { getPreviewUrl } from '../../../iso/getImgUrl.js';
-import { configs } from '../../../node/CFG.js';
+import { isVideoId } from '../../../iso/collectionId.js';
 import { getCountText } from '../../../iso/getCountText.js';
 import { askLocalFile } from '../../askLocalFile.js';
 import { getVersionsQuestion } from '../../deleteQuestions.js';
@@ -26,7 +25,7 @@ export function getVersionState(ui) {
     ui.$.isVersionBusy = true;
     try {
       return await WsClient.request(cmd, {
-        collectionIndex: ui.$['APP/collectionIndex'],
+        collectionIndex: ui.$.libraryId,
         imgPath: ui.$.selection[0],
         ...params,
       });
@@ -41,10 +40,6 @@ export function getVersionState(ui) {
     /** CDN ID of the old version that is shown together with the current one */
     versionId: '',
     isVersionBusy: false,
-
-    getVersionPreview: (/** @type {string} */ cdnId, /** @type {number} */ size) => {
-      return getPreviewUrl(configs[ui.$['APP/collectionIndex']], cdnId, size * window.devicePixelRatio);
-    },
 
     /** The selection or the image is changed */
     updateVersion: () => {
@@ -80,6 +75,7 @@ export function getVersionState(ui) {
         subject: versions.length === 1 ? `the version of ${formatDate(versions[0].uploadDate)}` : getCountText(versions.length, 'old version'),
         pictures: versions.map(({ cdnId }) => ui.$.getVersionPreview(cdnId, PREVIEW_SIZE)),
         widgetNames,
+        isVideo: isVideoId(ui.$.libraryId),
       }));
       if (isAgreed) {
         send('DELETE_VERSIONS', {

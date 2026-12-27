@@ -63,12 +63,47 @@ export function getImagesQuestion({ imgPaths, oldVersionCount, usedCount, widget
 
 /**
  * @param {Object} options
+ * @param {string[]} options.imgPaths
+ * @param {number} options.oldVersionCount
+ * @returns {Question}
+ */
+export function getVideosQuestion({ imgPaths, oldVersionCount }) {
+  let { length } = imgPaths;
+  let isOne = length === 1;
+  let versions = oldVersionCount ? ` with ${getCountText(oldVersionCount, 'old version')}` : '';
+  return {
+    title: 'Delete',
+    subject: isOne ? imgPaths[0].split('/').pop() : getCountText(length, 'video'),
+    pictures: imgPaths,
+    facts: [
+      {
+        icon: 'delete',
+        text: `From YouTube${versions}, from the disk and from the collection`,
+      },
+      {
+        icon: 'error',
+        text: `YouTube does not give the original ${isOne ? 'file' : 'files'} back, and views and comments are lost`,
+        isWarning: true,
+      },
+      {
+        icon: 'link',
+        text: `Pages that use ${isOne ? 'it' : 'them'} will show an error`,
+      },
+    ],
+    actionText: isOne ? 'Delete' : `Delete ${getCountText(length, 'video')}`,
+    isDangerous: true,
+  };
+}
+
+/**
+ * @param {Object} options
  * @param {string} options.subject
  * @param {string[]} options.pictures
  * @param {string[]} options.widgetNames
+ * @param {boolean} [options.isVideo]
  * @returns {Question}
  */
-export function getVersionsQuestion({ subject, pictures, widgetNames }) {
+export function getVersionsQuestion({ subject, pictures, widgetNames, isVideo }) {
   let isOne = pictures.length === 1;
   return {
     title: 'Delete',
@@ -77,12 +112,12 @@ export function getVersionsQuestion({ subject, pictures, widgetNames }) {
     facts: [
       {
         icon: 'delete',
-        text: 'From the CDN, the current version stays',
+        text: `From ${isVideo ? 'YouTube' : 'the CDN'}, the current version stays`,
       },
       ...getUseFacts(isOne ? 'It is' : 'They are', widgetNames),
       {
         icon: 'link',
-        text: `Pages that still use ${isOne ? 'it' : 'them'} will show a broken picture`,
+        text: `Pages that still use ${isOne ? 'it' : 'them'} will show ${isVideo ? 'an error' : 'a broken picture'}`,
       },
     ],
     actionText: 'Delete',
@@ -169,7 +204,7 @@ export function getFileQuestion({ imgPath, picture, isOnCdn }) {
       },
       {
         icon: 'error',
-        text: isOnCdn ? 'This file is not uploaded. The version on the CDN stays' : 'It is not uploaded, so there is no other copy',
+        text: isOnCdn ? 'This file is not uploaded. The uploaded version stays' : 'It is not uploaded, so there is no other copy',
         isWarning: !isOnCdn,
       },
     ],

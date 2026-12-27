@@ -1,13 +1,12 @@
 import Symbiote from '@symbiotejs/symbiote';
-import { formatDate, formatSize } from '../../getFacts.js';
+import { getCountText } from '../../../iso/getCountText.js';
+import { formatDate, formatFileSize, formatSize } from '../../getFacts.js';
+import { getItemName } from '../../library.js';
 import '../cit-preview/cit-preview.js';
 import { styles } from './css.js';
 import { template } from './tpl.js';
 
 const PICTURE_SIZE = 150;
-
-/** @param {number} bytes */
-let formatFileSize = (bytes) => bytes < 1e6 ? `${Math.ceil(bytes / 1e3)} KB` : `${(bytes / 1e6).toFixed(1)} MB`;
 
 /** @param {string[]} facts */
 let joinFacts = (...facts) => facts.filter(Boolean).join(', ');
@@ -84,7 +83,7 @@ export class ReplaceDialog extends Symbiote {
 
   #updateButtons() {
     let { length } = this.#usedFiles;
-    this.$.replaceText = `Replace ${length} ${length === 1 ? 'image' : 'images'}`;
+    this.$.replaceText = `Replace ${getCountText(length, getItemName(this.$['^libraryId']))}`;
     this.$.hasFiles = length > 0;
   }
 

@@ -1,5 +1,7 @@
+import { getVideoId } from '../iso/collectionId.js';
 import { CONFIG_FILE, getConfigHash, readProfiles } from './config.js';
 import { createCollection } from './createCollection.js';
+import { checkVideoPaths, createVideoCollection } from './createVideoCollection.js';
 
 /** @type {CITConfig[]} */
 let profiles;
@@ -14,6 +16,8 @@ try {
 let configs = [];
 /** @type {CdnConnector[]} */
 let connectors = [];
+/** @type {Map<string, Collection>} */
+let videoCollections = new Map();
 
 for (let [i, profile] of profiles.entries()) {
   let label = profile.name || `Collection #${i}`;
@@ -21,6 +25,11 @@ for (let [i, profile] of profiles.entries()) {
     let { cfg, connector } = await createCollection(profile, i);
     configs.push(cfg);
     connectors.push(connector);
+    checkVideoPaths(profiles, i);
+    let videos = createVideoCollection(cfg, cfg.name);
+    if (videos) {
+      videoCollections.set(getVideoId(i), videos);
+    }
     if (cfg.cdn) {
       console.log(`✅ [${label}] CDN connector: ${connector.name || cfg.cdn}`);
     }
@@ -36,6 +45,23 @@ if (configs.some((cfg) => cfg.wsPort)) {
 
 export { configs, connectors, profiles };
 
+/**
+ * Images and videos of all collections
+ * @type {CollectionId[]}
+ */
+export const collectionIds = configs.flatMap((_, i) => videoCollections.has(getVideoId(i)) ? [
+  i,
+  getVideoId(i),
+] : [
+  i,
+]);
+
+/**
+ * By the IDs of the collections
+ * @type {Record<string, CITConfig>}
+ */
+export const videoConfigs = Object.fromEntries([...videoCollections].map(([id, { cfg }]) => [id, cfg]));
+
 /** Settings of this process belong to this version of the config */
 export const configHash = getConfigHash();
 
@@ -46,10 +72,13 @@ export const port = configs.find((cfg) => cfg.httpPort)?.httpPort || Number(proc
 export const host = configs.find((c) => c.host)?.host || '127.0.0.1';
 
 /**
- * @param {number} [index=0]
+ * @param {CollectionId} [index=0]
  * @returns {Collection}
  */
 export function getCollection(index = 0) {
+  if (videoCollections.has(String(index))) {
+    return videoCollections.get(String(index));
+  }
   if (!configs[index]) {
     throw new Error(`Unknown collection: ${index}`);
   }
