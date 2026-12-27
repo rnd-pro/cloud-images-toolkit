@@ -42,6 +42,8 @@ npx cloud-images-toolkit
 
 4. Put images into the `cit-store` folder, or drop them into the dashboard. Select an image and press "Copy embed code".
 
+To use the short command `cit`, install it: `npm install -g cloud-images-toolkit`.
+
 ## Documentation
 
 - [Command line](./docs/command-line.md): installation, all commands, Git hook and CI
