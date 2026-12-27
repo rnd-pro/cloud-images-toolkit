@@ -133,4 +133,13 @@ describe('command line', {
       assert.match(result.output, /config not found[^]*cit init/);
     }
   });
+
+  testProject(TMP_DIR, 'the server does not outlive its launcher', async (project) => {
+    let address = '';
+    await project.withDashboard(async (port) => {
+      address = `http://127.0.0.1:${port}/status.json`;
+      assert.equal((await fetch(address)).status, 200);
+    }, 'SIGKILL');
+    await assert.rejects(fetch(address));
+  });
 });

@@ -301,3 +301,5 @@ function shutdown() {
 
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
+// The launcher is gone. Windows has no signals that could tell it
+process.on('disconnect', shutdown);

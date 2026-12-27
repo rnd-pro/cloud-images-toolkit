@@ -173,8 +173,9 @@ export class TestProject {
   /**
    * Runs the dashboard server until the end of the callback
    * @param {(port: string) => Promise<void>} run
+   * @param {NodeJS.Signals} [signal] - how it is stopped
    */
-  async withDashboard(run) {
+  async withDashboard(run, signal) {
     let output = '';
     let cit = spawn('node', [path.join(PROJECT_ROOT, 'bin/cit.js')], {
       cwd: this.folder,
@@ -187,7 +188,7 @@ export class TestProject {
       await waitUntil(() => /available at (http:\S+)/.test(output));
       await run(output.match(/available at http:\/\/localhost:(\d+)/)[1]);
     } finally {
-      cit.kill();
+      cit.kill(signal);
       await once(cit, 'close');
     }
   }
