@@ -3,7 +3,7 @@
 
 # CIT - Cloud Images Toolkit
 
-> This is the documentation of CIT 2.0, which is not released yet. For 1.x, see [the old README](https://github.com/rnd-pro/cloud-images-toolkit/blob/169975d53d1f3e710654576404724e84eadc4dae/README.md).
+> This is the documentation of CIT 2.0, which is not released yet. To try the beta, use `cloud-images-toolkit@next` in the commands below. For 1.x, see [the old README](https://github.com/rnd-pro/cloud-images-toolkit/blob/169975d53d1f3e710654576404724e84eadc4dae/README.md).
 
 <img src="./src/ui/static/logo.svg" width="128" alt="CIT - Cloud Images Toolkit">
 
