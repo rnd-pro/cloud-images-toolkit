@@ -58,13 +58,14 @@ export function getOriginals({ request }, items) {
 let isRunning = ({ pictures }) => pictures.some(({ state }) => state === 'running');
 
 /** @param {AiRequest} request */
-function getRequestInfo({ date, aspectRatio, size, isTransparent, references }) {
+function getRequestInfo({ date, aspectRatio, size, isTransparent, references, isAgent }) {
   return [
     formatTime(date),
     aspectRatio,
     size,
     isTransparent && 'transparent',
     references.length && getCountText(references.length, 'reference'),
+    isAgent && 'by an AI agent',
   ].filter(Boolean).join(', ');
 }
 

@@ -1,5 +1,5 @@
 import path from 'path';
-import { AI_SERVICES } from '../iso/aiServices.js';
+import { AGENT_IMAGES_PER_DAY, AI_SERVICES } from '../iso/aiServices.js';
 import { ConfigError } from './ConfigError.js';
 import { isInsideFolder } from './files.js';
 
@@ -12,6 +12,7 @@ export let withAiDefaults = (ai) => ({
   apiKeyPath: AI_SERVICES[ai.service]?.apiKeyPath,
   model: AI_SERVICES[ai.service]?.model,
   textModel: AI_SERVICES[ai.service]?.textModel,
+  agentImagesPerDay: AGENT_IMAGES_PER_DAY,
   ...ai,
 });
 
@@ -27,6 +28,12 @@ export function createAiConfig(ai) {
   if (!Object.hasOwn(AI_SERVICES, ai.service || '')) {
     throw new ConfigError(`Unknown AI service: "${ai.service || ''}". Supported: ${Object.keys(AI_SERVICES).join(', ')}`, {
       'ai.service': 'Choose a service',
+    });
+  }
+  let { agentImagesPerDay } = ai;
+  if (agentImagesPerDay !== undefined && !(Number.isInteger(agentImagesPerDay) && agentImagesPerDay >= 0)) {
+    throw new ConfigError('"agentImagesPerDay" has to be a whole number', {
+      'ai.agentImagesPerDay': 'Write a whole number',
     });
   }
   return withAiDefaults(ai);

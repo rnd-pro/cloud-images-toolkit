@@ -34,7 +34,7 @@ A powerful toolkit for managing image collections directly in your codebase, wit
 - Data-to-image encoding for the uniform asset control workflow (store your widgets data directly in image CDN)
 - Image editing in the dashboard: crop, rotate, straighten, light, color and watermarks, also for many images at once. The original stays, and the edits can be changed later
 - [AI tools](#ai-tools): make and change images with Google Gemini, and get suggested descriptions and tags
-- MCP server for AI agents: describe images and videos, find them, get the embed code, create widgets and stories
+- MCP server for AI agents: describe images and videos, find them, get the embed code, create widgets and stories, and make images if you allow it
 
 ## Coming soon
 
@@ -158,7 +158,21 @@ npx skills add rnd-pro/cloud-images-toolkit --skill cit
 { "allowAgentDelete": true }
 ```
 
-The agent does not get API keys from CIT, and its tools write only to the image folder, the widget folder and the data file. This does not limit an agent that can read your files or run commands in other ways.
+- Make images with the [AI tools](#ai-tools): only if you allow it, because you pay for each image. Turn on "AI agents can make images" in the settings, or add this to the config of the collection:
+
+```json
+{
+  "ai": {
+    "service": "gemini",
+    "allowAgents": true,
+    "agentImagesPerDay": 20
+  }
+}
+```
+
+The images appear in the AI Tools tab with the mark "by an AI agent". Failed and deleted ones count for the limit too, and collections with the same `folder` have one limit together. The agent can save an image to the collection only as a new one, which uploads it. It can not replace an image or make a new version of it.
+
+The agent does not get API keys from CIT, and its tools write only to the image folder, the widget folder, the folder of the AI tools and the data file. This does not limit an agent that can read your files or run commands in other ways.
 
 The dashboard does not have to be open. If it is, it does the work, so images are not uploaded twice and the page shows changes at once.
 
@@ -478,6 +492,8 @@ The AI Tools tab makes new images from a text and from images of your collection
 - `model` - for images, default: `gemini-nano-banana-3`
 - `textModel` - for descriptions and tags, default: `gemini-3.1-flash-lite`
 - `language` - of the suggested descriptions and tags, such as `German`. Default: English
+- `allowAgents` - AI agents can make images too, see [What an agent can do](#what-an-agent-can-do). Default: `false`
+- `agentImagesPerDay` - limit for AI agents, default: 20. Your own requests in the dashboard are not counted
 
 1. Create an API key in [Google AI Studio](https://aistudio.google.com/apikey). Images have no free tier, so the project of the key needs billing.
 2. Save the key as `CIT_GEMINI_KEY` in the project folder.

@@ -1,4 +1,4 @@
-import { AI_SERVICES } from '../iso/aiServices.js';
+import { AI_SETTINGS } from './aiSettings.js';
 import { VIDEO_SERVICES } from '../iso/videoServices.js';
 
 /**
@@ -291,60 +291,7 @@ export const SETTING_GROUPS = [
       },
     ],
   },
-  {
-    name: 'AI tools',
-    fields: [
-      {
-        id: 'ai.service',
-        name: 'Service',
-        control: 'select',
-        note: 'Makes images in the AI Tools tab, and suggests descriptions. You pay the service for each request',
-        options: {
-          '': 'Not used',
-          ...Object.fromEntries(Object.entries(AI_SERVICES).map(([type, { name }]) => [type, name])),
-        },
-      },
-      {
-        id: 'ai.apiKeyPath',
-        name: 'API key file',
-        control: 'text',
-        note: 'A key from Google AI Studio with billing. Keep this file out of Git',
-        placeholder: AI_SERVICES.gemini.apiKeyPath,
-      },
-      {
-        id: 'ai.apiKeyEnv',
-        name: 'API key variable',
-        control: 'text',
-        note: 'Name of the environment variable with the key. It is used before the file',
-      },
-      {
-        id: 'ai.language',
-        name: 'Language',
-        control: 'text',
-        note: 'Of the suggested descriptions and tags',
-        placeholder: 'English',
-      },
-      {
-        id: 'ai.model',
-        name: 'Model for images',
-        control: 'text',
-        placeholder: AI_SERVICES.gemini.model,
-      },
-      {
-        id: 'ai.textModel',
-        name: 'Model for descriptions',
-        control: 'text',
-        placeholder: AI_SERVICES.gemini.textModel,
-      },
-      {
-        id: 'ai.folder',
-        name: 'Folder',
-        control: 'text',
-        note: 'The results with their prompts stay here until you delete them. Keep it out of Git',
-        placeholder: './cit-ai/',
-      },
-    ],
-  },
+  AI_SETTINGS,
   {
     name: 'Requests to the CDN',
     fields: [
@@ -430,7 +377,7 @@ function withSavedOrder(changed, saved) {
 }
 
 /**
- * What stays after a change of the service: the files, and the library that the videos are still in
+ * What stays after a change of the service: the files, the library that the videos are still in, and what fits all services
  * @type {Record<'video' | 'ai', (profile: CITConfig, saved: CITConfig) => Record<string, any>>}
  */
 const KEPT_FIELDS = {
@@ -446,10 +393,15 @@ const KEPT_FIELDS = {
       customerSubdomain,
     };
   },
-  ai: ({ ai }, saved) => ({
-    folder: (ai || saved.ai)?.folder,
-    language: (ai || saved.ai)?.language,
-  }),
+  ai: ({ ai }, saved) => {
+    let { folder, language, allowAgents, agentImagesPerDay } = ai || saved.ai || /** @type {Partial<AiConfig>} */ ({});
+    return {
+      folder,
+      language,
+      allowAgents,
+      agentImagesPerDay,
+    };
+  },
 };
 
 /**

@@ -50,4 +50,7 @@ export const AI_SERVICES = {
 /** Pictures of one request */
 export const MAX_AI_PICTURES = 4;
 
+/** Used if the settings have no other number */
+export const AGENT_IMAGES_PER_DAY = 20;
+
 export default AI_SERVICES;

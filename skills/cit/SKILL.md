@@ -1,6 +1,6 @@
 ---
 name: cit
-description: Work with the image collections of a web project that uses Cloud Images Toolkit (CIT) - find images and insert them into pages, write descriptions (alt texts) and tags, upload and download images, create interactive galleries, 360 degree views, panoramas, before/after widgets and stories that link them, and describe, subtitle and insert videos, with the cit_* tools of the "cit mcp" server. Use when a project has a cit-config.json file, or when the user asks about images on a CDN or videos that CIT manages, and to set up or troubleshoot the server.
+description: Work with the image collections of a web project that uses Cloud Images Toolkit (CIT) - find images and insert them into pages, write descriptions (alt texts) and tags, upload and download images, create interactive galleries, 360 degree views, panoramas, before/after widgets and stories that link them, describe, subtitle and insert videos, and make or change pictures with an AI service, with the cit_* tools of the "cit mcp" server. Use when a project has a cit-config.json file, or when the user asks about images on a CDN or videos that CIT manages, and to set up or troubleshoot the server.
 ---
 
 # Cloud Images Toolkit
@@ -39,6 +39,20 @@ Get the code from `cit_embed_code` and do not build URLs yourself: the available
 3. Describe the new images.
 
 A changed file is uploaded as a new version with another URL. Pages that already contain the old code keep the old version, so get the code again. To edit an image without a local file, call `cit_download` first.
+
+## Make pictures
+
+`cit_make_images` exists only if the user turned it on. `canMakeImages` in `cit_collections` shows for which collections. The user pays for each picture, and there is a limit per day.
+
+1. Use it only when the user asks for a new or changed picture. Search the collection first, a suitable image may already be there.
+2. Write what the picture shows, its style, light and framing. To change an image, give it as a reference and describe only the change. Start with one picture in the smallest size.
+3. Look at the result before you show or save it: hands, texts, logos and the shape of products are often wrong. If two attempts do not help, ask the user instead of making more.
+4. Save only the chosen picture with `cit_save_ai_image`. This makes it public. If the user did not ask for it to be added, show the file and ask first. Then describe it as any other image.
+
+- If a picture is not ready, call `cit_ai_images` with its request. Do not make it again.
+- The original is never changed. To make the picture a new version of an existing image, the user saves it in the AI Tools tab of the dashboard.
+- If the limit is reached or the tool is off, tell the user. Do not change `allowAgents` or `agentImagesPerDay` in the config yourself.
+- Prompts and references are sent to the AI service. Do not put private data into them.
 
 ## Widgets
 

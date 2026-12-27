@@ -9,6 +9,10 @@ declare type AiConfig = {
   language?: string,
   /** The pictures with their prompts stay here, collections can have the same folder */
   folder?: string,
+  /** AI agents can make images with `cit mcp` */
+  allowAgents?: boolean,
+  /** Collections with the same folder are counted together */
+  agentImagesPerDay?: number,
   apiKeyPath?: string,
   apiKeyEnv?: string,
   /** Another address of the API, for example of a proxy */
@@ -45,6 +49,8 @@ declare type AiRequest = AiRequestSettings & {
   date: string,
   service: AiServiceType,
   model: string,
+  /** Made by an AI agent, not in the dashboard */
+  isAgent?: boolean,
   pictures: AiPicture[],
 };
 

@@ -111,6 +111,7 @@ export const READ_TOOLS = {
           variants: cfg.variants,
           canSaveWidgets: !!cfg.imsDataFolder,
           canDelete: !!cfg.allowAgentDelete,
+          canMakeImages: !!cfg.ai?.allowAgents,
         };
         try {
           return {

@@ -3,7 +3,7 @@ import { findFiles, getFileHash } from './files.js';
 import { getFileInfo } from './getFileInfo.js';
 import { isOldVersion } from './imageVersions.js';
 
-const DEFAULT_IMG_TYPES = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'];
+export const DEFAULT_IMG_TYPES = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'];
 
 /**
  * @param {CITConfig} cfg

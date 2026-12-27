@@ -1,32 +1,6 @@
 import { getCollectionIndex } from '../iso/collectionId.js';
-import { Activity } from './Activity.js';
-import { getCollection } from './CFG.js';
 import FolderSync from './FolderSync.js';
-import { hasNewContent } from './versionActions.js';
-
-/**
- * @param {number} collectionIndex
- * @param {string} imgPath
- * @returns {Promise<string>} CDN ID of the image, a new one is uploaded before that
- */
-async function getUploadedId(collectionIndex, imgPath) {
-  let getImage = async () => {
-    let image = FolderSync.getImages(collectionIndex)[imgPath];
-    let isUploaded = image && !(FolderSync.findFile(imgPath, collectionIndex) && await hasNewContent(imgPath, image));
-    return isUploaded ? image : null;
-  };
-
-  let image = await getImage();
-  if (!image) {
-    await FolderSync.sync(collectionIndex);
-    image = await getImage();
-  }
-  if (!image) {
-    let task = Activity.get(getCollection(collectionIndex).cfg).tasks.find((item) => item.imgPath === imgPath);
-    throw new Error(`The cover is not uploaded: ${task?.error || `${imgPath} is not in the collection`}`);
-  }
-  return image.cdnId;
-}
+import { getUploadedId } from './getUploadedId.js';
 
 /**
  * Makes an image of the collection the cover of a video. It is sent to the video service at once, or after the processing

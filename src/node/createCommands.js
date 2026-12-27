@@ -2,6 +2,7 @@ import { getCountText } from '../iso/getCountText.js';
 import { Activity } from './Activity.js';
 import { AiImages } from './ai/AiImages.js';
 import { describeImage } from './ai/describeImage.js';
+import { saveAiImage } from './ai/saveAiImage.js';
 import { checkCollection } from './checkCollection.js';
 import { getCollection } from './CFG.js';
 import FolderSync from './FolderSync.js';
@@ -183,7 +184,18 @@ export function createCommands(send, sendToOthers, getPort) {
       await FolderSync.saveImage(msgData.localPath, msgData.imgData, msgData.collectionIndex);
       send('TEXT', 'File saved locally. Uploading to CDN...');
     },
-    AI_START: async ({ collectionIndex, request }) => getAiImages(collectionIndex).start(request, getCollection(collectionIndex)),
+    AI_START: async ({ collectionIndex, request, isAgent }) => getAiImages(collectionIndex).start(request, getCollection(collectionIndex), isAgent),
+    AI_READ: async ({ collectionIndex, requestId, timeout }) => {
+      let images = getAiImages(collectionIndex);
+      return requestId ? images.read(requestId, timeout) : {
+        requests: images.list(),
+      };
+    },
+    AI_SAVE: async ({ collectionIndex, id, name }) => saveAiImage({
+      collectionIndex: collectionIndex || 0,
+      id,
+      name,
+    }),
     AI_STOP: async ({ collectionIndex, selection }) => getAiImages(collectionIndex).stop(selection),
     AI_DELETE: async ({ collectionIndex, selection }) => getAiImages(collectionIndex).delete(selection),
     AI_SAVED: async ({ collectionIndex, id, imgPath }) => getAiImages(collectionIndex).markSaved(id, imgPath),

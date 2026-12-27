@@ -7,7 +7,8 @@ import { AI_SERVICES, MAX_AI_PICTURES } from '../../iso/aiServices.js';
 import { runLimited } from '../../iso/runLimited.js';
 import { writeFileSafely } from '../files.js';
 import { readKey } from '../readKey.js';
-import { getErrorMessage } from '../request.js';
+import { getErrorMessage, waitFor } from '../request.js';
+import { checkAgentsAllowed, countAgentImages } from './agentLimit.js';
 import { AI_CONNECTORS } from './connectors.js';
 import { getKeyProblem } from './getKeyProblem.js';
 import { readReferences } from './readReferences.js';
@@ -15,6 +16,7 @@ import { readReferences } from './readReferences.js';
 const DATA_FILE = 'request.json';
 const REQUEST_ID_PATTERN = /^\d{8}-\d{6}-[\da-f]{6}$/;
 const PICTURES_AT_ONCE = 2;
+const WAIT_STEP = 300;
 const PICTURE_TYPES = [
   'jpg',
   'png',
@@ -156,6 +158,25 @@ export class AiImages {
   }
 
   /**
+   * @param {string} requestId
+   * @param {number} timeout - ms to wait for the pictures that are not ready
+   * @returns {Promise<AiRequest>}
+   */
+  async read(requestId, timeout) {
+    let end = Date.now() + timeout;
+    for (;;) {
+      let request = this.list().find(({ id }) => id === requestId);
+      if (!request) {
+        throw new Error(`There is no request with this ID: ${requestId}`);
+      }
+      if (Date.now() >= end || request.pictures.every(({ state }) => state !== 'running')) {
+        return request;
+      }
+      await waitFor(WAIT_STEP);
+    }
+  }
+
+  /**
    * @param {string} id
    * @returns {{ bytes: Buffer<ArrayBuffer>, type: string } | null}
    */
@@ -175,9 +196,10 @@ export class AiImages {
    * The answer comes at once, the pictures come later one by one
    * @param {AiRequestSettings & { count: number }} input
    * @param {Collection} collection
+   * @param {boolean} [isAgent]
    * @returns {string} ID of the request
    */
-  start({ count, ...input }, collection) {
+  start({ count, ...input }, collection, isAgent = false) {
     let { ai } = collection.cfg;
     checkInput({
       ...input,
@@ -186,6 +208,10 @@ export class AiImages {
     let problem = getKeyProblem(ai);
     if (problem) {
       throw new Error(problem);
+    }
+    if (isAgent) {
+      checkAgentsAllowed(collection.cfg);
+      countAgentImages(ai, count);
     }
     let { prompt, references, aspectRatio, size, isTransparent } = input;
     /** @type {AiRequest} */
@@ -199,6 +225,7 @@ export class AiImages {
       aspectRatio: aspectRatio || undefined,
       size,
       isTransparent: isTransparent === true || undefined,
+      isAgent: isAgent || undefined,
       pictures: Array.from({
         length: count,
       }, (_, i) => ({
