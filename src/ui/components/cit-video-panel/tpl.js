@@ -8,7 +8,8 @@ export const template = html`
   <cit-preview ${{'@hidden': '!hasPreview', '$.size': 'previewSize', '$.content': 'previewContent', '@opened': '^isVideoShown', onclick: '^onSelectionOpen'}}></cit-preview>
   <div thumbs itemize="thumbs" item-tag="cit-preview" ${{'@hidden': '!hasThumbs'}}></div>
   <div error ${{'@hidden': '!error'}}>{{error}}</div>
-  <cit-facts ${{'$.facts': 'facts'}}></cit-facts>
+  <cit-facts ${{'@hidden': '!hasFacts', '$.facts': 'facts'}}></cit-facts>
+  <button ${{'@hidden': '!canCheck', onclick: '^onCheck'}}>${icon('refresh')}Check again</button>
   <div changed ${{'@hidden': '!changedText'}}>
     <div note>{{changedText}}</div>
     <button ${{onclick: '^onChangedUpload'}}>${icon('upload')}{{changedAction}}</button>

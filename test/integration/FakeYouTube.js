@@ -27,6 +27,8 @@ export class FakeYouTube {
    * @type {Map<string, { videoId: string, language: string, content: string }>} */
   captions = new Map();
   #captionsCount = 0;
+  /** IDs of deleted videos are not used again */
+  #videosCount = 0;
   /** Reason why covers are refused */
   coverError = '';
   /** Connections that are lost after the next parts. The parts are saved */
@@ -105,7 +107,7 @@ export class FakeYouTube {
         ],
       });
     } else if (pathname === '/upload/youtube/v3/videos') {
-      let id = `video-${this.uploads.size + this.videos.size + 1}`;
+      let id = `video-${++this.#videosCount}`;
       this.uploads.set(id, {
         ...JSON.parse(body.toString()),
         id,

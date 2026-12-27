@@ -19,21 +19,29 @@ function printList(title, imgPaths) {
 }
 
 /** @param {CollectionReport} report */
+function printMissing({ service, imagesCount, missingOnCdn, canUploadAgain }) {
+  printList(`Missing on ${service || 'the CDN'}`, missingOnCdn);
+  if (imagesCount > 1 && missingOnCdn.length === imagesCount) {
+    console.log(service
+      ? '    No video is available, so check the connected channel first: private videos of another channel are not visible'
+      : '    No image is available, so check "imgUrlTemplate" and "variants" in the config first');
+  } else if (missingOnCdn.length) {
+    console.log(`    With a local file: ${canUploadAgain.length}. To upload them again, press "Upload again" in the problem report of the dashboard`);
+  }
+}
+
+/** @param {CollectionReport} report */
 function printReport(report) {
   console.log(`${hasProblems(report) ? '🔴' : '✅'} [${report.name}]`);
   if (report.error) {
     console.log(`  ${report.error}`);
     return;
   }
-  console.log(`  Images: ${report.imagesCount}, without a local file: ${report.withoutLocalFile}`);
+  console.log(`  ${report.service ? 'Videos' : 'Images'}: ${report.imagesCount}, without a local file: ${report.withoutLocalFile}`);
   printList('Not uploaded, run "cit sync"', report.notUploaded);
-  printList('Missing on the CDN', report.missingOnCdn);
-  if (report.imagesCount > 1 && report.missingOnCdn.length === report.imagesCount) {
-    console.log('    No image is available, so check "imgUrlTemplate" and "variants" in the config first');
-  } else if (report.missingOnCdn.length) {
-    console.log(`    With a local file: ${report.canUploadAgain.length}. To upload them again, press "Upload again" in the problem report of the dashboard`);
-  }
-  printList('🟡 The local file is an old version, update it with "Download remotes" in the dashboard', report.outdated);
+  printMissing(report);
+  printList('🟡 The local file is changed. The dashboard can upload it as a new video', report.changed);
+  printList(`🟡 The local file is an old version${report.service ? '' : ', update it with "Download remotes" in the dashboard'}`, report.outdated);
   Object.entries(report.notChecked).forEach(([reason, count]) => {
     console.log(`  Not checked: ${count}, ${reason}`);
   });
@@ -52,10 +60,10 @@ export async function check(args) {
       },
     },
   });
-  let { configs, getCollection } = await import('../CFG.js');
+  let { collectionIds, getCollection } = await import('../CFG.js');
   let isFailed = false;
-  for (let i = 0; i < configs.length; i++) {
-    let report = await checkCollection(getCollection(i), {
+  for (let id of collectionIds) {
+    let report = await checkCollection(getCollection(id), {
       isOffline: offline,
     });
     printReport(report);

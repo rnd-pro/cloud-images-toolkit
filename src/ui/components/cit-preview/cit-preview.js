@@ -1,5 +1,5 @@
 import Symbiote, { html, css } from '@symbiotejs/symbiote';
-import { icon } from '../../icon.js';
+import { isVideoId } from '../../../iso/collectionId.js';
 
 /** A folder can have hundreds of pictures, these are enough to turn an object */
 const MAX_FRAMES = 24;
@@ -26,14 +26,17 @@ export class CitPreview extends Symbiote {
     content: [],
     size: 0,
     frameSrc: '',
-    isBroken: false,
+    /** Shown instead of the picture */
+    emptyIcon: '',
 
     onLoad: () => {
-      this.$.isBroken = false;
+      this.$.emptyIcon = '';
     },
 
     onError: () => {
-      this.$.isBroken = Boolean(this.#src);
+      if (this.#src) {
+        this.$.emptyIcon = 'broken_image';
+      }
     },
   };
 
@@ -48,6 +51,10 @@ export class CitPreview extends Symbiote {
     if (src !== this.#src) {
       this.#src = src;
       this.$.frameSrc = src;
+    }
+    if (!src) {
+      // The video service has no picture of a new or lost video
+      this.$.emptyIcon = content.length && isVideoId(this.$['^libraryId']) ? 'movie' : '';
     }
   };
 
@@ -121,10 +128,6 @@ cit-preview {
     &[src=''] {
       visibility: hidden;
     }
-
-    &:not([broken]) + span {
-      display: none;
-    }
   }
 
   > span {
@@ -135,8 +138,8 @@ cit-preview {
 `;
 
 CitPreview.template = html`
-<img decoding="async" draggable="false" ${{src: 'frameSrc', onload: 'onLoad', onerror: 'onError', '@broken': 'isBroken'}}>
-${icon('broken_image')}
+<img decoding="async" draggable="false" ${{src: 'frameSrc', onload: 'onLoad', onerror: 'onError', '@broken': '!!emptyIcon'}}>
+<span class="material-symbols-outlined">{{emptyIcon}}</span>
 `;
 
 CitPreview.reg('cit-preview');

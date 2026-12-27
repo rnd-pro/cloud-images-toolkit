@@ -70,14 +70,15 @@ export function getLibraryState(ui) {
     },
 
     getPreview: (/** @type {string} */ imgPath, /** @type {number} */ size) => {
-      let { libraryId, tasks, localPaths, images } = ui.$;
+      let { libraryId, tasks, localPaths, images, report } = ui.$;
       let image = images[imgPath];
       if (isVideoId(libraryId)) {
         if (image?.cover) {
           return getPreviewUrl(getLibraryConfig(getCollectionIndex(libraryId)), image.cover.cdnId, size * window.devicePixelRatio);
         }
         // Without an own cover the service makes one during the processing
-        return image?.cdnId && !image.state ? ui.$.getVersionPreview(image.cdnId, size) : '';
+        let isAvailable = image?.cdnId && !image.state && !report?.missingOnCdn.includes(imgPath);
+        return isAvailable ? ui.$.getVersionPreview(image.cdnId, size) : '';
       }
       let task = tasks.get(imgPath);
       if (task?.type === 'upload' && task.state !== 'done') {

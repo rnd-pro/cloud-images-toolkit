@@ -138,7 +138,6 @@ export class VideoStates {
         });
       });
       this.#syncData.save();
-      this.#activity.dropImages(Object.keys(changed));
       this.#onChange();
     }
   }
@@ -163,6 +162,11 @@ export class VideoStates {
    */
   getSubtitles(imgPath) {
     return this.#subtitles.get(imgPath);
+  }
+
+  /** For processes that do not watch the folder */
+  readSubtitles() {
+    return this.#subtitles.read();
   }
 
   /**

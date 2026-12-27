@@ -46,6 +46,9 @@ export function formatMoment(seconds, digits = 0) {
   return digits ? `${text}.${String(units % 10 ** digits).padStart(digits, '0')}` : text;
 }
 
+/** @param {number} count - of changed files */
+export let getUploadChangedText = (count) => count === 1 ? 'Upload as new video' : `Upload ${count} as new videos`;
+
 /** @param {CloudImageDescriptor[]} videos */
 let getTotalDuration = (videos) => formatDuration(videos.reduce((sum, { duration = 0 }) => sum + duration, 0));
 

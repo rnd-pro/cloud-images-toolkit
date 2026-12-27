@@ -1,11 +1,8 @@
 import fs from 'fs';
-import { countTags } from '../../iso/countTags.js';
-import { findImages } from '../../iso/findImages.js';
 import { getImgCode } from '../../iso/getImgCode.js';
 import { getSrcFolder } from '../../iso/getSrcFolder.js';
 import { getDataUrl, getWidgetCode } from '../../iso/getWidgetCode.js';
 import { STORY_FILE } from '../../iso/storyFiles.js';
-import { getFilesAndFolders } from '../../ui/getFilesAndFolders.js';
 import { configs, getCollection } from '../CFG.js';
 import { checkCollection } from '../checkCollection.js';
 import { FolderSync } from '../FolderSync.js';
@@ -13,10 +10,11 @@ import { ImsSync } from '../ImsSync.js';
 import { findDashboard } from '../openDashboard.js';
 import { getErrorMessage } from '../request.js';
 import { StorySync } from '../StorySync.js';
-import { createCollectionSchema, createPathsProperty, getFolderPath, getImagesByPath } from './collectionInput.js';
+import { createCollectionSchema, createPathsProperty, findVideosId, getImagesByPath } from './collectionInput.js';
+import { createFindSchema, findItems } from './findItems.js';
+import { getOverview, isInCollectionFolder } from './getOverview.js';
 import { getPreview } from './getPreview.js';
 
-const DEFAULT_PAGE_SIZE = 50;
 const DEFAULT_PREVIEW_WIDTH = 640;
 const MAX_REPORT_LIST = 100;
 
@@ -29,16 +27,6 @@ const READ_ONLY_WITH_CDN = {
   readOnlyHint: true,
   openWorldHint: true,
 };
-
-const FOLDER_PROPERTY = {
-  type: 'string',
-  description: 'Folder path from cit_overview. Subfolders are included.',
-};
-
-/** @param {CloudImageDescriptor[]} images */
-function countWithoutDescription(images) {
-  return images.filter(({ alt }) => !alt).length;
-}
 
 /**
  * @param {string} imgPath
@@ -59,6 +47,44 @@ function limitList(imgPaths) {
   return {
     count: imgPaths.length,
     paths: imgPaths.slice(0, MAX_REPORT_LIST),
+  };
+}
+
+/**
+ * @param {CollectionId} collectionId
+ * @param {boolean} checkCdn
+ */
+async function getReport(collectionId, checkCdn) {
+  let { changed, ...report } = await checkCollection(getCollection(collectionId), {
+    isOffline: !checkCdn,
+  });
+  return {
+    ...report,
+    notUploaded: limitList(report.notUploaded),
+    ...(report.service && {
+      changed: limitList(changed),
+    }),
+    outdated: limitList(report.outdated),
+    missingOnCdn: checkCdn ? limitList(report.missingOnCdn) : 'not checked',
+    canUploadAgain: checkCdn ? limitList(report.canUploadAgain) : 'not checked',
+  };
+}
+
+/**
+ * @param {number} collection
+ * @returns {object | undefined} videos of a collection
+ */
+function getVideosInfo(collection) {
+  let id = findVideosId(collection);
+  if (!id) {
+    return undefined;
+  }
+  let { cfg, videoConnector } = getCollection(id);
+  return {
+    service: videoConnector.name,
+    folder: getSrcFolder(cfg),
+    types: cfg.imgTypes,
+    count: Object.keys(FolderSync.getImages(id)).length,
   };
 }
 
@@ -89,6 +115,7 @@ export const READ_TOOLS = {
           return {
             ...info,
             images: Object.keys(FolderSync.getImages(collection)).length,
+            videos: getVideosInfo(collection),
           };
         } catch (error) {
           return {
@@ -101,33 +128,24 @@ export const READ_TOOLS = {
   },
 
   cit_overview: {
-    description: 'Show the subfolders of a folder and the tags that are used in it. Each folder has the number of its images and how many of them have no description. Use it to learn the structure of a collection, and to reuse existing tags.',
+    description: 'Show the subfolders of a folder and the tags that are used in it. Each folder has the number of its images and how many of them have no description. "videoFolder" is the same for the videos of the collection. Use it to learn the structure of a collection, and to reuse existing tags.',
     annotations: READ_ONLY,
     inputSchema: createCollectionSchema({
       folder: {
-        ...FOLDER_PROPERTY,
+        type: 'string',
         description: 'Folder path from an earlier answer. Without it the whole collection is shown.',
       },
     }),
     run: async ({ collection, folder }) => {
-      let { cfg } = getCollection(collection);
-      let images = FolderSync.getImages(collection);
-      let folderPath = getFolderPath(cfg, folder);
-      let { files, folders } = getFilesAndFolders(Object.keys(images), folderPath);
-      let folderImages = findImages(images, {
-        folder: folderPath,
-      }).map((imgPath) => images[imgPath]);
+      let videosId = findVideosId(collection);
+      if (videosId && folder && isInCollectionFolder(videosId, folder)) {
+        return getOverview(videosId, folder);
+      }
       return {
-        folder: folderPath,
-        images: folderImages.length,
-        withoutDescription: countWithoutDescription(folderImages),
-        imagesWithoutSubfolder: files.length,
-        subfolders: folders.map(({ path, content }) => ({
-          folder: path,
-          images: content.length,
-          withoutDescription: countWithoutDescription(content.map((imgPath) => images[imgPath])),
-        })),
-        tags: Object.fromEntries(countTags(folderImages)),
+        ...getOverview(collection, folder),
+        ...(videosId && !folder && {
+          videoFolder: getOverview(videosId),
+        }),
       };
     },
   },
@@ -135,47 +153,13 @@ export const READ_TOOLS = {
   cit_find_images: {
     description: 'Find images by words from their path, description or tags, by a tag, or by a folder. All conditions must match. Returns the paths that the other tools need, with descriptions, tags and sizes in pixels. If "nextOffset" is in the answer, there are more images.',
     annotations: READ_ONLY,
-    inputSchema: createCollectionSchema({
-      query: {
-        type: 'string',
-        description: 'Words in any order, such as "red car". Parts of words match too.',
-      },
-      folder: FOLDER_PROPERTY,
-      tag: {
-        type: 'string',
-        description: 'A complete tag, such as "nature".',
-      },
-      withoutDescription: {
-        type: 'boolean',
-        description: 'Only images that have no description yet.',
-      },
-      limit: {
-        type: 'integer',
-        minimum: 1,
-        maximum: 200,
-        description: `Default: ${DEFAULT_PAGE_SIZE}.`,
-      },
-      offset: {
-        type: 'integer',
-        minimum: 0,
-      },
-    }),
-    run: async ({ collection, folder, limit = DEFAULT_PAGE_SIZE, offset = 0, tag, ...filter }) => {
-      let { cfg } = getCollection(collection);
+    inputSchema: createFindSchema('images'),
+    run: async ({ collection, ...filter }) => {
+      let { paths, ...page } = findItems(collection, filter);
       let images = FolderSync.getImages(collection);
-      let imgPaths = findImages(images, {
-        ...filter,
-        tags: tag ? [tag] : [],
-        srcFolder: getSrcFolder(cfg),
-        folder: getFolderPath(cfg, folder),
-      });
-      let end = offset + limit;
       return {
-        total: imgPaths.length,
-        images: imgPaths.slice(offset, end).map((imgPath) => getImageInfo(imgPath, images[imgPath])),
-        ...(end < imgPaths.length && {
-          nextOffset: end,
-        }),
+        ...page,
+        images: paths.map((imgPath) => getImageInfo(imgPath, images[imgPath])),
       };
     },
   },
@@ -284,24 +268,21 @@ export const READ_TOOLS = {
   },
 
   cit_check: {
-    description: `Find problems of a collection: files that are not uploaded, old local files, a damaged data file, and images that are missing on the CDN. Changes nothing. Lists have up to ${MAX_REPORT_LIST} paths.`,
+    description: `Find problems of a collection: files that are not uploaded, old local files, a damaged data file, and images that are missing on the CDN. "videos" is the same report for the videos of the collection, "changed" are video files that only the user can upload. Changes nothing. Lists have up to ${MAX_REPORT_LIST} paths.`,
     annotations: READ_ONLY_WITH_CDN,
     inputSchema: createCollectionSchema({
       checkCdn: {
         type: 'boolean',
-        description: 'Also ask the CDN for every image. This sends one request per image, so it takes minutes for thousands of images. Off by default.',
+        description: 'Also ask the CDN for every image. This sends one request per image, so it takes minutes for thousands of images. The video service is asked too. Off by default.',
       },
     }),
     run: async ({ collection, checkCdn = false }) => {
-      let report = await checkCollection(getCollection(collection), {
-        isOffline: !checkCdn,
-      });
+      let videosId = findVideosId(collection);
       return {
-        ...report,
-        notUploaded: limitList(report.notUploaded),
-        outdated: limitList(report.outdated),
-        missingOnCdn: checkCdn ? limitList(report.missingOnCdn) : 'not checked',
-        canUploadAgain: checkCdn ? limitList(report.canUploadAgain) : 'not checked',
+        ...await getReport(collection, checkCdn),
+        ...(videosId && {
+          videos: await getReport(videosId, checkCdn),
+        }),
       };
     },
   },

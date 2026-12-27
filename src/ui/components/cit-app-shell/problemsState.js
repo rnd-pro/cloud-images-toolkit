@@ -1,7 +1,8 @@
 import { isVideoId } from '../../../iso/collectionId.js';
-import { configs } from '../../../node/CFG.js';
+import { collectionIds } from '../../../node/CFG.js';
 import { getCountText } from '../../../iso/getCountText.js';
-import { withoutFixed } from '../../problemGroups.js';
+import { getItemName } from '../../library.js';
+import { isAllMissing, withoutFixed } from '../../problemGroups.js';
 import { WsClient } from '../../WsClient.js';
 
 /**
@@ -15,6 +16,7 @@ import { WsClient } from '../../WsClient.js';
 const FIX_COMMANDS = {
   notUploaded: 'SYNC',
   missingOnCdn: 'UPLOAD_AGAIN',
+  changed: 'UPLOAD_CHANGED',
   outdated: 'FETCH',
 };
 
@@ -22,20 +24,25 @@ let timeFormat = new Intl.DateTimeFormat('en-GB', {
   timeStyle: 'short',
 });
 
+const ALL_MISSING_TEXTS = {
+  image: 'No image of the collection is available. If the image URL in the settings is wrong, the images are still on the CDN, and this makes their second copies.',
+  video: 'No video of the collection is available. If they are private videos of another channel, connect it instead, otherwise this makes their second copies.',
+};
+
 /**
- * Check of the collection, its result is shown instead of the grid
+ * Check of the images or videos of the collection, its result is shown instead of the grid
  * @param {any} ui - `cit-ui`
  */
 export function getProblemsState(ui) {
-  /** @type {CollectionCheck[]} */
-  let checks = configs.map(() => ({
+  /** @type {Map<CollectionId, CollectionCheck>} */
+  let checks = new Map(collectionIds.map((id) => [id, {
     report: null,
     time: 0,
     progress: null,
-  }));
+  }]));
 
   let showCheck = () => {
-    let { report, time, progress } = checks[ui.$['APP/collectionIndex']];
+    let { report, time, progress } = checks.get(ui.$.libraryId);
     ui.$.checkProgress = progress;
     ui.$.checkTime = report ? timeFormat.format(time) : '';
     ui.$.localPaths = new Set(report && [...report.notUploaded, ...report.canUploadAgain]);
@@ -43,8 +50,8 @@ export function getProblemsState(ui) {
   };
 
   let start = async () => {
-    let collectionIndex = ui.$['APP/collectionIndex'];
-    let check = checks[collectionIndex];
+    let collectionIndex = ui.$.libraryId;
+    let check = checks.get(collectionIndex);
     if (check.progress) {
       return;
     }
@@ -66,7 +73,7 @@ export function getProblemsState(ui) {
   };
 
   WsClient.onCheck(({ collectionIndex, done, total }) => {
-    let check = checks[collectionIndex];
+    let check = checks.get(collectionIndex);
     if (check.progress) {
       check.progress = {
         done,
@@ -79,7 +86,7 @@ export function getProblemsState(ui) {
   return {
     isProblemsOpen: false,
     /**
-     * The last check of the active collection, without the problems that are fixed after it
+     * The last check of the images or videos, without the problems that are fixed after it
      * @type {CollectionReport | null}
      */
     report: null,
@@ -97,9 +104,8 @@ export function getProblemsState(ui) {
     showCheck,
 
     updateReport: (/** @type {ActivityUpdate & { collectionIndex: CollectionId }} */ { collectionIndex, tasks }) => {
-      // Videos are not checked
-      let check = isVideoId(collectionIndex) ? null : checks[collectionIndex];
-      let report = check?.report && withoutFixed(check.report, tasks);
+      let check = checks.get(collectionIndex);
+      let report = check.report && withoutFixed(check.report, tasks);
       if (report && report !== check.report) {
         check.report = report;
         showCheck();
@@ -110,7 +116,9 @@ export function getProblemsState(ui) {
       if (!await ui.$.canLeaveImage()) {
         return;
       }
-      ui.$['APP/uiCtx'] = 'images';
+      if (!isVideoId(ui.$.libraryId)) {
+        ui.$['APP/uiCtx'] = 'images';
+      }
       ui.$.isProblemsOpen = true;
       if (!ui.$.report) {
         start();
@@ -128,21 +136,26 @@ export function getProblemsState(ui) {
     onProblemsFix: async (/** @type {import('../../problemGroups.js').ProblemField} */ id) => {
       let { report, problemGroups } = ui.$;
       let { fixPaths } = problemGroups.find((group) => group.id === id);
-      let isAllMissing = id === 'missingOnCdn' && report.imagesCount > 1 && report.missingOnCdn.length === report.imagesCount;
-      let canFix = !isAllMissing || await ui.$.ask({
-        title: `Upload ${getCountText(fixPaths.length, 'image')} again?`,
-        text: 'No image of the collection is available. If the image URL in the settings is wrong, the images are still on the CDN, and this makes their second copies.',
+      let itemName = getItemName(ui.$.libraryId);
+      let needsQuestion = id === 'missingOnCdn' && isAllMissing(report);
+      let canFix = !needsQuestion || await ui.$.ask({
+        title: `Upload ${getCountText(fixPaths.length, itemName)} again?`,
+        text: ALL_MISSING_TEXTS[itemName],
         actionText: 'Upload again',
       });
       if (!canFix) {
         return;
       }
       WsClient.request(FIX_COMMANDS[id], {
-        collectionIndex: ui.$['APP/collectionIndex'],
+        collectionIndex: ui.$.libraryId,
         selection: fixPaths,
       }).catch((error) => {
         ui.$.message = `🔴 ${error.message}`;
       });
+    },
+
+    onProblemsRemove: (/** @type {import('../../problemGroups.js').ProblemField} */ id) => {
+      ui.$.deleteVideos(ui.$.problemGroups.find((group) => group.id === id).removePaths);
     },
   };
 }

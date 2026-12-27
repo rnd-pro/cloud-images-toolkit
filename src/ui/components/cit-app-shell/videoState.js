@@ -1,5 +1,5 @@
 import { isVideoId } from '../../../iso/collectionId.js';
-import { getVideosQuestion } from '../../deleteQuestions.js';
+import { getLostVideosQuestion, getVideosQuestion } from '../../deleteQuestions.js';
 import { WsClient } from '../../WsClient.js';
 
 /**
@@ -79,11 +79,19 @@ export function getVideoState(ui) {
       });
     },
 
-    onVideosDelete: async () => {
-      let { selection, images } = ui.$;
-      let isAgreed = await ui.$.ask(getVideosQuestion({
+    deleteVideos: async (/** @type {string[]} */ selection) => {
+      let { images, report, account } = ui.$;
+      let areLost = selection.every((imgPath) => report?.missingOnCdn.includes(imgPath));
+      let options = {
         imgPaths: selection,
         oldVersionCount: selection.reduce((sum, imgPath) => sum + (images[imgPath].oldVersions?.length || 0), 0),
+      };
+      let isAgreed = await ui.$.ask(areLost ? getLostVideosQuestion({
+        ...options,
+        haveFiles: selection.some((imgPath) => images[imgPath].localFile !== 'none'),
+        channel: account?.name,
+      }) : getVideosQuestion({
+        ...options,
         haveSubtitles: selection.some((imgPath) => Object.keys(images[imgPath].subtitles).length),
       }));
       if (isAgreed) {
@@ -92,6 +100,8 @@ export function getVideoState(ui) {
         });
       }
     },
+
+    onVideosDelete: () => ui.$.deleteVideos(ui.$.selection),
   };
 }
 

@@ -153,13 +153,17 @@ declare type ImageFilter = {
 
 declare type CollectionReport = {
   name: string,
+  /** Name of the video service, only for videos */
+  service?: string,
   /** The sync data can not be read, nothing else is checked */
   error?: string,
   imagesCount: number,
   /** This is normal: files are downloaded only when they are needed */
   withoutLocalFile: number,
-  /** New and changed local files */
+  /** New and changed local files, only new ones for videos */
   notUploaded: string[],
+  /** Changed files of videos, the user decides about their upload */
+  changed: string[],
   /** Local files that are older than the image on the CDN */
   outdated: string[],
   missingOnCdn: string[],

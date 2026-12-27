@@ -146,6 +146,16 @@ export class VideoSubtitles {
   }
 
   /**
+   * Finds the local files without sending them
+   * @returns {Promise<void>}
+   */
+  read() {
+    let result = this.#queue.catch(() => {}).then(() => this.#findFiles());
+    this.#queue = result;
+    return result;
+  }
+
+  /**
    * Sends new files, and changed ones after a pause
    * @param {{ isForced?: boolean, retryPath?: string }} [options] - `isForced`: without the pause, `retryPath`: a video, its refused files are sent once more
    * @returns {Promise<{ isDone: boolean, errors: string[], pause: number }>} not done: some files have to be sent again later.

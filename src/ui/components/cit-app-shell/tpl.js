@@ -53,7 +53,7 @@ export const CIT_UI_TPL = html`
           <div ui-ctx="images" ${{'@hidden': 'isProblemsOpen'}}>
             <cit-view-bar source="images" can-add-folder></cit-view-bar>
           </div>
-          <div ui-ctx="images" ${{'@hidden': '!isProblemsOpen'}}>
+          <div ui-ctx="images video" ${{'@hidden': '!isProblemsOpen'}}>
             <cit-view-bar source="problems"></cit-view-bar>
           </div>
           <div ui-ctx="ims">
@@ -63,7 +63,7 @@ export const CIT_UI_TPL = html`
             <cit-view-bar source="stories"></cit-view-bar>
           </div>
           <div ui-ctx="video" ${{'@hidden': 'needsVideoService'}}>
-            <cit-view-bar source="videos" can-add-folder></cit-view-bar>
+            <cit-view-bar source="videos" can-add-folder ${{'@hidden': 'isProblemsOpen'}}></cit-view-bar>
           </div>
         </cit-ui-ctx>
         <cit-dropzone process-inner-html="false">

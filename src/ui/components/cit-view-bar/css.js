@@ -9,6 +9,10 @@ cit-view-bar {
   padding: var(--gap-mid) var(--gap-mid) 0;
   color: var(--color-text);
 
+  &[hidden] {
+    display: none;
+  }
+
   button[round] {
     width: var(--ui-size-min);
     height: var(--ui-size-min);

@@ -1,5 +1,6 @@
 import { getPreviewUrl } from '../iso/getImgUrl.js';
 import { runLimited } from '../iso/runLimited.js';
+import { Activity } from './Activity.js';
 import { compareImages, getLocalHashes } from './compareImages.js';
 import { getErrorMessage, request } from './request.js';
 import { SyncData } from './SyncData.js';
@@ -31,27 +32,100 @@ function createCounter(onProgress, total) {
 }
 
 /**
- * Compares the sync data with local files and the CDN, does not change anything
+ * @typedef {Object} MissingOptions
+ * @property {(reason: string, count?: number) => void} addNotChecked
+ * @property {(done: number, total: number) => void} onProgress
+ */
+
+/**
+ * @param {Collection} collection
+ * @param {Readonly<Record<string, CloudImageDescriptor>>} images
+ * @param {MissingOptions} options
+ * @returns {Promise<string[]>} images that are not on the CDN
+ */
+async function findMissingImages({ cfg }, images, { addNotChecked, onProgress }) {
+  /** @type {string[]} */
+  let missing = [];
+  let imgPaths = Object.keys(images);
+  let count = createCounter(onProgress, imgPaths.length);
+  let isAnswering = false;
+  let errorsCount = 0;
+  let lastReason = '';
+  await runLimited(imgPaths, REQUESTS_LIMIT, async (imgPath) => {
+    count();
+    if (!isAnswering && errorsCount >= MAX_ERRORS) {
+      addNotChecked(lastReason);
+      return;
+    }
+    try {
+      let response = await request(getPreviewUrl(cfg, images[imgPath].cdnId), {
+        method: 'HEAD',
+      }, MISSING_STATUSES);
+      isAnswering = true;
+      if (!response.ok) {
+        missing.push(imgPath);
+      }
+    } catch (error) {
+      errorsCount++;
+      lastReason = `the CDN request failed: ${getErrorMessage(error)}`;
+      addNotChecked(lastReason);
+    }
+  });
+  return missing;
+}
+
+/**
+ * The service answers for many videos at once
+ * @param {Collection} collection
+ * @param {Readonly<Record<string, CloudImageDescriptor>>} videos
+ * @param {MissingOptions} options
+ * @returns {Promise<string[]>} videos that the service does not have
+ */
+async function findMissingVideos({ cfg, videoConnector }, videos, { addNotChecked }) {
+  let imgPaths = Object.keys(videos);
+  if (!imgPaths.length) {
+    return [];
+  }
+  let cdnRequest = Activity.get(cfg).request;
+  try {
+    let { isConnected, error } = await videoConnector.getAccount(cfg, cdnRequest);
+    if (!isConnected) {
+      throw new Error(error || `${videoConnector.name} is not connected`);
+    }
+    let infos = await videoConnector.getInfo([...new Set(imgPaths.map((imgPath) => videos[imgPath].cdnId))], cfg, cdnRequest, false);
+    return imgPaths.filter((imgPath) => !Object.hasOwn(infos, videos[imgPath].cdnId));
+  } catch (error) {
+    addNotChecked(getErrorMessage(error), imgPaths.length);
+    return [];
+  }
+}
+
+/**
+ * Compares the sync data with local files and the CDN or the video service, does not change anything
  * @param {Collection} collection
  * @param {{ isOffline?: boolean, onProgress?: (done: number, total: number) => void }} [options]
  * @returns {Promise<CollectionReport>}
  */
-export async function checkCollection({ cfg }, { isOffline = false, onProgress = () => {} } = {}) {
+export async function checkCollection(collection, { isOffline = false, onProgress = () => {} } = {}) {
+  let { cfg, videoConnector } = collection;
   /** @type {CollectionReport} */
   let report = {
     name: cfg.name,
+    ...(videoConnector && {
+      service: videoConnector.name,
+    }),
     imagesCount: 0,
     withoutLocalFile: 0,
     notUploaded: [],
+    changed: [],
     outdated: [],
     missingOnCdn: [],
     canUploadAgain: [],
     notChecked: {},
   };
 
-  /** @param {string} reason */
-  let addNotChecked = (reason) => {
-    report.notChecked[reason] = (report.notChecked[reason] || 0) + 1;
+  let addNotChecked = (/** @type {string} */ reason, count = 1) => {
+    report.notChecked[reason] = (report.notChecked[reason] || 0) + count;
   };
 
   let images;
@@ -67,35 +141,16 @@ export async function checkCollection({ cfg }, { isOffline = false, onProgress =
   let imgPaths = Object.keys(images);
   report.imagesCount = imgPaths.length;
   report.withoutLocalFile = imgPaths.filter((imgPath) => !hashes.has(imgPath)).length;
-  report.notUploaded = [...added, ...changed];
+  report.notUploaded = videoConnector ? added : [...added, ...changed];
+  report.changed = videoConnector ? changed : [];
   report.outdated = outdated;
 
   if (!isOffline) {
-    let count = createCounter(onProgress, imgPaths.length);
-    let isAnswering = false;
-    let errorsCount = 0;
-    let lastReason = '';
-    await runLimited(imgPaths, REQUESTS_LIMIT, async (imgPath) => {
-      count();
-      if (!isAnswering && errorsCount >= MAX_ERRORS) {
-        addNotChecked(lastReason);
-        return;
-      }
-      try {
-        let response = await request(getPreviewUrl(cfg, images[imgPath].cdnId), {
-          method: 'HEAD',
-        }, MISSING_STATUSES);
-        isAnswering = true;
-        if (!response.ok) {
-          report.missingOnCdn.push(imgPath);
-        }
-      } catch (error) {
-        errorsCount++;
-        lastReason = `the CDN request failed: ${getErrorMessage(error)}`;
-        addNotChecked(lastReason);
-      }
-    });
-    report.missingOnCdn.sort();
+    let findMissing = videoConnector ? findMissingVideos : findMissingImages;
+    report.missingOnCdn = (await findMissing(collection, images, {
+      addNotChecked,
+      onProgress,
+    })).sort();
     let sameFiles = new Set(withoutHash);
     report.canUploadAgain = report.missingOnCdn.filter((imgPath) => {
       return hashes.has(imgPath) && images[imgPath].sha256 === hashes.get(imgPath) || sameFiles.has(imgPath);

@@ -1,6 +1,7 @@
-import { configs } from '../CFG.js';
-import { FolderSync } from '../FolderSync.js';
+import { getVideoId, isVideoId } from '../../iso/collectionId.js';
 import { getSrcFolder } from '../../iso/getSrcFolder.js';
+import { configs, videoConfigs } from '../CFG.js';
+import { FolderSync } from '../FolderSync.js';
 
 const COLLECTION_PROPERTY = {
   type: 'integer',
@@ -32,8 +33,9 @@ export function createCollectionSchema(properties = {}, required = []) {
 /**
  * @param {string} description
  * @param {number} maxItems
+ * @param {string} [findTool]
  */
-export function createPathsProperty(description, maxItems) {
+export function createPathsProperty(description, maxItems, findTool = 'cit_find_images') {
   return {
     type: 'array',
     items: {
@@ -41,20 +43,29 @@ export function createPathsProperty(description, maxItems) {
     },
     minItems: 1,
     maxItems,
-    description: `${description} Use the paths from cit_find_images.`,
+    description: `${description} Use the paths from ${findTool}.`,
   };
 }
 
 /**
+ * @param {number} [collection]
+ * @returns {string | null} ID of the videos of a collection, null if it has no video service
+ */
+export function findVideosId(collection = 0) {
+  let id = getVideoId(collection);
+  return Object.hasOwn(videoConfigs, id) ? id : null;
+}
+
+/**
  * @param {string[]} imgPaths
- * @param {number} [collectionIndex]
+ * @param {CollectionId} [collectionIndex]
  * @returns {ImageEntries}
  */
 export function getImagesByPath(imgPaths, collectionIndex) {
   let images = FolderSync.getImages(collectionIndex);
   let unknown = imgPaths.filter((imgPath) => !Object.hasOwn(images, imgPath));
   if (unknown.length) {
-    throw new Error(`Not in the collection: ${unknown.join(', ')}. Use the paths from cit_find_images. New files get there after cit_sync.`);
+    throw new Error(`Not in the collection: ${unknown.join(', ')}. Use the paths from ${isVideoId(collectionIndex) ? 'cit_find_videos' : 'cit_find_images'}. New files get there after cit_sync.`);
   }
   return imgPaths.map((imgPath) => [imgPath, images[imgPath]]);
 }

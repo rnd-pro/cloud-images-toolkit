@@ -7,6 +7,7 @@ import { isInsideFolder } from '../files.js';
 import { ImsSync } from '../ImsSync.js';
 import { checkDeletionAllowed, runChange } from './changes.js';
 import { createCollectionSchema, createPathsProperty, getImagesByPath } from './collectionInput.js';
+import { createTextsSchema, EDIT_ANNOTATIONS, editTexts } from './editTexts.js';
 
 const MAX_SELECTION = 500;
 const MAX_ERRORS = 20;
@@ -43,65 +44,13 @@ function getLocalSelection(paths, collection) {
 export const CHANGE_TOOLS = {
   cit_edit_images: {
     description: 'Set descriptions and tags of images. A given value replaces the current one, a missing value does not change. The description becomes the "alt" text of the image on web pages. If one path is wrong, nothing is changed.',
-    annotations: {
-      readOnlyHint: false,
-      destructiveHint: true,
-      idempotentHint: true,
-      openWorldHint: false,
-    },
-    inputSchema: createCollectionSchema({
-      images: {
-        type: 'array',
-        minItems: 1,
-        maxItems: 200,
-        items: {
-          type: 'object',
-          properties: {
-            path: {
-              type: 'string',
-              description: 'Path from cit_find_images.',
-            },
-            alt: {
-              type: 'string',
-              description: 'Description of what the picture shows.',
-            },
-            tags: {
-              type: 'array',
-              items: {
-                type: 'string',
-                pattern: '^[^,]*[^,\\s][^,]*$',
-              },
-              description: 'All tags of the image, without commas. An empty list removes the tags.',
-            },
-          },
-          required: ['path'],
-          minProperties: 2,
-          additionalProperties: false,
-        },
-      },
-    }, ['images']),
-    run: async ({ collection, images }) => {
-      getImagesByPath(images.map(({ path }) => path), collection);
-      let update = Object.fromEntries(images.map(({ path, alt, tags }) => [path, {
-        ...(alt !== undefined && {
-          alt: alt.trim(),
-        }),
-        ...(tags && {
-          tags: [...new Set(tags.map((tag) => tag.trim()))],
-        }),
-      }]));
-      await runChange('EDIT', {
-        update,
-        collectionIndex: collection,
-      });
-      return {
-        changed: Object.keys(update).length,
-      };
-    },
+    annotations: EDIT_ANNOTATIONS,
+    inputSchema: createTextsSchema('image'),
+    run: async ({ collection, images }) => editTexts(collection, images),
   },
 
   cit_sync: {
-    description: 'Upload new and changed files from the image folders of all collections to their CDN. To add an image, first put its file into the image folder from cit_collections. An uploaded image is public on the internet. Large uploads take time: if the call times out, call it again, the finished images are not uploaded twice.',
+    description: 'Upload new and changed files from the image folders of all collections to their CDN. To add an image, first put its file into the image folder from cit_collections. An uploaded image is public on the internet. New videos and their subtitle files are uploaded to the video service in the same way, a new video is "unlisted": everybody with the link can watch it. A changed video file is not uploaded, the user decides about it in the dashboard. Large uploads take time: if the call times out, call it again, the finished files are not uploaded twice.',
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,

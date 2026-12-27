@@ -337,6 +337,7 @@ class CitUi extends Symbiote {
       this.$.isProblemsOpen = false;
       this.#resetSelection();
       this.$.openLibrary();
+      this.$.showCheck();
       this.#showActivity();
       this.$.scrollTop();
       this.#loadData();

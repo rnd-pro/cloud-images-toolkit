@@ -15,7 +15,7 @@ import { handleLocalImage } from './localImages.js';
 import { saveDashboardAddress } from './openDashboard.js';
 import { StorySync } from './StorySync.js';
 import { getVideos } from './videoActions.js';
-import { getVideoId } from '../iso/collectionId.js';
+import { getVideoId, isVideoId } from '../iso/collectionId.js';
 
 /** Only these values go to the browser: a connector can keep secrets in the config */
 const BROWSER_FIELDS = [
@@ -92,6 +92,16 @@ const COLLECTION_DATA = {
   'stories': (collectionIndex) => StorySync.getFolders(collectionIndex),
   'video-data': (collectionIndex) => getVideos(getVideoId(collectionIndex)),
 };
+
+/**
+ * The dashboards show more about a video than its saved data
+ * @param {CollectionId} collectionIndex
+ * @param {ActivityUpdate['images']} images
+ */
+function withVideoData(collectionIndex, images) {
+  let videos = getVideos(collectionIndex);
+  return Object.fromEntries(Object.keys(images).map((imgPath) => [imgPath, videos[imgPath] || null]));
+}
 
 /**
  * Data of one collection: /sync-data/0.json, /ims-data/1.json, etc.
@@ -267,6 +277,7 @@ httpServer.listen(port, host, () => {
     Activity.get(getCollection(collectionIndex).cfg).onUpdate = (update) => broadcast('ACTIVITY', {
       collectionIndex,
       ...update,
+      images: isVideoId(collectionIndex) ? withVideoData(collectionIndex, update.images) : update.images,
     });
   });
   FolderSync.startAll(({ done, failed }, { videoConnector }) => {

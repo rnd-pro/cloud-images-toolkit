@@ -33,7 +33,7 @@ A powerful toolkit for managing image collections directly in your codebase, wit
 - [Videos on YouTube](#videos-on-youtube): put a file into a folder and get the player code for your page
 - Data-to-image encoding for the uniform asset control workflow (store your widgets data directly in image CDN)
 - Image editing in the dashboard: crop, rotate, straighten, light, color and watermarks, also for many images at once. The original stays, and the edits can be changed later
-- MCP server for AI agents: describe images, find them, get the embed code, create widgets and stories
+- MCP server for AI agents: describe images and videos, find them, get the embed code, create widgets and stories
 
 ## Coming soon
 
@@ -91,7 +91,7 @@ npm run cit
 - `cit init` creates the config, the image folder and the `.gitignore` entries. Existing files keep their content. You can name the CDN, for example `cit init cloudinary`.
 - `cit sync` uploads new and changed images, and new videos with their subtitles, and exits.
 - `cit mcp` gives an AI agent access to the collections, see [AI agents](#ai-agents).
-- `cit check` finds problems without changing anything: images that are not uploaded, images that are missing on the CDN, old local files and a damaged sync data file. It requests every image from the CDN, use `cit check --offline` to skip this. Videos are not checked. "Check for problems" in the collection menu of the dashboard does the same check, shows the images and can repair most of the problems.
+- `cit check` finds problems without changing anything: images that are not uploaded, images that are missing on the CDN, old local files and a damaged sync data file. It requests every image from the CDN, use `cit check --offline` to skip this. YouTube is asked about all videos too, see [Videos that are lost on YouTube](#videos-that-are-lost-on-youtube). "Check for problems" in the collection menu of the dashboard does the same check, shows the images and can repair most of the problems.
 
 `cit sync` and `cit check` exit with code 1 if something is wrong, so they can stop a commit or a CI job. Without installation, use `npx cloud-images-toolkit` instead of `cit`, for example `npx cloud-images-toolkit init`.
 
@@ -150,7 +150,8 @@ npx skills add rnd-pro/cloud-images-toolkit --skill cit
 
 - Read: collections, folders and tags, image search, previews, embed code, widgets, stories with their problems, and the report of `cit check`.
 - Change: descriptions and tags, uploads of new files from the image folder, downloads, new widgets, new and changed stories. The changes of the data file, widgets and stories are visible in git, so you can review or revert them. An agent does not replace a story that you have changed after it had read it.
-- Delete: only if you allow it. A deleted image is gone from the CDN, and pages that use it break. To turn it on for a collection, use "AI agents can delete" in the settings, or add this to its config:
+- Videos: find them, read their subtitles, look at the covers, get the player code, write descriptions, tags and subtitle files, upload new videos, and choose a cover. An agent can not change who sees a video, upload a changed file as a new video, or delete a video.
+- Delete images, widgets and stories: only if you allow it. A deleted image is gone from the CDN, and pages that use it break. To turn it on for a collection, use "AI agents can delete" in the settings, or add this to its config:
 
 ```json
 { "allowAgentDelete": true }
@@ -366,6 +367,16 @@ cit-videos/**
 !cit-videos/**/*.vtt
 !cit-videos/**/*.srt
 ```
+
+### Videos that are lost on YouTube
+
+A video can be deleted on the website of YouTube, or by YouTube. "Check for problems" in the collection menu of the Video tab finds such videos, and `cit check` too:
+
+- "Upload again" uploads the local file. The description, tags, cover, subtitles and the choice who can see it stay, but the video gets a new link, so get the code for your pages again.
+- Without a local file, the video can only be removed from the collection.
+- Private videos of another channel look the same, because YouTube does not show them. Check the connected channel first.
+
+The same list shows changed video files, so you can upload them as new videos together.
 
 ### Limits of YouTube
 

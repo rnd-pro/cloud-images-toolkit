@@ -42,8 +42,9 @@ All notable changes to this project will be documented in this file.
 - An opened video plays its local file: a line with frames, single frames with the arrow keys, and zoom. Without the file the YouTube player is shown
 - The cover of a video: a frame of it or an image of the collection. It is saved as an image on your CDN and is sent to YouTube
 - Subtitles of a video in many languages, from files next to it such as `pump-tour.en.vtt`. They are shown over the picture and under the line with frames, and new and changed files go to YouTube by themselves
+- "Check for problems" and `cit check` find videos that are lost on YouTube. The dashboard can upload them again or remove them from the collection
 - Old versions of an image in the dashboard: compare them with the current one, go back to one of them, or delete them
-- `cit mcp`: an MCP server that lets AI agents find, describe and upload images, get the embed code, create widgets and stories. Deletion is off until you set `allowAgentDelete` for a collection
+- `cit mcp`: an MCP server that lets AI agents find, describe and upload images, get the embed code, create widgets and stories. They can also describe and upload videos, add subtitles and choose covers. Deletion is off until you set `allowAgentDelete` for a collection, and videos are deleted only by you
 - An agent skill in `skills/cit`
 - `cit sync` shows the reasons of failed uploads also when the dashboard does the work
 - Your own connectors: `cdn` accepts a path to a JavaScript module

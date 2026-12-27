@@ -115,6 +115,43 @@ export function getVideosQuestion({ imgPaths, oldVersionCount, haveSubtitles }) 
   };
 }
 
+/**
+ * YouTube does not have these videos any more
+ * @param {Object} options
+ * @param {string[]} options.imgPaths
+ * @param {number} options.oldVersionCount
+ * @param {boolean} options.haveFiles - on this computer
+ * @param {string} [options.channel] - the connected one
+ * @returns {Question}
+ */
+export function getLostVideosQuestion({ imgPaths, oldVersionCount, haveFiles, channel }) {
+  let { length } = imgPaths;
+  return {
+    title: 'Remove from the collection',
+    subject: length === 1 ? imgPaths[0].split('/').pop() : getCountText(length, 'video'),
+    pictures: imgPaths,
+    facts: [
+      {
+        icon: 'delete',
+        text: `Descriptions, tags and links${haveFiles ? ', and the files on the disk' : ''}`,
+      },
+      ...oldVersionCount ? [
+        {
+          icon: 'delete',
+          text: `${getCountText(oldVersionCount, 'old version')} from YouTube`,
+        },
+      ] : [],
+      {
+        icon: 'error',
+        text: `Private videos of another channel look lost too${channel ? `. Connected now: ${channel}` : ''}`,
+        isWarning: true,
+      },
+    ],
+    actionText: 'Remove',
+    isDangerous: true,
+  };
+}
+
 /** @type {Partial<Record<VideoSubtitleInfo['state'], string>>} */
 const SUBTITLE_PLACES = {
   waiting: 'From the disk, YouTube does not have them',

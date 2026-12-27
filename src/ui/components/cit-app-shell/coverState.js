@@ -1,4 +1,5 @@
 import { getCollectionIndex } from '../../../iso/collectionId.js';
+import { COVER_TYPES, isCoverType } from '../../../iso/coverTypes.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { getCloudImagesData } from '../../getCloudImagesData.js';
 import { getCoverTarget } from '../../getCoverTarget.js';
@@ -7,13 +8,6 @@ import { loadSource } from '../../loadPicture.js';
 import { getMimeType } from '../../renderEdits.js';
 import { uploadFiles } from '../../uploadFiles.js';
 import { WsClient } from '../../WsClient.js';
-
-/** Video services do not take other formats */
-const COVER_TYPES = [
-  'jpg',
-  'jpeg',
-  'png',
-];
 
 /**
  * The cover of the selected video. It is an image of the same collection
@@ -89,7 +83,7 @@ export function getCoverState(ui) {
       let [imgPath] = ui.$.selection;
       let collectionIndex = getCollectionIndex(ui.$.libraryId);
       ui.ref.coverPicker.choose(collectionIndex, imgPath.split('/').pop(), ui.$.images[imgPath].cover?.imgPath, (/** @type {string} */ coverPath, /** @type {string} */ cdnId) => run(async () => {
-        if (COVER_TYPES.includes(coverPath.split('.').pop().toLowerCase())) {
+        if (isCoverType(coverPath)) {
           await setCover(imgPath, coverPath);
           return;
         }

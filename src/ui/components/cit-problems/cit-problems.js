@@ -1,4 +1,6 @@
 import Symbiote, { html } from '@symbiotejs/symbiote';
+import { getPlural } from '../../../iso/getCountText.js';
+import { getItemName } from '../../library.js';
 import './cit-problem-group.js';
 import { styles } from './css.js';
 
@@ -7,6 +9,7 @@ export class CitProblems extends Symbiote {
 
   init$ = {
     isChecking: false,
+    checkingText: '',
     progressText: '',
     icon: '',
     title: '',
@@ -41,13 +44,14 @@ export class CitProblems extends Symbiote {
     return hasProblems ? null : {
       icon: 'check',
       title: 'No problems',
-      text: `Images: ${report.imagesCount}`,
+      text: `${report.service ? 'Videos' : 'Images'}: ${report.imagesCount}`,
     };
   }
 
   #update = () => {
     let progress = this.$['^checkProgress'];
     this.$.isChecking = Boolean(progress);
+    this.$.checkingText = `Checking the ${getPlural(getItemName(this.$['^libraryId']))}`;
     if (progress) {
       let { done, total } = progress;
       this.$.progressText = total ? `Checked ${done} of ${total}` : 'Reading local files';
@@ -76,7 +80,7 @@ export class CitProblems extends Symbiote {
 CitProblems.rootStyles = styles;
 CitProblems.template = html`
 <div empty-state ${{'@hidden': '!isChecking'}}>
-  <div title>Checking the images</div>
+  <div title>{{checkingText}}</div>
   <div bar ref="bar"></div>
   <div sub>{{progressText}}</div>
 </div>

@@ -76,6 +76,10 @@ export class Activity {
     if (!imgPaths.length) {
       return;
     }
+    if (type === 'process') {
+      // It replaces the finished upload, and the dashboards have to know about that too
+      this.#sendUpdate();
+    }
     if (!this.tasks.some(({ state }) => ACTIVE_STATES.includes(state))) {
       this.clear('done');
     }
@@ -128,11 +132,6 @@ export class Activity {
     this.update(imgPath, 'done');
   }
 
-  /** @param {string[]} imgPaths - images with new data that the dashboards load themselves, the next update must not replace it */
-  dropImages(imgPaths) {
-    imgPaths.forEach((imgPath) => delete this.#images[imgPath]);
-  }
-
   /** @param {string} imgPath */
   remove(imgPath) {
     this.#tasks.delete(imgPath);
@@ -153,16 +152,23 @@ export class Activity {
   }
 
   #planUpdate() {
-    this.#updateTimer ??= this.onUpdate && setTimeout(() => {
-      this.#updateTimer = null;
-      let changed = [...this.#changed];
-      let update = this.#createUpdate(changed.map((imgPath) => this.#tasks.get(imgPath)).filter(Boolean));
-      update.removed = changed.filter((imgPath) => !this.#tasks.has(imgPath));
-      update.images = this.#images;
-      this.#changed.clear();
-      this.#images = {};
-      this.onUpdate(update);
-    }, UPDATE_DELAY);
+    this.#updateTimer ??= this.onUpdate && setTimeout(() => this.#sendUpdate(), UPDATE_DELAY);
+  }
+
+  /** Sends the planned update now */
+  #sendUpdate() {
+    if (!this.#updateTimer) {
+      return;
+    }
+    clearTimeout(this.#updateTimer);
+    this.#updateTimer = null;
+    let changed = [...this.#changed];
+    let update = this.#createUpdate(changed.map((imgPath) => this.#tasks.get(imgPath)).filter(Boolean));
+    update.removed = changed.filter((imgPath) => !this.#tasks.has(imgPath));
+    update.images = this.#images;
+    this.#changed.clear();
+    this.#images = {};
+    this.onUpdate(update);
   }
 
   /**

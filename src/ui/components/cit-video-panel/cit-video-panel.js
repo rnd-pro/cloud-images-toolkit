@@ -8,7 +8,8 @@ import { getCommonValue } from '../../getFacts.js';
 import { getLibraryConfig } from '../../library.js';
 import { initBlocks } from '../../initBlocks.js';
 import { withNewImages } from '../../newImages.js';
-import { getCommonVideoFacts, getVideoFacts, getVideoFolderFacts } from '../../videoFacts.js';
+import { showReport } from '../../showReport.js';
+import { getCommonVideoFacts, getUploadChangedText, getVideoFacts, getVideoFolderFacts } from '../../videoFacts.js';
 import '../cit-facts/cit-facts.js';
 import '../cit-image-meta/cit-image-meta.js';
 import { PREVIEW_SIZE } from '../cit-preview/cit-preview.js';
@@ -46,6 +47,8 @@ export class VideoPanel extends Symbiote {
     error: '',
     /** @type {import('../../getFacts.js').Fact[]} */
     facts: [],
+    hasFacts: false,
+    canCheck: false,
     changedText: '',
     changedAction: '',
     visibilityNote: '',
@@ -62,7 +65,9 @@ export class VideoPanel extends Symbiote {
     },
 
     onLinkCopy: () => {
-      this.#copy(this.#getUrl('pageUrlTemplate'), 'Link');
+      this.#copy(fillTpl(this.#cfg.pageUrlTemplate, {
+        UID: this.$['^images'][this.#selection[0]].cdnId,
+      }), 'Link');
     },
 
     onCodeCopy: () => {
@@ -84,13 +89,6 @@ export class VideoPanel extends Symbiote {
     return this.$['^selection'].filter((imgPath) => Object.hasOwn(this.$['^images'], imgPath));
   }
 
-  /** @param {'pageUrlTemplate' | 'playerUrlTemplate'} name */
-  #getUrl(name) {
-    return fillTpl(this.#cfg[name], {
-      UID: this.$['^images'][this.#selection[0]].cdnId,
-    });
-  }
-
   /**
    * @param {string} text
    * @param {string} name
@@ -110,13 +108,9 @@ export class VideoPanel extends Symbiote {
   /** @param {string} imgPath */
   #showVideo(imgPath) {
     let video = this.$['^images'][imgPath];
-    let name = imgPath.split('/').pop();
-    this.$.subject = name;
+    this.$.subject = imgPath.split('/').pop();
     this.$.facts = getVideoFacts(imgPath, video, getSrcFolder(this.#cfg));
-    this.$.playerCode = getPlayerCode(this.#getUrl('playerUrlTemplate'), {
-      title: video.alt || name.slice(0, name.lastIndexOf('.')),
-      aspectRatio: video.aspectRatio,
-    });
+    this.$.playerCode = getPlayerCode(this.#cfg.playerUrlTemplate, imgPath, video);
   }
 
   /** @param {CloudImageDescriptor[]} videos */
@@ -133,7 +127,7 @@ export class VideoPanel extends Symbiote {
   #showChanged(videos) {
     let { length } = videos.filter(({ localFile }) => localFile === 'changed');
     let isUploading = this.#selection.some((imgPath) => ['waiting', 'running'].includes(this.$['^tasks'].get(imgPath)?.state));
-    this.$.changedAction = length === 1 ? 'Upload as new video' : `Upload ${length} as new videos`;
+    this.$.changedAction = getUploadChangedText(length);
     this.$.changedText = !length || isUploading ? '' : 'YouTube can not replace a video. The new one gets another link, the old one stays until you delete it.';
   }
 
@@ -148,7 +142,10 @@ export class VideoPanel extends Symbiote {
     let oldCount = size === 1 && videos[0].oldVersions?.length || 0;
 
     this.$.caption = 'Selected';
-    if (!size) {
+    this.$.canCheck = false;
+    if (!size && this.$['^isProblemsOpen']) {
+      showReport(this.$);
+    } else if (!size) {
       this.#showFolder();
     } else if (size === 1) {
       this.#showVideo(selection[0]);
@@ -160,6 +157,7 @@ export class VideoPanel extends Symbiote {
     this.#showChanged(videos);
     this.$.error = size === 1 && (this.$['^tasks'].get(selection[0])?.error || videos[0].error) || '';
     this.$.hasSelection = size > 0;
+    this.$.hasFacts = this.$.facts.length > 0;
     this.$.isOne = size === 1;
     this.$.versionCount = oldCount && oldCount + 1;
     // There is no cover before the end of the processing
@@ -176,7 +174,7 @@ export class VideoPanel extends Symbiote {
     initBlocks(this);
 
     this.sub('^selection', this.#update);
-    ['^images', '^tasks', '^versionId', '^isVisibilityBusy'].forEach((name) => {
+    ['^images', '^tasks', '^versionId', '^isVisibilityBusy', '^isProblemsOpen', '^report', '^checkProgress'].forEach((name) => {
       this.sub(name, this.#update, false);
     });
 

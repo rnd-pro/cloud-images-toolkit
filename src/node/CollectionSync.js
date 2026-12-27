@@ -245,8 +245,11 @@ export class CollectionSync {
     this.#addMissingHashes(withoutHash);
     let isAsking = this.#files.isChangeConfirmed;
     let confirmed = isAsking ? changed.filter((imgPath) => this.#confirmedPaths.has(imgPath)) : changed;
+    let updateLocalStates = () => this.#updateLocalStates(changed.filter((imgPath) => {
+      return this.#syncData.read()[imgPath]?.sha256 !== this.#hashes.get(imgPath);
+    }), outdated);
     if (isAsking) {
-      this.#updateLocalStates(changed, outdated);
+      updateLocalStates();
     } else if (outdated.length) {
       this.#log(`🟡 Local files with an old version of the image: ${outdated.length}. Select them in the dashboard and press "Download remotes" to update them: ${outdated.join(', ')}`);
     }
@@ -266,6 +269,7 @@ export class CollectionSync {
           this.#activity.finish(imgPath, this.#syncData.read()[imgPath]);
           if (isAsking) {
             // The next one can take an hour
+            updateLocalStates();
             this.#showChanges();
           }
         } catch (error) {
@@ -276,7 +280,7 @@ export class CollectionSync {
 
     this.#syncData.save();
     if (isAsking) {
-      this.#updateLocalStates(changed.filter((imgPath) => this.#syncData.read()[imgPath]?.sha256 !== this.#hashes.get(imgPath)), outdated);
+      updateLocalStates();
     }
     return {
       done,

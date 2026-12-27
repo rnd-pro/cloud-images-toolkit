@@ -3,10 +3,10 @@ import { CFG, configs } from '../../../node/CFG.js';
 import { getImgCode } from '../../../iso/getImgCode.js';
 import { getImgUrl } from '../../../iso/getImgUrl.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
-import { getCommonFacts, getFolderFacts, getImageFacts, getReportFacts } from '../../getFacts.js';
+import { getCommonFacts, getFolderFacts, getImageFacts } from '../../getFacts.js';
 import { initBlocks } from '../../initBlocks.js';
 import { withNewImages } from '../../newImages.js';
-import { getProblemsCount } from '../../problemGroups.js';
+import { showReport } from '../../showReport.js';
 import '../cit-edits/cit-edits.js';
 import '../cit-facts/cit-facts.js';
 import '../cit-image-meta/cit-image-meta.js';
@@ -88,13 +88,6 @@ export class CitImagesToolbar extends Symbiote {
     this.$.facts = getFolderFacts(withNewImages(this.$['^images'], this.$['^tasks']), folder);
   }
 
-  #showReport() {
-    let report = this.$['^report'];
-    this.$.caption = 'Problems';
-    this.$.subject = report ? String(getProblemsCount(report)) : '';
-    this.$.facts = report ? getReportFacts(report) : [];
-  }
-
   /** @param {string} imgPath */
   #showImage(imgPath) {
     let image = this.$['^images'][imgPath];
@@ -124,13 +117,13 @@ export class CitImagesToolbar extends Symbiote {
     let isOneItem = size === 1 || folders[0]?.content.length === size;
 
     let oldCount = size === 1 && this.$['^images'][selection[0]].oldVersions?.length || 0;
-    let isReport = !size && this.$['^isProblemsOpen'];
     let versionId = this.$['^versionId'];
     let isOldShown = versionId && !this.$['^openedId'];
 
     this.$.caption = 'Selected';
-    if (isReport) {
-      this.#showReport();
+    this.$.canCheck = false;
+    if (!size && this.$['^isProblemsOpen']) {
+      showReport(this.$);
     } else if (!size) {
       this.#showFolder();
     } else if (size === 1) {
@@ -142,7 +135,6 @@ export class CitImagesToolbar extends Symbiote {
     this.$.isOne = size === 1;
     this.$.hasFacts = this.$.facts.length > 0;
     this.$.versionCount = oldCount && oldCount + 1;
-    this.$.canCheck = isReport && Boolean(this.$['^report']) && !this.$['^checkProgress'];
     this.$.canOpen = size === 1 && !this.$['^openedId'];
     this.$.hasPreview = isOneItem && size > 0;
     this.$.previewContent = isOldShown ? [this.$['^getVersionPreview'](versionId, PREVIEW_SIZE)] : isOneItem ? selection : [];

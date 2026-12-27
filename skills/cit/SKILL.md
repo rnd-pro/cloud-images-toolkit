@@ -1,6 +1,6 @@
 ---
 name: cit
-description: Work with the image collections of a web project that uses Cloud Images Toolkit (CIT) - find images and insert them into pages, write descriptions (alt texts) and tags, upload and download images, and create interactive galleries, 360 degree views, panoramas, before/after widgets and stories that link them with the cit_* tools of the "cit mcp" server. Use when a project has a cit-config.json file, or when the user asks about images on a CDN that CIT manages, and to set up or troubleshoot the server.
+description: Work with the image collections of a web project that uses Cloud Images Toolkit (CIT) - find images and insert them into pages, write descriptions (alt texts) and tags, upload and download images, create interactive galleries, 360 degree views, panoramas, before/after widgets and stories that link them, and describe, subtitle and insert videos, with the cit_* tools of the "cit mcp" server. Use when a project has a cit-config.json file, or when the user asks about images on a CDN or videos that CIT manages, and to set up or troubleshoot the server.
 ---
 
 # Cloud Images Toolkit
@@ -66,6 +66,19 @@ A story links saved widgets: hotspots on the picture of one scene open the other
 - Before a change, read the story again. Send all scenes and hotspots back, also the ones that you do not change. If the answer says that the story was changed in the meantime, read it and make your change in the new version.
 - The code of a story stays the same after changes. Publish its files from the `stories` folder and the files of its widgets with the site.
 
+## Videos
+
+The video tools exist only if a collection has videos. They have their own folder and data file, see `videos` in `cit_collections`. The files are on a video service such as YouTube.
+
+- Before you describe a video, learn what it is about: look at its cover with `cit_view_videos` and read its subtitle files. If there are no subtitles and the cover does not tell enough, look at frames of the local file with your own tools, or ask the user. Never describe a video by its file name.
+- Subtitles are files next to the video, with the language in the name: `tour.en.vtt` for `tour.mp4`. Write WebVTT or SubRip with times, then call `cit_sync`. To translate, keep the times of the original. Do not invent the words of a video that you can not hear.
+- If the state of subtitles is "old", the video service has newer ones than the local file. Do not translate or change this file, tell the user.
+- A new video file is uploaded with `cit_sync`, everybody with the link can watch it. The service processes it for minutes or hours after that.
+- For a cover, choose an image of the collection, or save a good frame as JPG or PNG to the folder `covers` of the image folder, and call `cit_set_cover`. If the answer has an `error`, show it to the user.
+- Get the player code from `cit_video_code`. Visitors can not watch private videos and videos that are not ready: tell the user before you insert the code.
+
+Who can see a video, the upload of a changed file and the deletion belong to the user, in the dashboard. Do not do this in another way.
+
 ## Delete
 
 The tools for deletion exist only if the user turned them on. Show the user the list of images and wait for a clear answer before you delete. Search the project for the CDN IDs first, because pages with these images break. The same is true for widgets and stories.
@@ -74,7 +87,9 @@ If deletion is off, do not turn it on in the config and do not delete images in 
 
 ## Problems
 
-- `cit_check` shows files that are not uploaded, old local files, and a damaged data file. With `checkCdn` it asks the CDN for every image, which takes long for large collections.
+- `cit_check` shows files that are not uploaded, old local files, and a damaged data file. With `checkCdn` it asks the CDN for every image, which takes long for large collections, and the video service about the videos.
+- Videos in `missingOnCdn`: they are deleted on the video service, or private on another channel than the connected one. The user can upload or remove them with "Check for problems" in the dashboard.
+- The video service is not connected: only the user can sign in, in the Video tab of the dashboard.
 - "cit-config.json was changed": the user has to restart the MCP server, or the dashboard if the message names it.
 - A damaged data file or git conflicts in it: show the message to the user. Do not delete the file, it is the only place with descriptions and CDN IDs.
 - A refused upload usually means a wrong API key. Do not open the key file and do not ask for the key in the conversation.

@@ -141,6 +141,51 @@ describe('videos', {
     assert.equal(youtube.uploads.size, 1);
   });
 
+  testVideos(TMP_DIR, 'the mark of a changed video is gone before the next upload', async ({ project, youtube, dataPath, getVideoPath }) => {
+    let names = ['a.mp4', 'b.mp4'];
+    fs.writeFileSync(dataPath, JSON.stringify(Object.fromEntries(names.map((name) => [`./cit-videos/${name}`, {
+      cdnId: `old-${name}`,
+      sha256: 'old',
+      visibility: 'unlisted',
+    }]))));
+    names.forEach((name) => fs.writeFileSync(getVideoPath(name), name));
+    youtube.partPause = 1500;
+    await project.withDashboard(async (port) => {
+      let getStates = async () => {
+        let videos = await (await fetch(`http://127.0.0.1:${port}/video-data/0.json`)).json();
+        return Object.values(videos).map(({ localFile }) => localFile);
+      };
+      await waitUntil(async () => (await getStates()).join() === 'changed,changed');
+      sendCommand(port, 'UPLOAD_CHANGED', {
+        collectionIndex: '0-video',
+        selection: names.map((name) => `./cit-videos/${name}`),
+      });
+      await waitUntil(() => youtube.videos.size === 1 && youtube.uploads.size === 1);
+      assert.deepEqual(await getStates(), [undefined, 'changed']);
+      await waitUntil(() => youtube.videos.size === 2);
+    });
+  });
+
+  testVideos(TMP_DIR, 'the dashboard gets the end of an upload with complete data', async ({ project, getVideoPath }) => {
+    await project.withDashboard(async (port) => {
+      let ws = new WebSocket(`ws://127.0.0.1:${port}`);
+      /** @type {ActivityUpdate[]} */
+      let updates = [];
+      ws.on('message', (message) => {
+        let { cmd, data } = JSON.parse(message.toString());
+        if (cmd === 'ACTIVITY') {
+          updates.push(data);
+        }
+      });
+      await new Promise((resolve) => ws.on('open', resolve));
+      fs.writeFileSync(getVideoPath('a.mp4'), 'new');
+      let findUpdate = () => updates.find(({ tasks }) => tasks.some(({ type, state }) => type === 'upload' && state === 'done'));
+      await waitUntil(() => Boolean(findUpdate()));
+      assert.deepEqual(findUpdate().images['./cit-videos/a.mp4'].subtitles, {});
+      ws.close();
+    });
+  });
+
   testVideos(TMP_DIR, 'the command line does not wait for the processing', async ({ project, youtube, getVideoPath, readVideos }) => {
     fs.writeFileSync(getVideoPath('a.mp4'), 'content');
     youtube.uploadStatus = 'uploaded';
