@@ -43,6 +43,7 @@ A powerful toolkit for managing image collections directly in your codebase, wit
 ## Requirements
 
 - Node.js 22.15.0+
+- Linux, macOS or Windows
 - npm 10.0.0+
 
 ## Quick Start

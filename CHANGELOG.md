@@ -70,6 +70,8 @@ All notable changes to this project will be documented in this file.
 - The browser gets only the config values that the dashboard needs
 
 ### Fixed
+- Windows: `cit sync` and `cit mcp` find the open dashboard and do not upload the same images a second time
+- The server stops when its `cit` command is killed or crashes. Before, it went on in the background
 - Saving the settings after a change in a list, such as image variants, no longer replaces the whole collection profile with this list
 - Numbers in widget data keep their decimals, for example map coordinates
 - Fields of the settings and widgets keep the focus while typing
