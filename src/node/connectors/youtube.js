@@ -219,7 +219,7 @@ export function parseDuration(text = '') {
  * @param {any} item - video of the API
  * @returns {VideoInfo}
  */
-function getVideoInfo({ status, contentDetails, processingDetails, fileDetails }) {
+function getVideoInfo({ snippet, status, contentDetails, processingDetails, fileDetails }) {
   let { uploadStatus, failureReason, rejectionReason, privacyStatus } = status;
   let { partsProcessed, partsTotal } = processingDetails?.processingProgress || {};
   let stream = fileDetails?.videoStreams?.[0];
@@ -243,6 +243,7 @@ function getVideoInfo({ status, contentDetails, processingDetails, fileDetails }
       width: isTurned ? stream.heightPixels : stream.widthPixels,
       height: isTurned ? stream.widthPixels : stream.heightPixels,
     }),
+    posterUrl: snippet?.thumbnails?.maxres?.url,
   };
 }
 
@@ -283,6 +284,9 @@ export const youtube = {
     cfg.previewUrlTemplate = 'https://i.ytimg.com/vi/{UID}/mqdefault.jpg';
     cfg.pageUrlTemplate = 'https://youtu.be/{UID}';
     cfg.playerUrlTemplate = 'https://www.youtube-nocookie.com/embed/{UID}';
+    cfg.widgetFields = {
+      youtubeId: '{UID}',
+    };
   },
 
   async getAccount(cfg, request) {
@@ -368,7 +372,7 @@ export const youtube = {
     for (let i = 0; i < cdnIds.length; i += LIST_LIMIT) {
       let items = await getItems('/youtube/v3/videos', {
         // The last two are only for the videos of this channel
-        part: `status,contentDetails${isFull ? ',processingDetails,fileDetails' : ''}`,
+        part: `snippet,status,contentDetails${isFull ? ',processingDetails,fileDetails' : ''}`,
         id: cdnIds.slice(i, i + LIST_LIMIT).join(),
         maxResults: String(LIST_LIMIT),
       }, cfg, request);

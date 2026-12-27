@@ -30,6 +30,12 @@ function getUseFacts(subject, userNames, userType = 'widget') {
 }
 
 /**
+ * @param {boolean} isOne
+ * @param {number} usedCount
+ */
+let getUsedSubject = (isOne, usedCount) => isOne ? 'It is' : `${usedCount} of them ${usedCount === 1 ? 'is' : 'are'}`;
+
+/**
  * @param {string[]} videoNames - videos with the deleted images as covers
  * @returns {import('./components/cit-question/cit-question.js').QuestionFact[]}
  */
@@ -65,7 +71,7 @@ export function getImagesQuestion({ imgPaths, oldVersionCount, usedCount, widget
         icon: 'delete',
         text: `From the CDN${versions}, from the disk and from the collection`,
       },
-      ...getUseFacts(isOne ? 'It is' : `${usedCount} of them ${usedCount === 1 ? 'is' : 'are'}`, widgetNames),
+      ...getUseFacts(getUsedSubject(isOne, usedCount), widgetNames),
       ...getCoverFacts(videoNames),
       {
         icon: 'link',
@@ -81,10 +87,12 @@ export function getImagesQuestion({ imgPaths, oldVersionCount, usedCount, widget
  * @param {Object} options
  * @param {string[]} options.imgPaths
  * @param {number} options.oldVersionCount
+ * @param {number} options.usedCount - videos that are used in widgets
+ * @param {string[]} options.widgetNames
  * @param {boolean} options.haveSubtitles
  * @returns {Question}
  */
-export function getVideosQuestion({ imgPaths, oldVersionCount, haveSubtitles }) {
+export function getVideosQuestion({ imgPaths, oldVersionCount, usedCount, widgetNames, haveSubtitles }) {
   let { length } = imgPaths;
   let isOne = length === 1;
   let parts = [
@@ -105,6 +113,7 @@ export function getVideosQuestion({ imgPaths, oldVersionCount, haveSubtitles }) 
         text: `YouTube does not give the original ${isOne ? 'file' : 'files'} back, and views and comments are lost`,
         isWarning: true,
       },
+      ...getUseFacts(getUsedSubject(isOne, usedCount), widgetNames),
       {
         icon: 'link',
         text: `Pages that use ${isOne ? 'it' : 'them'} will show an error`,

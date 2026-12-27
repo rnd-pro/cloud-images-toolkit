@@ -46,7 +46,7 @@ test.describe('Widgets', () => {
 
   test('a changed widget is saved as a new one and the old one stays', async ({ page }) => {
     await page.locator('cit-tile [tile]:not([folder])').click();
-    await page.getByText('Create widget').click();
+    await page.locator('cit-images-toolbar').getByText('Create widget').click();
     await page.locator('cit-images-toolbar button[type="gallery"]').click();
     let save = page.locator('[main-controls] button:visible').filter({
       hasText: 'Save',
@@ -122,5 +122,30 @@ test.describe('Widgets', () => {
     await json.fill(text.replace('50.4501', '49.84'));
     await page.locator('cit-widget-panel cit-tabs').getByText('Settings').click();
     await expect(latitude).toHaveValue('49.84');
+  });
+
+  test('YouTube gets the address of the page in the preview', async ({ page, context, baseURL }) => {
+    /** @type {string[]} */
+    let referrers = [];
+    await context.route(/^https:\/\/(www\.youtube-nocookie|i\.ytimg)\.com\//, async (route) => {
+      if (route.request().isNavigationRequest()) {
+        referrers.push(await route.request().headerValue('referer'));
+      }
+      await route.fulfill({
+        contentType: 'text/html',
+        body: '',
+      });
+    });
+    await page.locator('cit-tabs').getByText('IMS Widgets').click();
+    await createWidget(page, 'Video');
+    let link = getSetting(page, 'YouTube video');
+    await link.fill('https://youtu.be/abcDEF12345?t=5');
+    await link.press('Enter');
+    let opened = context.waitForEvent('page');
+    await page.locator('[title="Open in a New Tab"]:visible').click();
+    let preview = await opened;
+    await preview.locator('ims-video .cover').click();
+    await expect(preview.locator('ims-video iframe')).toHaveAttribute('src', /embed\/abcDEF12345\?/);
+    await expect.poll(() => referrers).toEqual([`${baseURL}/`]);
   });
 });

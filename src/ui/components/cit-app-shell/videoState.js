@@ -1,5 +1,6 @@
 import { isVideoId } from '../../../iso/collectionId.js';
 import { getLostVideosQuestion, getVideosQuestion } from '../../deleteQuestions.js';
+import { getVersionPaths } from '../../pathsById.js';
 import { WsClient } from '../../WsClient.js';
 
 /**
@@ -82,9 +83,10 @@ export function getVideoState(ui) {
     deleteVideos: async (/** @type {string[]} */ selection) => {
       let { images, report, account } = ui.$;
       let areLost = selection.every((imgPath) => report?.missingOnCdn.includes(imgPath));
+      let versions = getVersionPaths(images, selection);
       let options = {
         imgPaths: selection,
-        oldVersionCount: selection.reduce((sum, imgPath) => sum + (images[imgPath].oldVersions?.length || 0), 0),
+        oldVersionCount: versions.length - selection.length,
       };
       let isAgreed = await ui.$.ask(areLost ? getLostVideosQuestion({
         ...options,
@@ -92,6 +94,7 @@ export function getVideoState(ui) {
         channel: account?.name,
       }) : getVideosQuestion({
         ...options,
+        ...await ui.$.findImageUses(new Map(versions)),
         haveSubtitles: selection.some((imgPath) => Object.keys(images[imgPath].subtitles).length),
       }));
       if (isAgreed) {

@@ -108,6 +108,22 @@ describe('stories from agents', () => {
     assert.deepEqual(saveSpot(getSpotInfo(waiting), {}, waiting), waiting);
   });
 
+  it('have the hotspots of a YouTube video on its cover', () => {
+    let video = {
+      imsType: 'video',
+      youtubeId: 'video-1',
+    };
+    assert.deepEqual(saveSpot(PLACE, video), {
+      id: 'spot',
+      ...PLACE,
+    });
+    assert.throws(() => saveSpot({
+      positions: {
+        2: PLACE,
+      },
+    }, video), /on its cover/);
+  });
+
   it('attach hotspots only to widgets that can do it', () => {
     let pano = {
       imsType: 'pano',

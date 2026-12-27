@@ -226,9 +226,11 @@ function createMovingPlace({ x, y, positions, ranges, movement, anchor }, axis, 
  * @returns {Partial<StorySpot>}
  */
 function createFixedPlace({ x, y, positions, ranges, movement, anchor }, data) {
-  let { imsType, version } = data;
+  let { imsType, version, youtubeId } = data;
   if (positions || ranges || movement) {
-    throw new Error(`a widget of the type "${imsType}" has no states, use "x" and "y"`);
+    throw new Error(youtubeId
+      ? 'the hotspots of a YouTube video are on its cover, not in the video, use "x" and "y"'
+      : `a widget of the type "${imsType}" has no states, use "x" and "y"`);
   }
   if (!anchor && imsType !== 'pano') {
     return {

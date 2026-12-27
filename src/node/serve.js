@@ -29,6 +29,7 @@ const BROWSER_FIELDS = [
   'imsUrlTemplate',
   'pageUrlTemplate',
   'playerUrlTemplate',
+  'widgetFields',
 ];
 
 /** @param {CITConfig} cfg */

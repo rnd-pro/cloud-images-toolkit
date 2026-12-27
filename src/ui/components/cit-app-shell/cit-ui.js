@@ -30,12 +30,13 @@ import { getCountText, getPlural } from '../../../iso/getCountText.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { WsClient } from '../../WsClient.js';
 import { getFolderTree } from '../../getFolderTree.js';
-import { getCloudImagesData } from '../../getCloudImagesData.js';
+import { getCloudImagesData, getVideosData } from '../../getCloudImagesData.js';
 import { getLibraryConfig } from '../../library.js';
 import { getStories } from '../../getStories.js';
 import { getWidgets } from '../../getWidgets.js';
 import { getProblemGroups, getProblemsText } from '../../problemGroups.js';
 import { getNewPaths, withNewImages } from '../../newImages.js';
+import { getPathsById } from '../../pathsById.js';
 import { initShortcuts } from '../../shortcuts.js';
 import { VIEW_SETTINGS, readViewSettings, saveViewSettings } from '../../viewSettings.js';
 
@@ -238,10 +239,11 @@ class CitUi extends Symbiote {
     }
     let { libraryId, 'APP/collectionIndex': collectionIndex } = this.$;
     this.$.updateAccount();
-    let [images, widgets, stories] = await Promise.all([
+    let [images, widgets, stories, videos] = await Promise.all([
       getCloudImagesData(libraryId, (text) => this.$.message = `🔴 ${text}`),
       isWidgetView ? getWidgets(collectionIndex) : this.$.widgets,
       isWidgetView ? getStories(collectionIndex) : this.$.stories,
+      isWidgetView ? getVideosData(collectionIndex) : {},
     ]);
     if (requestId !== this.#dataRequestId) {
       return;
@@ -249,17 +251,20 @@ class CitUi extends Symbiote {
     this.#isLoaded = true;
     this.$.stories = stories;
     this.$.widgets = widgets;
-    this.#showImages(images);
+    this.#showImages(images, videos);
     this.$.updateOpenedWidget();
     this.$.updateOpenedStory();
   }
 
-  /** @param {Object<string, CloudImageDescriptor>} images */
-  #showImages(images) {
+  /**
+   * @param {Object<string, CloudImageDescriptor>} images
+   * @param {Object<string, CloudImageDescriptor>} [videos] - only their names are needed
+   */
+  #showImages(images, videos = {}) {
     let { imgPaths, openedId, tasks } = this.$;
     this.#newPaths = new Set(getNewPaths(images, tasks));
     this.$.folderTree = getFolderTree(withNewImages(images, tasks), getSrcFolder(this.#cfg));
-    this.$.pathsById = new Map(Object.entries(images).map(([imgPath, { cdnId }]) => [cdnId, imgPath]));
+    this.$.pathsById = getPathsById(images, videos);
     this.$.images = images;
     this.#updateGrid();
     let selection = this.$.selection.filter((key) => Object.hasOwn(this.#savedItems, key));

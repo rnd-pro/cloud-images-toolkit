@@ -42,10 +42,10 @@ const PAUSE_METHODS = [
  * @param {WidgetData} data
  * @returns {WidgetData}
  */
-export let getEditedWidget = (data) => ({
+export let getEditedWidget = (data) => data.youtubeId ? data : {
   ...data,
   ...EDITED_DATA[data.imsType],
-});
+};
 
 /**
  * @param {any} widget - element of a video or a sound

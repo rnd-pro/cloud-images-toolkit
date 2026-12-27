@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<script type="module">
+  // A page that is opened from a blob does not send its address, and YouTube shows an error to such pages
+  let url = window.location.hash.slice(1);
+  if (url.startsWith('blob:')) {
+    let html = await (await fetch(url)).text();
+    document.open();
+    document.write(html);
+    document.close();
+  }
+</script>

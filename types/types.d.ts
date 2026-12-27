@@ -234,6 +234,8 @@ declare type CITConfig = {
   /** Addresses of the page and the player of a video, only in the config of the videos */
   pageUrlTemplate?: string,
   playerUrlTemplate?: string,
+  /** Fields of the IMS video widget that play a video of the service, only in the config of the videos */
+  widgetFields?: Partial<import('immersive-media-spots/wgt/video/ImsVideoData.js').ImsVideoData>,
 };
 
 /** Number of a collection in the config. Its videos are a collection too, with an ID such as `0-video` */

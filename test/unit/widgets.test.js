@@ -8,6 +8,7 @@ const PATHS = new Map([
   ['a', './store/a.png'],
   ['b', './store/shoe/b.png'],
   ['c', './store/shoe/c.png'],
+  ['video-1', './cit-videos/tours/pump.mp4'],
 ]);
 
 /** @param {Partial<WidgetData>} data */
@@ -63,6 +64,10 @@ describe('name of a widget', () => {
     assert.equal(getName({
       srcList: ['https://example.com/my%20model.glb?v=1'],
     }), 'my model.glb');
+    assert.equal(getName({
+      imsType: 'video',
+      youtubeId: 'video-1',
+    }), 'pump.mp4');
     assert.equal(getName({}), 'Gallery');
   });
 });

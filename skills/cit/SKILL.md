@@ -75,7 +75,9 @@ The video tools exist only if a collection has videos. They have their own folde
 - If the state of subtitles is "old", the video service has newer ones than the local file. Do not translate or change this file, tell the user.
 - A new video file is uploaded with `cit_sync`, everybody with the link can watch it. The service processes it for minutes or hours after that.
 - For a cover, choose an image of the collection, or save a good frame as JPG or PNG to the folder `covers` of the image folder, and call `cit_set_cover`. If the answer has an `error`, show it to the user.
-- Get the player code from `cit_video_code`. Visitors can not watch private videos and videos that are not ready: tell the user before you insert the code.
+- Get the player code from `cit_video_code`. For a player that shows the cover first, or for a scene of a story, call `cit_save_widget` with the type "video" and the path in `video`. Visitors can not watch private videos and videos that are not ready: tell the user before you insert the code.
+- A widget keeps the cover that the video had when the widget was saved. After a new cover or a new upload, save the widget again and replace its code.
+- In a story, the hotspots of a YouTube video are on its cover, so give them `x` and `y` without times. Look at the cover with `cit_view_videos` first.
 
 Who can see a video, the upload of a changed file and the deletion belong to the user, in the dashboard. Do not do this in another way.
 

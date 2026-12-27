@@ -42,9 +42,10 @@ All notable changes to this project will be documented in this file.
 - An opened video plays its local file: a line with frames, single frames with the arrow keys, and zoom. Without the file the YouTube player is shown
 - The cover of a video: a frame of it or an image of the collection. It is saved as an image on your CDN and is sent to YouTube
 - Subtitles of a video in many languages, from files next to it such as `pump-tour.en.vtt`. They are shown over the picture and under the line with frames, and new and changed files go to YouTube by themselves
+- Widgets and stories with YouTube videos: the cover with its hotspots first, the player after a click, and the cover again at the end. Before a video is deleted, the dashboard names the widgets that use it
 - "Check for problems" and `cit check` find videos that are lost on YouTube. The dashboard can upload them again or remove them from the collection
 - Old versions of an image in the dashboard: compare them with the current one, go back to one of them, or delete them
-- `cit mcp`: an MCP server that lets AI agents find, describe and upload images, get the embed code, create widgets and stories. They can also describe and upload videos, add subtitles and choose covers. Deletion is off until you set `allowAgentDelete` for a collection, and videos are deleted only by you
+- `cit mcp`: an MCP server that lets AI agents find, describe and upload images, get the embed code, create widgets and stories. They can also describe and upload videos, add subtitles, choose covers and make widgets from videos. Deletion is off until you set `allowAgentDelete` for a collection, and videos are deleted only by you
 - An agent skill in `skills/cit`
 - `cit sync` shows the reasons of failed uploads also when the dashboard does the work
 - Your own connectors: `cdn` accepts a path to a JavaScript module
@@ -77,7 +78,7 @@ All notable changes to this project will be documented in this file.
 - The dashboard is available only on your own computer (`127.0.0.1`). Set the new `host` option to run it in a container
 - Bunny.net: new images are stored with their subfolders. Images uploaded before keep their URLs
 - An image that is already in the collection is not replaced by a file with the same name. Before, only the local copy changed
-- Dependencies: Symbiote.js 3.13.2, IMS 1.6.0, JSDA-Kit 1.11.1, image-size 2.4.0, TypeScript 7
+- Dependencies: Symbiote.js 3.13.2, IMS 1.7.0, JSDA-Kit 1.11.1, image-size 2.4.0, TypeScript 7
 
 ### Security
 - Other websites opened in the browser can no longer connect to CIT and change your files, images or config

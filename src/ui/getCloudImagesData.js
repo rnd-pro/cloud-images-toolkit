@@ -1,4 +1,5 @@
-import { getCollectionIndex, isVideoId } from '../iso/collectionId.js';
+import { getCollectionIndex, getVideoId, isVideoId } from '../iso/collectionId.js';
+import { videoConfigs } from '../node/CFG.js';
 
 /**
  * @param {CollectionId} [libraryId=0]
@@ -17,4 +18,13 @@ export async function getCloudImagesData(libraryId = 0, onError) {
     onError?.(err.message);
     return {};
   }
+}
+
+/**
+ * @param {number} collectionIndex
+ * @returns {Promise<Object<string, CloudImageDescriptor>>} empty if the collection has no videos
+ */
+export async function getVideosData(collectionIndex) {
+  let videoId = getVideoId(collectionIndex);
+  return Object.hasOwn(videoConfigs, videoId) ? getCloudImagesData(videoId) : {};
 }

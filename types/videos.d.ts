@@ -10,6 +10,8 @@ declare type VideoFields = {
   /** Why the service can not process the file */
   error: string,
   cover: VideoCover,
+  /** The large picture that the service has made, not each video has it */
+  posterUrl: string,
   /** By language, such as `en` or `pt-BR` */
   subtitles: Record<string, VideoSubtitle>,
   /** Only for the dashboard, it is not saved: how the file on this computer differs from the uploaded one */
@@ -75,6 +77,7 @@ declare type VideoInfo = {
   width?: number,
   height?: number,
   visibility?: VideoVisibility,
+  posterUrl?: string,
 };
 
 declare type VideoAccount = {

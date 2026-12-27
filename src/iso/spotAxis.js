@@ -40,7 +40,8 @@ export const MIN_TURN_POSITIONS = 3;
  * @returns {SpotAxis | null} null when the hotspots of the widget do not change with its state
  */
 export function getSpotAxis(data, duration = Infinity) {
-  if (!data || !Object.hasOwn(AXES, data.imsType)) {
+  // The hotspots of a YouTube video are on its cover
+  if (!data || data.youtubeId || !Object.hasOwn(AXES, data.imsType)) {
     return null;
   }
   let axis = AXES[data.imsType];

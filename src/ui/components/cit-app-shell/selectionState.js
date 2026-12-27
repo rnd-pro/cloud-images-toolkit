@@ -1,13 +1,13 @@
-import { configs, videoConfigs } from '../../../node/CFG.js';
-import { getVideoId } from '../../../iso/collectionId.js';
+import { configs } from '../../../node/CFG.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { sortBySubNumber } from '../../../iso/sortBySubNumber.js';
 import { getCountText } from '../../../iso/getCountText.js';
 import { getImagesQuestion } from '../../deleteQuestions.js';
-import { getCloudImagesData } from '../../getCloudImagesData.js';
+import { getVideosData } from '../../getCloudImagesData.js';
 import { getWidgets } from '../../getWidgets.js';
 import { getItemName } from '../../library.js';
 import { getWidgetUses } from '../../getWidgetUses.js';
+import { getVersionPaths } from '../../pathsById.js';
 import { getWidgetName } from '../../widgetItems.js';
 import { WsClient } from '../../WsClient.js';
 
@@ -35,21 +35,21 @@ export function getSelectionState(ui) {
     hasSelection: false,
 
     /**
-     * @param {Map<string, string>} imagesById - image paths by the IDs of their CDN copies
+     * @param {Map<string, string>} imagesById - paths of images or videos by the IDs of their copies
      * @returns {Promise<{ usedCount: number, widgetNames: string[], videoNames: string[] }>} `videoNames` have the images as covers
      */
     findImageUses: async (imagesById) => {
       let collectionIndex = ui.$['APP/collectionIndex'];
-      let videoId = getVideoId(collectionIndex);
       let [allWidgets, videos] = await Promise.all([
         getWidgets(collectionIndex),
-        Object.hasOwn(videoConfigs, videoId) ? getCloudImagesData(videoId) : {},
+        getVideosData(collectionIndex),
       ]);
+      let pathsById = new Map([...ui.$.pathsById, ...imagesById]);
       let { images, widgets } = getWidgetUses(allWidgets, imagesById);
       return {
         videoNames: Object.keys(videos).filter((imgPath) => imagesById.has(videos[imgPath].cover?.cdnId)).map((imgPath) => imgPath.split('/').pop()),
         usedCount: images.size,
-        widgetNames: widgets.map((data) => getWidgetName(data, ui.$.pathsById, getSrcFolder(configs[collectionIndex]))),
+        widgetNames: widgets.map((data) => getWidgetName(data, pathsById, getSrcFolder(configs[collectionIndex]))),
       };
     },
 
@@ -71,10 +71,7 @@ export function getSelectionState(ui) {
 
     onRemove: async () => {
       let { selection, images } = ui.$;
-      let versions = selection.flatMap((imgPath) => [
-        images[imgPath],
-        ...images[imgPath].oldVersions || [],
-      ].map(({ cdnId }) => [cdnId, imgPath]));
+      let versions = getVersionPaths(images, selection);
       let isAgreed = await ui.$.ask(getImagesQuestion({
         imgPaths: selection,
         oldVersionCount: versions.length - selection.length,

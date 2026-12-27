@@ -425,6 +425,15 @@ export class StoryEditor extends Symbiote {
     }));
   }
 
+  /** Hotspots are placed on the cover of a YouTube video, the player would hide them */
+  #initCover() {
+    this.ref.stage.addEventListener('click', (e) => {
+      if (this.#widgetData?.youtubeId && !this.$['^isTestRun']) {
+        e.stopPropagation();
+      }
+    }, true);
+  }
+
   /** Otherwise the same key closes the navigation graph and stops the test run */
   #initGraphClosing() {
     this.addEventListener('keydown', (e) => {
@@ -438,6 +447,7 @@ export class StoryEditor extends Symbiote {
   renderCallback() {
     this.#initMoving();
     this.#initDrop();
+    this.#initCover();
     this.#initGraphClosing();
     ['^isSceneShown', '^isTestRun'].forEach((name) => {
       this.sub(name, () => {

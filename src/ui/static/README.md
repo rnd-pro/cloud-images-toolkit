@@ -1,5 +1,7 @@
 # Static files of the dashboard
 
+`page.html` shows a widget or a story in a new tab. The dashboard creates the page as a `blob:` address, but YouTube does not play videos on such pages, so this file loads it into a page with a normal address.
+
 `icons.woff2` is a part of [Material Symbols Outlined](https://developers.google.com/fonts/docs/material_symbols), licensed under Apache-2.0 in `ICONS_LICENSE.txt`. It contains only the icons that the dashboard uses, so an icon that is not in the file is shown as its name.
 
 To add an icon, request a new file with all used names, sorted alphabetically, and replace `icons.woff2`:

@@ -10,25 +10,13 @@ import { FolderSync } from '../FolderSync.js';
 import { getErrorMessage } from '../request.js';
 import { getVideos } from '../videoActions.js';
 import { runChange } from './changes.js';
-import { createCollectionSchema, createPathsProperty, findVideosId, getImagesByPath } from './collectionInput.js';
+import { createCollectionSchema, createPathsProperty, getImagesByPath, getVideosId } from './collectionInput.js';
 import { createTextsSchema, EDIT_ANNOTATIONS, editTexts } from './editTexts.js';
 import { createFindSchema, findItems } from './findItems.js';
 import { getPreview } from './getPreview.js';
 
 const PREVIEW_WIDTH = 640;
 const FIND_TOOL = 'cit_find_videos';
-
-/**
- * @param {number} [collection]
- * @returns {string} ID of its videos
- */
-function getVideosId(collection) {
-  let id = findVideosId(collection);
-  if (!id) {
-    throw new Error(`The collection "${getCollection(collection).cfg.name}" has no videos. The user can choose a video service in the settings of the dashboard.`);
-  }
-  return id;
-}
 
 /**
  * This process does not watch the folder, so the subtitle files are read before each answer
@@ -166,7 +154,7 @@ export const VIDEO_TOOLS = {
   },
 
   cit_video_code: {
-    description: 'Get the HTML code of the player for a web page, and the link to the page of the video. Visitors can watch only "unlisted" and "public" videos that are "ready". Only the user can change the visibility, in the dashboard.',
+    description: 'Get the HTML code of the player for a web page, and the link to the page of the video. For a widget with the cover first, or for a scene of a story, use cit_save_widget. Visitors can watch only "unlisted" and "public" videos that are "ready". Only the user can change the visibility, in the dashboard.',
     annotations: {
       readOnlyHint: true,
       openWorldHint: false,

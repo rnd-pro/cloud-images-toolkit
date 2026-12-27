@@ -90,12 +90,12 @@ test('a visitor can go through the scenes of a new story', async ({ page }) => {
   await spot.click();
   await expect(scenes.nth(1).locator('[current]')).toBeVisible();
   let graph = editor.locator('ims-viewer-graph');
-  await editor.locator('ims-viewer-toolbar ims-button').last().click();
+  await editor.locator('ims-viewer-toolbar ims-button:visible').last().click();
   await expect(graph.locator('button')).toHaveCount(2);
   await graph.locator('button').first().click();
   await expect(scenes.first().locator('[current]')).toBeVisible();
   await expect(spot).toHaveText(next);
-  await editor.locator('ims-viewer-toolbar ims-button').last().click();
+  await editor.locator('ims-viewer-toolbar ims-button:visible').last().click();
   await expect(graph.locator('button')).toHaveCount(2);
   await page.keyboard.press('Escape');
   await expect(graph).toBeHidden();

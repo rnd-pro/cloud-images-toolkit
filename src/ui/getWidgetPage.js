@@ -27,9 +27,10 @@ function createPage(name, scriptUrl, createContent) {
   script.src = scriptUrl;
   page.head.append(style, script);
   page.body.append(createContent(page));
-  return URL.createObjectURL(new Blob([`<!DOCTYPE html>${page.documentElement.outerHTML}`], {
+  let url = URL.createObjectURL(new Blob([`<!DOCTYPE html>${page.documentElement.outerHTML}`], {
     type: 'text/html',
   }));
+  return `${window.location.origin}/static/page.html#${url}`;
 }
 
 /**

@@ -18,8 +18,8 @@ const SORTERS = {
 };
 
 /** @param {WidgetData} data */
-function getFileUrl({ srcList, sources, hlsSrc }) {
-  return srcList?.[0] || sources?.[0]?.src || hlsSrc || '';
+function getFileUrl({ srcList, sources, hlsSrc, youtubeId }) {
+  return srcList?.[0] || sources?.[0]?.src || hlsSrc || youtubeId || '';
 }
 
 /** @param {string} url */
@@ -37,12 +37,12 @@ function getFileName(url) {
 
 /**
  * @param {WidgetData} data
- * @param {Map<string, string>} pathsById - paths of the images in the collection
+ * @param {Map<string, string>} pathsById - paths of the images and videos in the collection
  * @param {string} srcFolder
  * @returns {string} folder of the images. If there is no folder, name of the file or the type
  */
 export function getWidgetName(data, pathsById, srcFolder) {
-  let cdnIds = data.cdnIdList || [];
+  let cdnIds = data.cdnIdList || [data.youtubeId];
   let imgPath = cdnIds.map((cdnId) => pathsById.get(cdnId)).find(Boolean);
   if (imgPath) {
     let [fileName, folderName] = imgPath.replace(srcFolder, '').split('/').reverse();

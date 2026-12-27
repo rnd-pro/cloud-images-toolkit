@@ -1,12 +1,13 @@
 import { getHash } from 'jsda-kit/iso/getHash.js';
 import { validateConfig } from 'immersive-media-spots/lib/validateConfig.js';
+import { createVideoWidget } from '../../iso/createVideoWidget.js';
 import { createWidgetData, WIDGET_TYPES } from '../../iso/createWidgetData.js';
 import { getDataUrl, getWidgetCode } from '../../iso/getWidgetCode.js';
 import { getCollection } from '../CFG.js';
 import { isInsideFolder } from '../files.js';
 import { ImsSync } from '../ImsSync.js';
 import { checkDeletionAllowed, runChange } from './changes.js';
-import { createCollectionSchema, createPathsProperty, getImagesByPath } from './collectionInput.js';
+import { createCollectionSchema, createPathsProperty, getImagesByPath, getVideosId, HAS_VIDEOS } from './collectionInput.js';
 import { createTextsSchema, EDIT_ANNOTATIONS, editTexts } from './editTexts.js';
 
 const MAX_SELECTION = 500;
@@ -38,6 +39,16 @@ function getLocalSelection(paths, collection) {
     }
     return imgPath;
   });
+}
+
+/**
+ * @param {string} imgPath
+ * @param {number} [collection]
+ */
+function getVideoWidget(imgPath, collection) {
+  let id = getVideosId(collection);
+  let [[, video]] = getImagesByPath([imgPath], id);
+  return createVideoWidget(video, getCollection(id).cfg, getCollection(collection).cfg);
 }
 
 /** @type {Record<string, McpTool>} */
@@ -90,7 +101,7 @@ export const CHANGE_TOOLS = {
 
   cit_save_widget: {
     description: `Create an interactive widget (IMS) from images of the collection and save it. Returns its HTML code.
-Types: gallery, spinner (360 degree object view, one image per frame), pano (one panorama image), diff (two images: before and after), model (3D), video, audio, map. The last four use URLs or coordinates in "settings" instead of images.
+Types: gallery, spinner (360 degree object view, one image per frame), pano (one panorama image), diff (two images: before and after), model (3D), video, audio, map. The last four use URLs or coordinates in "settings" instead of images.${HAS_VIDEOS ? ' A video of the collection is given by its path in "video", its cover is used too.' : ''}
 A widget is never changed: other settings make a new widget with another hash. To change one, read it with cit_widgets and save it with new values.`,
     annotations: {
       readOnlyHint: false,
@@ -104,14 +115,25 @@ A widget is never changed: other settings make a new widget with another hash. T
         enum: WIDGET_TYPES,
       },
       paths: createPathsProperty('Images in the order of the widget.', MAX_SELECTION),
+      ...HAS_VIDEOS && {
+        video: {
+          type: 'string',
+          description: 'Only for the type "video": path of a video from cit_find_videos. Visitors can not watch a "private" one.',
+        },
+      },
       settings: {
         type: 'object',
         description: 'Values that differ from the defaults, such as {"autoplay": true} or {"captions": ["First", "Second"]}. A wrong name returns the list of the available ones.',
       },
     }, ['type']),
-    run: async ({ collection, type, paths = [], settings = {} }) => {
+    run: async ({ collection, type, paths = [], video, settings = {} }) => {
       let { cfg } = getCollection(collection);
-      let data = createWidgetData(type, cfg, getImagesByPath(paths, collection).map(([, { cdnId }]) => cdnId));
+      if (video && type !== 'video') {
+        throw new Error(`The widget is not saved. The type "${type}" does not use videos of the collection.`);
+      }
+      let data = video
+        ? getVideoWidget(video, collection)
+        : createWidgetData(type, cfg, getImagesByPath(paths, collection).map(([, { cdnId }]) => cdnId));
       let problems = validateConfig(settings, data, `ims-${type}`);
       if (problems.length) {
         throw new Error(`The widget is not saved. ${problems.join('. ')}. Available settings with their defaults: ${JSON.stringify(data)}`);

@@ -216,12 +216,15 @@ export class StoryPanel extends Symbiote {
   /** What depends on the current state of the widget */
   #updatePosition = () => {
     let story = this.$['^story'];
-    let spot = story && getScene(story, this.$['^sceneId'])?.spots.find(({ id }) => id === this.$['^spotId']);
+    let scene = story && getScene(story, this.$['^sceneId']);
+    let spot = scene?.spots.find(({ id }) => id === this.$['^spotId']);
     let axis = this.$['^sceneAxis'];
     // The map does not show the state of the widget
     let isMap = this.$['^isMapShown'];
     let positions = spot && axis && !isMap ? getPositions(spot, axis) : [];
-    this.$.spotNote = !spot || isMap && !spot.isUnplaced ? '' : getSpotNote(spot, axis, this.$['^canAnchorSpots']);
+    this.$.spotNote = !spot || isMap && !spot.isUnplaced
+      ? ''
+      : getSpotNote(spot, axis, this.$['^canAnchorSpots'], this.#getWidget(scene.widget));
     this.$.canRemovePosition = positions.length > 1 && positions.some(({ value }) => value === this.$['^sceneValue']);
   };
 

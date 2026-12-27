@@ -16,6 +16,7 @@ import { WIDGET_TYPES } from './widgetTypes.js';
  * @property {any} [value]
  * @property {(data: WidgetData) => any} [read] - if the value is not just a field
  * @property {(data: WidgetData, value: any) => Partial<WidgetData>} [write]
+ * @property {boolean} [isForFiles] - has no effect on videos of a service
  */
 
 /** @type {WidgetSetting} */
@@ -55,6 +56,9 @@ let createSwitch = (id, name) => ({
 });
 
 const AUTOPLAY = createSwitch('autoplay', 'Play on load');
+
+/** Links have the ID after one of these parts */
+const YOUTUBE_LINK = /(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live)\/)([\w-]+)/;
 
 const AUTO_ROTATION = createSwitch('autoplay', 'Turn by itself');
 
@@ -197,9 +201,18 @@ const TYPE_SETTINGS = {
   ],
   video: [
     {
+      id: 'youtubeId',
+      name: 'YouTube video, link or ID',
+      control: 'text',
+      write: (data, value) => ({
+        youtubeId: value.match(YOUTUBE_LINK)?.[1] || value.trim(),
+      }),
+    },
+    {
       id: 'sources',
       name: 'Video URLs, one per line',
       control: 'lines',
+      isForFiles: true,
       read: ({ sources }) => (sources || []).map(({ src }) => src),
       write: ({ sources }, urls) => ({
         sources: urls.map((src) => sources?.find((source) => source.src === src) || {
@@ -211,11 +224,18 @@ const TYPE_SETTINGS = {
       id: 'hlsSrc',
       name: 'HLS stream URL',
       control: 'text',
+      isForFiles: true,
     },
-    createSwitch('hlsSubtitles', 'Subtitles of the HLS stream'),
+    {
+      ...createSwitch('hlsSubtitles', 'Subtitles of the HLS stream'),
+      isForFiles: true,
+    },
     COVER,
     createSwitch('showCover', 'Show the cover first'),
-    AUTOPLAY,
+    {
+      ...AUTOPLAY,
+      isForFiles: true,
+    },
   ],
   audio: [
     createFileList('Sound URL'),
@@ -239,8 +259,12 @@ const TYPE_SETTINGS = {
   ],
 };
 
+/** @type {WidgetSetting[]} */
 const COMMON_SETTINGS = [
-  createSwitch('hideUi', 'Hide the toolbar'),
+  {
+    ...createSwitch('hideUi', 'Hide the toolbar'),
+    isForFiles: true,
+  },
   createSwitch('dispatchEvents', 'Send events to the page'),
 ];
 
@@ -268,7 +292,8 @@ export function getWidgetSettings(data) {
     control: 'select',
     options: Object.fromEntries([version, VERSION].map((value) => [value, value || 'Latest'])),
   };
-  return [...TYPE_SETTINGS[data.imsType] || [], ...COMMON_SETTINGS, versionSetting].map((setting) => ({
+  let settings = [...TYPE_SETTINGS[data.imsType] || [], ...COMMON_SETTINGS, versionSetting];
+  return settings.filter(({ isForFiles }) => !isForFiles || !data.youtubeId).map((setting) => ({
     ...setting,
     ...setting.id === 'startFrame' && {
       max: Math.max(1, getImageCount(data)),

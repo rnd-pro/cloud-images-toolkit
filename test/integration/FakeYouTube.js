@@ -265,7 +265,14 @@ export class FakeYouTube {
     answer({
       items: ids.filter((id) => this.videos.has(id)).map((id) => ({
         id,
-        snippet: this.videos.get(id).snippet,
+        snippet: {
+          thumbnails: {
+            maxres: {
+              url: `https://example.com/${id}/maxres.jpg`,
+            },
+          },
+          ...this.videos.get(id).snippet,
+        },
         status: {
           uploadStatus: this.uploadStatus,
           ...this.videos.get(id).status,

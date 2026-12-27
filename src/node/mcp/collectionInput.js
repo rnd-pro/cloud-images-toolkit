@@ -1,6 +1,6 @@
 import { getVideoId, isVideoId } from '../../iso/collectionId.js';
 import { getSrcFolder } from '../../iso/getSrcFolder.js';
-import { configs, videoConfigs } from '../CFG.js';
+import { configs, getCollection, videoConfigs } from '../CFG.js';
 import { FolderSync } from '../FolderSync.js';
 
 const COLLECTION_PROPERTY = {
@@ -9,6 +9,9 @@ const COLLECTION_PROPERTY = {
   maximum: configs.length - 1,
   description: 'Index of the collection from cit_collections.',
 };
+
+/** Without videos the agent does not get the tools and the inputs for them */
+export const HAS_VIDEOS = Object.keys(videoConfigs).length > 0;
 
 /** @typedef {[imgPath: string, image: CloudImageDescriptor][]} ImageEntries */
 
@@ -54,6 +57,18 @@ export function createPathsProperty(description, maxItems, findTool = 'cit_find_
 export function findVideosId(collection = 0) {
   let id = getVideoId(collection);
   return Object.hasOwn(videoConfigs, id) ? id : null;
+}
+
+/**
+ * @param {number} [collection]
+ * @returns {string}
+ */
+export function getVideosId(collection) {
+  let id = findVideosId(collection);
+  if (!id) {
+    throw new Error(`The collection "${getCollection(collection).cfg.name}" has no videos. The user can choose a video service in the settings of the dashboard.`);
+  }
+  return id;
 }
 
 /**

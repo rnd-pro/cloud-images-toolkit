@@ -54,6 +54,11 @@ export const template = html`
   <button ${{onclick: 'onCodeCopy'}}>${icon('content_copy')}Copy embed code</button>
 </details>
 
+<details toolbar block="video-widget" ${{'@hidden': '!isOne'}}>
+  <summary>Create widget</summary>
+  <button ${{onclick: '^onVideoWidgetCreate'}}>${icon('movie')}Video</button>
+</details>
+
 <details toolbar block="video-files" ${{'@hidden': '!hasSelection'}}>
   <summary>Files</summary>
   <div controls grow>

@@ -115,6 +115,55 @@ describe('videos for agents', {
     });
   });
 
+  testVideos(TMP_DIR, 'an agent makes a widget from a video', async ({ project, getVideoPath, readVideos }) => {
+    project.changeConfig((config) => ({
+      ...config,
+      imsDataFolder: './widgets/',
+    }));
+    addVideo(getVideoPath);
+    await withAgent(project, async (call) => {
+      await call('cit_sync');
+      await waitUntil(() => readVideos()[VIDEO]?.duration === 65);
+      let saveWidget = async (/** @type {Record<string, any>} */ input) => {
+        let { isError, data } = await call('cit_save_widget', input);
+        assert.ok(!isError, data.error);
+        return (await call('cit_widgets', {
+          hash: data.hash,
+        })).data.settings;
+      };
+      let { youtubeId, coverUrl } = await saveWidget({
+        type: 'video',
+        video: VIDEO,
+      });
+      assert.deepEqual([youtubeId, coverUrl], ['video-1', 'https://example.com/video-1/maxres.jpg']);
+
+      fs.mkdirSync(path.join(project.folder, 'store/covers'));
+      project.writeImage('covers/pump.png', 'frame');
+      await call('cit_set_cover', {
+        path: VIDEO,
+        image: './store/covers/pump.png',
+      });
+      let { coverUrl: ownCover } = await saveWidget({
+        type: 'video',
+        video: VIDEO,
+      });
+      assert.match(ownCover, /id-1/);
+
+      for (let input of [
+        {
+          type: 'gallery',
+          video: VIDEO,
+        },
+        {
+          type: 'video',
+          video: './cit-videos/none.mp4',
+        },
+      ]) {
+        assert.ok((await call('cit_save_widget', input)).isError);
+      }
+    });
+  });
+
   testVideos(TMP_DIR, 'an agent can not delete, replace or publish a video', async ({ project, youtube, getVideoPath, readVideos }) => {
     project.changeConfig((config) => ({
       ...config,

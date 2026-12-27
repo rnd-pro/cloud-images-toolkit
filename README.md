@@ -349,6 +349,16 @@ A double click opens a video. Its local file is played, so it also works before 
 - YouTube takes own covers only from verified accounts, verify yours at [youtube.com/verify](https://www.youtube.com/verify). The right panel shows the reason if a cover is refused, and "Try again" sends it once more.
 - Without a local file, for old versions and for formats that the browser can not play, the YouTube player is shown, without single frames and zoom. Private videos can be watched only on YouTube then.
 
+### Videos in widgets and stories
+
+"Video" under "Create widget" in the right panel makes an IMS video widget. Visitors see the cover with a round button, and the YouTube player opens after a click. When the video ends, the cover comes back.
+
+- Before the click the page loads nothing from YouTube if the video has its own cover. Without one, the widget shows the picture that YouTube has made.
+- In a story, the hotspots of such a scene are on the cover. While the player is open, the buttons of the story are in a bar above it, because YouTube does not allow anything in front of its player.
+- Safari can ask for a second click, in the player.
+- Private videos do not play on your pages. The player also shows an error if your site sends the header `Referrer-Policy: no-referrer`.
+- For a video that is not in the collection, choose "New widget", "Video" in the IMS Widgets tab and paste its link.
+
 ### Subtitles
 
 Subtitles are files next to the video, with the same name and the language: `pump-tour.en.vtt` for `pump-tour.mp4`. CIT takes WebVTT (`.vtt`) and SubRip (`.srt`) files, one for each language.
@@ -531,7 +541,7 @@ The dashboard uses one port. If `httpPort` from your config is already in use, s
 ### Network access
 The dashboard can delete images and change the config, so it is available only on your own computer (`127.0.0.1`). To run CIT in a container, set `"host": "0.0.0.0"` in the config and publish the port only for your computer, for example `-p 127.0.0.1:8081:8081`.
 
-The dashboard itself does not load anything from other servers. The internet is needed only for the images of your CDN, for map tiles, and for the preview of widgets that were saved with another IMS version.
+The dashboard itself does not load anything from other servers. The internet is needed only for the images of your CDN, for videos on YouTube, for map tiles, and for the preview of widgets that were saved with another IMS version.
 
 ### Upload failures
 CIT automatically retries failed uploads up to 3 times. When the CDN limits the number of requests, CIT waits as long as the CDN asks for. The status line of the dashboard shows the progress and the number of errors, press it to see the reasons, to repeat failed work or to delete files that can not be uploaded. The same reasons are in the server log. Check your API key and network connection if uploads consistently fail.

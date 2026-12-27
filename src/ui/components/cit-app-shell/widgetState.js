@@ -1,5 +1,6 @@
 import { getHash } from 'jsda-kit/iso/getHash.js';
 import { configs } from '../../../node/CFG.js';
+import { createVideoWidget } from '../../../iso/createVideoWidget.js';
 import { createWidgetData } from '../../../iso/createWidgetData.js';
 import { getImgUrl } from '../../../iso/getImgUrl.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
@@ -7,6 +8,7 @@ import { sortBySubNumber } from '../../../iso/sortBySubNumber.js';
 import { getImageCount, getImageListName } from '../../../iso/widgetImageList.js';
 import { getWidgetsQuestion } from '../../deleteQuestions.js';
 import { EditHistory } from '../../EditHistory.js';
+import { getLibraryConfig } from '../../library.js';
 import { getWidgetImages, orderImages } from '../../widgetImages.js';
 import { getWidgetItems, getWidgetName } from '../../widgetItems.js';
 import { getWidgetPage } from '../../getWidgetPage.js';
@@ -15,9 +17,9 @@ import { WsClient } from '../../WsClient.js';
 
 /** @param {WidgetData} data */
 function hasContent(data) {
-  let { imsType, sources, hlsSrc } = data;
+  let { imsType, sources, hlsSrc, youtubeId } = data;
   let isFileType = getWidgetType(imsType).hasImages || ['model', 'video', 'audio'].includes(imsType);
-  return !isFileType || Boolean(getImageCount(data) || sources?.length || hlsSrc);
+  return !isFileType || Boolean(getImageCount(data) || sources?.length || hlsSrc || youtubeId);
 }
 
 /**
@@ -89,6 +91,18 @@ export function getWidgetState(ui) {
     ui.$.isWidgetOpen = true;
   };
 
+  /** @param {() => WidgetData} createData */
+  let openNew = async (createData) => {
+    if (!await canLeave() || !await ui.$.canLeaveImage()) {
+      return;
+    }
+    // The new tab has other images and no selection
+    let data = createData();
+    ui.$['APP/uiCtx'] = 'ims';
+    listTop = 0;
+    open(data);
+  };
+
   let hasUnsavedChanges = () => {
     let { isWidgetOpen, isWidgetSaved, canUndoWidget, widgetError } = ui.$;
     return isWidgetOpen && (canUndoWidget && !isWidgetSaved || Boolean(widgetError));
@@ -115,7 +129,7 @@ export function getWidgetState(ui) {
     /** @type {string[]} */
     widgetTypes: [],
     /**
-     * Paths of the images by their CDN IDs
+     * Paths of the images by their CDN IDs, and of the videos for the widgets
      * @type {Map<string, string>}
      */
     pathsById: new Map(),
@@ -159,16 +173,15 @@ export function getWidgetState(ui) {
 
     canLeaveWidget: canLeave,
 
-    onWidgetCreate: async (/** @type {string} */ type) => {
-      if (!await canLeave() || !await ui.$.canLeaveImage()) {
-        return;
-      }
+    onWidgetCreate: (/** @type {string} */ type) => openNew(() => {
       let imgPaths = ui.$['APP/uiCtx'] === 'images' ? sortBySubNumber([...ui.$.selection]) : [];
-      let data = createWidgetData(type, getCfg(), imgPaths.map((imgPath) => ui.$.images[imgPath].cdnId));
-      ui.$['APP/uiCtx'] = 'ims';
-      listTop = 0;
-      open(data);
-    },
+      return createWidgetData(type, getCfg(), imgPaths.map((imgPath) => ui.$.images[imgPath].cdnId));
+    }),
+
+    onVideoWidgetCreate: () => openNew(() => {
+      let { images, selection, libraryId } = ui.$;
+      return createVideoWidget(images[selection[0]], getLibraryConfig(libraryId), getCfg());
+    }),
 
     onWidgetOpen: (/** @type {string} */ hash) => {
       let { data, error } = ui.$.widgets[hash];
