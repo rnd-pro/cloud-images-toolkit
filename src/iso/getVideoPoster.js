@@ -20,7 +20,7 @@ function getCoverUrl(cfg, cdnId) {
 
 /**
  * @param {Pick<VideoDescriptor, 'cdnId' | 'cover' | 'posterUrl'>} video
- * @param {Pick<CITConfig, 'previewUrlTemplate' | 'variants'>} videoCfg - config of the videos
+ * @param {Partial<CITConfig>} videoCfg - config of the videos
  * @param {ImageConfig} cfg - config of the collection, the cover is one of its images
  * @returns {string} URL of the picture that a page shows before the playing
  */

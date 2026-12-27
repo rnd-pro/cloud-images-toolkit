@@ -305,7 +305,7 @@ A collection can have videos too, on [YouTube](#videos-on-youtube) or on [Bunny 
 - YouTube is free. Pages show its player, and you choose who can see a video: only you, people with the link, or everybody.
 - Bunny Stream is paid by storage and traffic. Pages play the videos without a player of another site, so hotspots can be in front of them. Everybody with the address of a video can watch it.
 
-A collection uses one video service. For another one, choose another data file.
+A collection uses one video service. You can choose another one later and [move the videos](#move-to-another-video-service).
 
 ### Videos on YouTube
 
@@ -390,6 +390,18 @@ A double click opens a video. Its local file is played, so it also works before 
 - Safari can ask for a second click in the player of YouTube.
 - Private videos do not play on your pages. The player of YouTube also shows an error if your site sends the header `Referrer-Policy: no-referrer`.
 - For a YouTube video that is not in the collection, choose "New widget", "Video" in the IMS Widgets tab and paste its link.
+
+### Move to another video service
+
+Choose the other service in the settings and connect it. The Video tab then tells how many videos are still on the old one, and "Move" uploads their local files to the new one. The right panel moves only the selected videos.
+
+- Descriptions, tags, covers and subtitles stay. A changed file is uploaded with its changes.
+- Nothing is deleted on the old service. The old video is in "Versions" with a link, and can be removed from this list.
+- A video without a local file can not be moved. It has the name of its service on the tile, and you can still play it, get its code, and edit the description and tags. It gets no new covers and subtitles.
+- After the move the dashboard names the widgets that still play the old videos and can update their files, also in stories. On YouTube, hotspots with times go to the cover.
+- Your pages show the old videos until you replace the code with the new one.
+- Private videos of YouTube can be watched by everybody with the address on Bunny Stream. The dashboard warns you before the move.
+- For another channel or library of the same service, choose another data file.
 
 ### Subtitles
 

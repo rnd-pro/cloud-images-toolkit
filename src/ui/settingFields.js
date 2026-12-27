@@ -350,11 +350,21 @@ function withSavedOrder(changed, saved) {
   return Object.fromEntries(names.map((name) => [name, changed[name]]));
 }
 
-/** @param {VideoConfig} [video] */
-let getVideoFiles = ({ srcFolder, syncDataPath } = /** @type {any} */ ({})) => ({
-  srcFolder,
-  syncDataPath,
-});
+/**
+ * What stays after a change of the service: the files, and the library that the videos are still in
+ * @param {CITConfig} profile
+ * @param {CITConfig} saved
+ */
+function getKeptFields({ video }, saved) {
+  let { srcFolder, syncDataPath } = video || saved.video || /** @type {Partial<VideoConfig>} */ ({});
+  let { libraryId, host } = saved.video || /** @type {Partial<VideoConfig>} */ ({});
+  return {
+    srcFolder,
+    syncDataPath,
+    libraryId,
+    host,
+  };
+}
 
 /**
  * An empty value and a default value do not need a line in the config
@@ -376,9 +386,9 @@ export function withConfigValue(profile, saved, id, value) {
   }
   let name = id.replace('video.', '');
   let video = withSavedOrder(name === 'service' ? {
-    // The keys of another service do not fit
+    // The key of another service does not fit
     ...(newValue === saved.video?.service && saved.video),
-    ...getVideoFiles(profile.video || saved.video),
+    ...getKeptFields(profile, saved),
     service: newValue,
   } : {
     ...profile.video,

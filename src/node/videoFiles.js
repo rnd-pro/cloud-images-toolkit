@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { isOnOtherService } from '../iso/serviceConfig.js';
 import { Activity } from './Activity.js';
 import { getFileHash } from './files.js';
 import { waitFor } from './request.js';
@@ -23,11 +24,28 @@ async function waitForCompleteFile(filePath) {
   }
 }
 
+/**
+ * The service tells the new values after the processing
+ * @type {Partial<CloudImageDescriptor>}
+ */
+const COPY_INFO = {
+  visibility: undefined,
+  state: undefined,
+  error: undefined,
+  duration: undefined,
+  width: undefined,
+  height: undefined,
+  aspectRatio: undefined,
+  posterUrl: undefined,
+  fileUrl: undefined,
+};
+
 /** @type {FileKind} */
 export const VIDEO_FILES = {
   // One finished video is better than several half-uploaded ones
   uploadsLimit: 1,
   isChangeConfirmed: true,
+  copyInfo: COPY_INFO,
 
   async open({ cfg, videoConnector }, imgPath) {
     let { size: fileSize } = await waitForCompleteFile(imgPath);
@@ -48,7 +66,8 @@ export const VIDEO_FILES = {
       },
       async upload({ image }) {
         /** @type {VideoVisibility} */
-        let visibility = image?.visibility || 'unlisted';
+        let visibility = videoConnector.setVisibility && image?.visibility || 'unlisted';
+        let { cover } = image || {};
         let { cdnId, uploadDate } = await videoConnector.upload({
           filePath: imgPath,
           fileSize,
@@ -57,23 +76,23 @@ export const VIDEO_FILES = {
           alt: image?.alt || '',
           tags: image?.tags || [],
           visibility,
-          oldId: image?.cdnId,
+          oldId: image && !isOnOtherService(cfg, image.cdnId) ? image.cdnId : undefined,
           onProgress: (progress) => activity.setProgress(imgPath, progress),
         }, cfg, activity.request);
         return {
+          ...COPY_INFO,
           cdnId,
           uploadDate: uploadDate || new Date().toISOString(),
           sha256,
           visibility,
           state: 'processing',
-          // They belong to the previous video, the service tells the new ones after the processing
-          error: undefined,
-          duration: undefined,
-          width: undefined,
-          height: undefined,
-          aspectRatio: undefined,
-          posterUrl: undefined,
-          fileUrl: undefined,
+          // The same file has the same frame at this time
+          ...(cover?.time !== undefined && image.sha256 === sha256 && {
+            cover: {
+              cdnId: cover.cdnId,
+              time: cover.time,
+            },
+          }),
         };
       },
     };

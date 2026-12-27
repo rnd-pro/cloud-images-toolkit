@@ -1,5 +1,6 @@
 import { getGridItems } from '../../getGridItems.js';
 import { withNewImages } from '../../newImages.js';
+import { getLibraryConfig } from '../../library.js';
 import { getVideoItems } from '../../getVideoItems.js';
 import { getStoryItems } from '../../storyItems.js';
 import { getWidgetItems } from '../../widgetItems.js';
@@ -36,7 +37,7 @@ export const LIST_VIEWS = {
       emptyText: isFiltered ? folder : `Drop images here, press Upload, or put files into ${folder}`,
     };
   },
-  video: ({ images, tasks, folder, query, filterTags, withoutDescription, videoSortBy, isVideoSortReversed, account, needsSignIn }, srcFolder) => {
+  video: ({ images, tasks, folder, query, filterTags, withoutDescription, videoSortBy, isVideoSortReversed, account, needsSignIn, libraryId }, srcFolder) => {
     let isFiltered = Boolean(query || filterTags.length || withoutDescription);
     let addText = needsSignIn ? account.error || `Videos from ${srcFolder} are uploaded after the sign-in` : `Drop videos here, press Upload, or put files into ${folder}`;
     return {
@@ -48,7 +49,7 @@ export const LIST_VIEWS = {
         withoutDescription,
         sortBy: videoSortBy,
         isSortReversed: isVideoSortReversed,
-      }),
+      }, getLibraryConfig(libraryId)),
       name: 'video',
       isFiltered,
       emptyIcon: 'movie',

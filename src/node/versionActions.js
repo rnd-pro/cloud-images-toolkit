@@ -1,5 +1,6 @@
 import fs from 'fs';
 import { runLimited } from '../iso/runLimited.js';
+import { isOnOtherService } from '../iso/serviceConfig.js';
 import { Activity } from './Activity.js';
 import { CDN_REQUESTS_LIMIT, uploadToCdn } from './cdn.js';
 import { getContentHash, getFileHash, writeFileSafely } from './files.js';
@@ -156,7 +157,7 @@ export async function restoreVersion(collection, { imgPath, cdnId, isReplacing =
 }
 
 /**
- * Deletes old versions of an image. A CDN copy that is used by another image stays on the CDN
+ * Deletes old versions of an image. A CDN copy that is used by another image stays on the CDN, and a video on another service stays there
  * @param {Collection} collection
  * @param {Object} options
  * @param {string} options.imgPath
@@ -175,7 +176,7 @@ export async function deleteVersions({ cfg, connector }, { imgPath, cdnIds }) {
 
   await runLimited(versions, CDN_REQUESTS_LIMIT, async (version) => {
     try {
-      if (!usedIds.has(version.cdnId)) {
+      if (!usedIds.has(version.cdnId) && !isOnOtherService(cfg, version.cdnId)) {
         await connector.remove(version, cfg, Activity.get(cfg).request);
       }
       syncData.update((data) => {

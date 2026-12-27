@@ -1,7 +1,10 @@
 import { getCountText } from '../../../iso/getCountText.js';
 import { askLocalFile } from '../../askLocalFile.js';
-import { getVersionsQuestion } from '../../deleteQuestions.js';
+import { isOnOtherService } from '../../../iso/serviceConfig.js';
+import { getForgetVersionsQuestion, getVersionsQuestion } from '../../deleteQuestions.js';
 import { formatDate } from '../../getFacts.js';
+import { getLibraryConfig } from '../../library.js';
+import { getOtherServiceNames } from '../../videoMove.js';
 import { WsClient } from '../../WsClient.js';
 
 const PREVIEW_SIZE = 80;
@@ -66,17 +69,23 @@ export function getVersionState(ui) {
     },
 
     onVersionsDelete: async () => {
-      let { versionId, selection } = ui.$;
+      let { versionId, selection, libraryId } = ui.$;
       let [imgPath] = selection;
       let versions = getImage().oldVersions.filter(({ cdnId }) => !versionId || cdnId === versionId);
-      let { widgetNames, videoNames } = await ui.$.findImageUses(new Map(versions.map(({ cdnId }) => [cdnId, imgPath])));
-      let isAgreed = await ui.$.ask(getVersionsQuestion({
+      let videoCfg = getLibraryConfig(libraryId);
+      let ownVersions = versions.filter(({ cdnId }) => !isOnOtherService(videoCfg, cdnId));
+      let { widgetNames, videoNames } = await ui.$.findImageUses(new Map(ownVersions.map(({ cdnId }) => [cdnId, imgPath])));
+      let options = {
         subject: versions.length === 1 ? `the version of ${formatDate(versions[0].uploadDate)}` : getCountText(versions.length, 'old version'),
         pictures: versions.map(({ cdnId }) => ui.$.getVersionPreview(cdnId, PREVIEW_SIZE)),
+        otherServices: getOtherServiceNames(videoCfg, versions.map(({ cdnId }) => cdnId)),
+      };
+      let isAgreed = await ui.$.ask(ownVersions.length ? getVersionsQuestion({
+        ...options,
         widgetNames,
         videoNames,
         serviceName: ui.$.serviceName,
-      }));
+      }) : getForgetVersionsQuestion(options));
       if (isAgreed) {
         send('DELETE_VERSIONS', {
           imgPath,

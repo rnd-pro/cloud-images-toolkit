@@ -10,7 +10,11 @@ export const template = html`
   <div error ${{'@hidden': '!error'}}>{{error}}</div>
   <cit-facts ${{'@hidden': '!hasFacts', '$.facts': 'facts'}}></cit-facts>
   <button ${{'@hidden': '!canCheck', onclick: '^onCheck'}}>${icon('refresh')}Check again</button>
-  <div changed ${{'@hidden': '!changedText'}}>
+  <div offer ${{'@hidden': '!moveText'}}>
+    <div note>{{moveText}}</div>
+    <button ${{'@hidden': '!canMove', onclick: '^onSelectionMove'}}>${icon('upload')}Move</button>
+  </div>
+  <div offer ${{'@hidden': '!changedText'}}>
     <div note>{{changedText}}</div>
     <button ${{onclick: '^onChangedUpload'}}>${icon('upload')}{{changedAction}}</button>
   </div>
@@ -47,12 +51,12 @@ export const template = html`
 <details toolbar block="video-code" ${{'@hidden': '!isOne'}}>
   <summary>Links and code</summary>
   <div controls grow>
-    <button ${{onclick: '^onVideoPageOpen'}}>${icon('open_in_new')}{{^serviceName}}</button>
-    <button ${{onclick: 'onLinkCopy'}}>${icon('link')}Copy link</button>
+    <button ${{'@disabled': '!pageUrl', onclick: 'onPageOpen'}}>${icon('open_in_new')}{{pageName}}</button>
+    <button ${{'@disabled': '!pageUrl', onclick: 'onLinkCopy'}}>${icon('link')}Copy link</button>
   </div>
   <div note ${{'@hidden': '!playerNote'}}>{{playerNote}}</div>
-  <pre><code>{{playerCode}}</code></pre>
-  <button ${{onclick: 'onCodeCopy'}}>${icon('content_copy')}Copy embed code</button>
+  <pre ${{'@hidden': '!playerCode'}}><code>{{playerCode}}</code></pre>
+  <button ${{'@hidden': '!playerCode', onclick: 'onCodeCopy'}}>${icon('content_copy')}Copy embed code</button>
 </details>
 
 <details toolbar block="video-widget" ${{'@hidden': '!isOne'}}>

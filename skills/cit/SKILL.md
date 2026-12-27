@@ -77,9 +77,10 @@ The video tools exist only if a collection has videos. They have their own folde
 - For a cover, choose an image of the collection, or save a good frame as JPG or PNG to the folder `covers` of the image folder, and call `cit_set_cover`. If the answer has an `error`, show it to the user.
 - Get the player code from `cit_video_code`. For a player that shows the cover first, or for a scene of a story, call `cit_save_widget` with the type "video" and the path in `video`. Visitors can not watch private videos and videos that are not ready: tell the user before you insert the code. If the answer has a `note`, show it to the user too.
 - A widget keeps the cover and the list of subtitles that the video had when the widget was saved, and so does the code with a `<video>` tag. After a new cover, a new language or a new upload, get them again and replace the code in the pages.
+- If the `service` of a video is not the one of its collection, the video is not moved yet. Its code and widgets work, but new covers and subtitles wait for the move: tell the user.
 - In a story, the hotspots of a YouTube video are on its cover, so give them `x` and `y` without times. Look at the cover with `cit_view_videos` first. Videos of other services can have hotspots with times.
 
-Who can see a video, the upload of a changed file and the deletion belong to the user, in the dashboard. Do not do this in another way.
+Who can see a video, the upload of a changed file, the move to another video service and the deletion belong to the user, in the dashboard. Do not do this in another way.
 
 ## Delete
 

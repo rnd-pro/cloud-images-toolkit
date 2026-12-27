@@ -16,6 +16,7 @@ import { getEditState } from './editState.js';
 import { getImageState } from './imageState.js';
 import { getLibraryState } from './libraryState.js';
 import { LIST_VIEWS } from './listViews.js';
+import { followMove, getMoveState } from './moveState.js';
 import { getPlayerState } from './playerState.js';
 import { getProblemsState } from './problemsState.js';
 import { getSelectionState } from './selectionState.js';
@@ -24,6 +25,7 @@ import { followSubtitles, getSubtitleState } from './subtitleState.js';
 import { getUploadState } from './uploadState.js';
 import { getVersionState } from './versionState.js';
 import { getVideoState } from './videoState.js';
+import { followViews, getViewState, isFileView } from './viewState.js';
 import { getWidgetState } from './widgetState.js';
 
 import { getCountText, getPlural } from '../../../iso/getCountText.js';
@@ -57,6 +59,7 @@ class CitUi extends Symbiote {
   init$ = {
     ...readViewSettings(),
     ...getLibraryState(this),
+    ...getViewState(),
     ...getImageState(this),
     ...getActivityState(this),
     ...getUploadState(this),
@@ -68,6 +71,7 @@ class CitUi extends Symbiote {
     ...getWidgetState(this),
     ...getStoryState(this),
     ...getVideoState(this),
+    ...getMoveState(this),
     ...getPlayerState(this),
     ...getCoverState(this),
     ...getSubtitleState(this),
@@ -83,16 +87,6 @@ class CitUi extends Symbiote {
     emptyText: '',
     emptyIcon: '',
     hasItems: true,
-    /** An image, a widget or a story is shown instead of the grid */
-    isItemOpen: false,
-    isWidgetShown: false,
-    isStoryShown: false,
-    isImageShown: false,
-    isVideoShown: false,
-    isGridShown: true,
-    areProblemsShown: false,
-    /** The grid shows folders of images or videos */
-    isBrowsing: false,
     itemsInfo: '',
     message: '',
     folderTree: null,
@@ -192,11 +186,6 @@ class CitUi extends Symbiote {
     return [...this.scroller.querySelectorAll('cit-image-grid')];
   }
 
-  /** Files in folders */
-  get #isFileView() {
-    return ['images', 'video'].includes(this.$['APP/uiCtx']) && !this.$.needsVideoService;
-  }
-
   /** Lists of items that are made of images */
   get #isWidgetView() {
     return ['ims', 'stories'].includes(this.$['APP/uiCtx']);
@@ -234,7 +223,7 @@ class CitUi extends Symbiote {
   async #loadData() {
     let requestId = ++this.#dataRequestId;
     let isWidgetView = this.#isWidgetView;
-    if (!isWidgetView && !this.#isFileView) {
+    if (!isWidgetView && !isFileView(this)) {
       return;
     }
     let { libraryId, 'APP/collectionIndex': collectionIndex } = this.$;
@@ -282,7 +271,7 @@ class CitUi extends Symbiote {
     let { images } = this.$;
     let { tasks } = this.$.activities.get(this.$.libraryId);
     let isChanged = Object.keys(changes).length > 0 || this.#newPaths.symmetricDifference(new Set(getNewPaths(images, tasks))).size > 0;
-    if (isChanged && this.#isLoaded && this.#isFileView) {
+    if (isChanged && this.#isLoaded && isFileView(this)) {
       this.#showImages(Object.fromEntries(Object.entries({
         ...images,
         ...changes,
@@ -363,30 +352,7 @@ class CitUi extends Symbiote {
       this.#loadData();
     }, false);
 
-    ['openedId', 'isWidgetOpen', 'isStoryOpen', 'isProblemsOpen', 'needsVideoService', 'APP/uiCtx'].forEach((name) => {
-      this.sub(name, () => {
-        let { openedId, isProblemsOpen, isWidgetOpen, isStoryOpen, 'APP/uiCtx': uiCtx } = this.$;
-        this.$.isWidgetShown = uiCtx === 'ims' && isWidgetOpen;
-        this.$.isStoryShown = uiCtx === 'stories' && isStoryOpen;
-        this.$.isVideoShown = uiCtx === 'video' && Boolean(openedId);
-        this.$.isImageShown = Boolean(openedId) && !this.$.isVideoShown;
-        this.$.isItemOpen = this.$.isWidgetShown || this.$.isStoryShown || Boolean(openedId);
-        this.$.isGridShown = !this.$.isItemOpen && !isProblemsOpen;
-        this.$.areProblemsShown = isProblemsOpen && !openedId;
-        this.$.isBrowsing = this.#isFileView && this.$.isGridShown;
-      });
-    });
-
-    ['isStoryShown', 'isMapOpen', 'isTestRun', 'sceneId'].forEach((name) => {
-      this.sub(name, () => {
-        let { isStoryShown, isMapOpen, isTestRun, sceneId } = this.$;
-        let isMapShown = isStoryShown && isMapOpen && !isTestRun && Boolean(sceneId);
-        this.set$({
-          isMapShown,
-          isSceneShown: isStoryShown && !isMapShown,
-        });
-      });
-    });
+    followViews(this);
 
     this.sub('isProblemsOpen', () => {
       this.#resetSelection();
@@ -443,6 +409,7 @@ class CitUi extends Symbiote {
     }, false);
 
     followSubtitles(this);
+    followMove(this);
 
     WsClient.onUpdateIms(() => {
       if (this.#isWidgetView) {

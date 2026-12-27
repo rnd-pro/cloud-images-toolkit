@@ -1,6 +1,8 @@
 import Symbiote, { html, css } from '@symbiotejs/symbiote';
+import { isOnOtherService } from '../../../iso/serviceConfig.js';
 import { icon } from '../../icon.js';
 import { getLanguageOptions } from '../../languages.js';
+import { getLibraryConfig } from '../../library.js';
 import '../cit-setting-list/cit-setting-list.js';
 
 /** Language of a subtitle file. It is asked if the name of the file does not tell it, or if the video already has this language */
@@ -41,6 +43,9 @@ export class AddSubtitles extends Symbiote {
 
   #update() {
     let old = this.#subtitles[this.#language];
+    let serviceName = this.$['^serviceName'];
+    let { cdnId } = this.$['^images'][this.$['^selection'][0]];
+    let isWaitingForMove = isOnOtherService(getLibraryConfig(this.$['^libraryId']), cdnId);
     this.$.settings = [
       {
         id: 'language',
@@ -55,7 +60,7 @@ export class AddSubtitles extends Symbiote {
         value: this.#language,
       },
     ];
-    this.$.note = old ? `It replaces ${old.path.split('/').pop()}, here and on ${this.$['^serviceName']}.` : '';
+    this.$.note = old ? `It replaces ${old.path.split('/').pop()}, ${isWaitingForMove ? `and ${serviceName} gets it after the move` : `here and on ${serviceName}`}.` : '';
     this.$.actionText = old ? 'Replace' : 'Add';
     this.$.canSave = Boolean(this.#language);
   }

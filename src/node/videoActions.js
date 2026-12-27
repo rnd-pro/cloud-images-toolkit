@@ -1,4 +1,5 @@
 import { getCollectionIndex } from '../iso/collectionId.js';
+import { isOnOtherService } from '../iso/serviceConfig.js';
 import { Activity } from './Activity.js';
 import { getCollection } from './CFG.js';
 import { FolderSync } from './FolderSync.js';
@@ -38,7 +39,8 @@ export function getVideos(collectionIndex) {
 export async function setVisibility(selection, visibility, collectionIndex) {
   let { cfg, videoConnector } = getCollection(collectionIndex);
   let videos = FolderSync.getImages(collectionIndex);
-  let paths = selection.filter((imgPath) => Object.hasOwn(videos, imgPath) && videos[imgPath].visibility !== visibility);
+  let canChange = (/** @type {CloudImageDescriptor} */ video) => video.visibility !== visibility && !isOnOtherService(cfg, video.cdnId);
+  let paths = selection.filter((imgPath) => Object.hasOwn(videos, imgPath) && canChange(videos[imgPath]));
   /** @type {string[]} */
   let errors = [];
   for (let imgPath of paths) {

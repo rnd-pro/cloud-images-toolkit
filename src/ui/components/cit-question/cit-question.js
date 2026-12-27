@@ -20,6 +20,7 @@ const THUMB_SIZE = 80;
  * @property {QuestionFact[]} [facts]
  * @property {string} [text]
  * @property {string} actionText
+ * @property {string} [cancelText]
  * @property {boolean} [isDangerous] - something is lost
  */
 
@@ -40,6 +41,7 @@ export class CitQuestion extends Symbiote {
     facts: [],
     text: '',
     actionText: '',
+    cancelText: '',
     isDangerous: false,
 
     onAgree: () => {
@@ -69,7 +71,7 @@ export class CitQuestion extends Symbiote {
    * @param {Question} question
    * @returns {Promise<boolean>}
    */
-  ask({ title, subject = '', pictures = [], facts = [], text = '', actionText, isDangerous = false }) {
+  ask({ title, subject = '', pictures = [], facts = [], text = '', actionText, cancelText = 'Cancel', isDangerous = false }) {
     this.#finish(false);
     this.$.title = title;
     this.$.subject = subject;
@@ -87,6 +89,7 @@ export class CitQuestion extends Symbiote {
     }));
     this.$.text = text;
     this.$.actionText = actionText;
+    this.$.cancelText = cancelText;
     this.$.isDangerous = isDangerous;
     if (!this.ref.dialog.open) {
       this.ref.dialog.showModal();
@@ -180,7 +183,7 @@ CitQuestion.template = html`
     </div>
   </div>
   <footer>
-    <button autofocus ${{onclick: 'onCancel'}}>Cancel</button>
+    <button autofocus ${{onclick: 'onCancel'}}>{{cancelText}}</button>
     <button ${{'@danger': 'isDangerous', '@accent': '!isDangerous', onclick: 'onAgree'}}>{{actionText}}</button>
   </footer>
 </dialog>

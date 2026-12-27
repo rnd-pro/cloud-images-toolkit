@@ -36,7 +36,7 @@ cit-video-panel {
     }
   }
 
-  [changed] {
+  [offer] {
     display: grid;
     justify-items: start;
     gap: var(--gap-mid);

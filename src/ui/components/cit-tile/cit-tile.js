@@ -21,6 +21,8 @@ export class CitTile extends Symbiote {
     hint: '',
     isVideo: false,
     isChanged: false,
+    /** Name of the service of a video that is not moved to the current one */
+    otherService: '',
     duration: '',
     status: '',
     statusIcon: '',
@@ -118,6 +120,10 @@ cit-tile {
       right: auto;
       left: 4px;
       color: var(--color-warning);
+    }
+
+    &[service] {
+      inset: 4px auto auto 4px;
     }
 
     &[hidden],
@@ -231,6 +237,7 @@ CitTile.template = html`
     </div>
     <span badge>{{duration}}</span>
     <span badge changed ${{'@hidden': '!isChanged'}}>Changed</span>
+    <span badge service>{{otherService}}</span>
   </div>
   <div name ${{'@edited': 'isEdited'}}><span>{{name}}</span><small>{{count}}</small></div>
 </div>

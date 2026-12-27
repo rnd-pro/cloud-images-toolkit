@@ -1,8 +1,9 @@
 import fs from 'fs';
 import { isCoverType } from '../../iso/coverTypes.js';
-import { fillTpl } from '../../iso/fillTpl.js';
 import { getPlayerCode, getPlayerNote } from '../../iso/getPlayerCode.js';
 import { isCoverWaiting } from '../../iso/isCoverWaiting.js';
+import { getPageUrl } from '../../iso/serviceConfig.js';
+import { findVideoService, VIDEO_SERVICES } from '../../iso/videoServices.js';
 import { getCollection } from '../CFG.js';
 import { compareImages } from '../compareImages.js';
 import { getFileHash } from '../files.js';
@@ -31,8 +32,9 @@ async function readVideos(id) {
  * @param {string} path
  * @param {VideoDescriptor} video
  */
-let getVideoInfo = (path, { alt = '', tags = [], duration, visibility, state, subtitles }) => ({
+let getVideoInfo = (path, { cdnId, alt = '', tags = [], duration, visibility, state, subtitles }) => ({
   path,
+  service: VIDEO_SERVICES[findVideoService(cdnId)]?.name,
   alt,
   tags,
   duration,
@@ -90,7 +92,7 @@ async function getCoverPreview({ cdnId, cover, posterUrl, state }, collection) {
  */
 export const VIDEO_TOOLS = {
   [FIND_TOOL]: {
-    description: 'Find videos of a collection by words from their path, description or tags, by a tag, or by a folder. All conditions must match. Returns the paths that the other video tools need, with the duration in seconds, the visibility and the languages of the subtitles. If "nextOffset" is in the answer, there are more videos.',
+    description: 'Find videos of a collection by words from their path, description or tags, by a tag, or by a folder. All conditions must match. Returns the paths that the other video tools need, with the duration in seconds, the visibility and the languages of the subtitles. A video whose "service" is not the one of the collection is not moved yet: it can be used, but gets new covers and subtitles only after the user has moved it in the dashboard. If "nextOffset" is in the answer, there are more videos.',
     annotations: {
       readOnlyHint: true,
       openWorldHint: false,
@@ -174,9 +176,7 @@ export const VIDEO_TOOLS = {
           path,
           visibility: video.visibility,
           state: video.state || 'ready',
-          link: fillTpl(cfg.pageUrlTemplate, {
-            UID: video.cdnId,
-          }),
+          link: getPageUrl(cfg, video.cdnId),
           code: getPlayerCode(path, video, cfg, imageCfg),
           note: getPlayerNote(video, cfg) || undefined,
         })),

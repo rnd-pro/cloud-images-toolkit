@@ -15,6 +15,7 @@ import { getFilesAndFolders } from './getFilesAndFolders.js';
  * @property {boolean} [isBroken]
  * @property {boolean} [isEdited]
  * @property {CloudImageDescriptor} [video]
+ * @property {string} [otherService] - name of the service of a video that is not moved to the current one
  */
 
 /** @typedef {'name' | 'date' | 'size' | 'duration'} SortType */

@@ -1,7 +1,10 @@
 import Symbiote, { html, css } from '@symbiotejs/symbiote';
 import { isVideoId } from '../../../iso/collectionId.js';
+import { isOnOtherService } from '../../../iso/serviceConfig.js';
 import { icon } from '../../icon.js';
 import { getVersionList } from '../../getVersionList.js';
+import { getLibraryConfig } from '../../library.js';
+import { getOtherServiceName } from '../../videoMove.js';
 import '../cit-preview/cit-preview.js';
 
 const PREVIEW_WIDTH = 64;
@@ -13,6 +16,7 @@ export class CitVersions extends Symbiote {
     /** @type {{ id: string, date: string, note: string, isCurrent: boolean, isChosen: boolean, content: string[], size: number }[]} */
     rows: [],
     canUse: false,
+    canOpen: false,
     deleteText: '',
 
     onRowClick: (e) => {
@@ -33,11 +37,16 @@ export class CitVersions extends Symbiote {
     let versionId = this.$['^versionId'];
     // A video service does not give the files back
     this.$.canUse = Boolean(versionId) && !isVideoId(this.$['^libraryId']);
-    this.$.deleteText = versionId ? 'Delete' : 'Delete old versions';
+    let videoCfg = getLibraryConfig(this.$['^libraryId']);
+    let chosen = image.oldVersions.filter(({ cdnId }) => !versionId || cdnId === versionId);
+    // CIT does not delete videos of the previous service
+    let isForgetting = chosen.every(({ cdnId }) => isOnOtherService(videoCfg, cdnId));
+    this.$.canOpen = Boolean(versionId) && isVideoId(this.$['^libraryId']);
+    this.$.deleteText = isForgetting ? `Remove ${versionId ? '' : 'old versions '}from the list` : versionId ? 'Delete' : 'Delete old versions';
     this.$.rows = getVersionList(image).map(({ cdnId, date, size, isCurrent }) => ({
       id: cdnId,
       date,
-      note: isCurrent ? 'Current' : size,
+      note: isCurrent ? 'Current' : [size, getOtherServiceName(videoCfg, cdnId)].filter(Boolean).join(', '),
       isCurrent,
       isChosen: cdnId === versionId,
       content: [
@@ -127,6 +136,7 @@ CitVersions.template = html`
 </div>
 <div controls grow>
   <button ${{'@hidden': '!canUse', '@disabled': '^isVersionBusy', onclick: '^onVersionUse'}}>${icon('check')}Use this version</button>
+  <button ${{'@hidden': '!canOpen', '@disabled': '!^videoPageUrl', onclick: '^onVideoPageOpen'}}>${icon('open_in_new')}Open</button>
   <button ${{'@disabled': '^isVersionBusy', onclick: '^onVersionsDelete'}}>${icon('delete')}{{deleteText}}</button>
 </div>
 `;

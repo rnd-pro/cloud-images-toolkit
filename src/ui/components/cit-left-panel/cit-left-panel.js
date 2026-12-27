@@ -65,7 +65,7 @@ export class CitLeftPanel extends Symbiote {
         });
       });
     });
-    this.sub('^serviceName', (val) => {
+    this.sub('^videoServiceName', (val) => {
       this.$.pageHint = `Open on ${val}`;
     });
     this.sub('^areScenesFolded', (val) => {
@@ -173,7 +173,7 @@ CitLeftPanel.template = html`
   <div ui-ctx="video" ${{'@hidden': '!^openedId'}}>
     <hr ${{'@hidden': '!canZoom'}}>
     <button round
-      ${{onclick: '^onVideoPageOpen', '@title': 'pageHint'}}>${icon('open_in_new')}</button>
+      ${{'@disabled': '!^videoPageUrl', onclick: '^onVideoPageOpen', '@title': 'pageHint'}}>${icon('open_in_new')}</button>
   </div>
   <div ui-ctx="images video" ${{'@hidden': '!^isBrowsing'}}>
     <button round

@@ -76,7 +76,7 @@ export class ImageGrid extends Symbiote {
 
     let selected = new Set(this.$['^selection']);
     let marks = getMarks(this.$['^tasks'], this.$['^folder']);
-    this.$.tiles = this.#items.slice(this.#firstRow * this.#columns, lastRow * this.#columns).map(({ id, name, isFolder, content, newPaths, pictures, count, icon, hint, isBroken, isEdited = false, video }) => {
+    this.$.tiles = this.#items.slice(this.#firstRow * this.#columns, lastRow * this.#columns).map(({ id, name, isFolder, content, newPaths, pictures, count, icon, hint, isBroken, isEdited = false, video, otherService = '' }) => {
       let task = marks.get(id);
       let videoStatus = getVideoStatus(video || {}, video && task);
       let usedPictures = pictures || (content.length ? content : newPaths);
@@ -95,6 +95,7 @@ export class ImageGrid extends Symbiote {
         isPale: video ? Boolean(videoStatus.status) : !isFolder && (task?.type === 'upload' || task?.type === 'delete' && task.state !== 'failed'),
         hint: hint ?? [id, task?.error || video?.error].filter(Boolean).join('\n'),
         isVideo: Boolean(video),
+        otherService,
         isChanged: video?.localFile === 'changed' && !task,
         duration: videoStatus.status ? '' : formatDuration(video?.duration),
         ...videoStatus,

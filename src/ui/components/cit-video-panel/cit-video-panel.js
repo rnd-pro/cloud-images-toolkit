@@ -3,12 +3,13 @@ import { getCollectionIndex, isVideoId } from '../../../iso/collectionId.js';
 import { getCountText } from '../../../iso/getCountText.js';
 import { getPlayerCode, getPlayerNote } from '../../../iso/getPlayerCode.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
-import { fillTpl } from '../../../iso/fillTpl.js';
+import { getPageUrl, isOnOtherService } from '../../../iso/serviceConfig.js';
 import { getCommonValue } from '../../getFacts.js';
-import { getLibraryConfig, getVideoService } from '../../library.js';
+import { getLibraryConfig, getServiceOf, getVideoService } from '../../library.js';
 import { initBlocks } from '../../initBlocks.js';
 import { withNewImages } from '../../newImages.js';
 import { showReport } from '../../showReport.js';
+import { getMovePlan, getSelectionMoveText } from '../../videoMove.js';
 import { getCommonVideoFacts, getUploadChangedText, getVideoFacts, getVideoFolderFacts } from '../../videoFacts.js';
 import '../cit-facts/cit-facts.js';
 import '../cit-image-meta/cit-image-meta.js';
@@ -51,10 +52,14 @@ export class VideoPanel extends Symbiote {
     facts: [],
     hasFacts: false,
     canCheck: false,
+    moveText: '',
+    canMove: false,
     changedText: '',
     changedAction: '',
     hasVisibility: false,
     visibilityNote: '',
+    pageUrl: '',
+    pageName: '',
     playerCode: '',
     playerNote: '',
     accountName: '',
@@ -70,10 +75,12 @@ export class VideoPanel extends Symbiote {
       }
     },
 
+    onPageOpen: () => {
+      window.open(this.$.pageUrl, '_blank', 'noopener');
+    },
+
     onLinkCopy: () => {
-      this.#copy(fillTpl(this.#cfg.pageUrlTemplate, {
-        UID: this.$['^images'][this.#selection[0]].cdnId,
-      }), 'Link');
+      this.#copy(this.$.pageUrl, 'Link');
     },
 
     onCodeCopy: () => {
@@ -117,13 +124,17 @@ export class VideoPanel extends Symbiote {
     this.$.subject = imgPath.split('/').pop();
     this.$.facts = getVideoFacts(imgPath, video, getSrcFolder(this.#cfg));
     this.$.playerCode = getPlayerCode(imgPath, video, this.#cfg, getLibraryConfig(getCollectionIndex(this.$['^libraryId'])));
-    this.$.playerNote = getPlayerNote(video, this.#cfg);
+    this.$.pageUrl = getPageUrl(this.#cfg, video.cdnId);
+    this.$.pageName = getServiceOf(this.$['^libraryId'], video.cdnId).name;
+    this.$.playerNote = this.$.pageUrl ? getPlayerNote(video, this.#cfg) : `The config has no settings of ${this.$.pageName} any more, so there are no links`;
   }
 
   /** @param {CloudImageDescriptor[]} videos */
   #showVisibility(videos) {
     let visibility = getCommonValue(videos.map((video) => video.visibility));
-    this.$.hasVisibility = videos.length > 0 && getVideoService(this.$['^libraryId']).hasVisibility;
+    this.$.hasVisibility = videos.length > 0
+      && getVideoService(this.$['^libraryId']).hasVisibility
+      && !videos.some(({ cdnId }) => isOnOtherService(this.#cfg, cdnId));
     this.$.visibilityNote = VISIBILITY_NOTES[visibility] || '';
     this.ref.visibility.querySelectorAll('button').forEach((/** @type {HTMLButtonElement} */ button) => {
       button.toggleAttribute('current', button.getAttribute('visibility') === visibility);
@@ -133,10 +144,17 @@ export class VideoPanel extends Symbiote {
 
   /** @param {CloudImageDescriptor[]} videos */
   #showChanged(videos) {
-    let { length } = videos.filter(({ localFile }) => localFile === 'changed');
+    // The move uploads the changed file too
+    let { length } = videos.filter(({ localFile, cdnId }) => localFile === 'changed' && !isOnOtherService(this.#cfg, cdnId));
     let isUploading = this.#selection.some((imgPath) => ['waiting', 'running'].includes(this.$['^tasks'].get(imgPath)?.state));
     this.$.changedAction = getUploadChangedText(length);
     this.$.changedText = !length || isUploading ? '' : `${this.$['^serviceName']} can not replace a video. The new one gets another link, the old one stays until you delete it.`;
+  }
+
+  #showMove() {
+    let plan = getMovePlan(this.$['^images'], this.#selection, this.#cfg, this.$['^tasks']);
+    this.$.moveText = getSelectionMoveText(plan, this.#selection.length);
+    this.$.canMove = plan.movable.length > 0 && !this.$['^needsSignIn'];
   }
 
   #showAccount = () => {
@@ -181,6 +199,7 @@ export class VideoPanel extends Symbiote {
       this.$.facts = getCommonVideoFacts(videos);
     }
     this.#showVisibility(videos);
+    this.#showMove();
     this.#showChanged(videos);
     this.$.error = size === 1 && (this.$['^tasks'].get(selection[0])?.error || videos[0].error) || '';
     this.$.hasSelection = size > 0;
@@ -201,7 +220,7 @@ export class VideoPanel extends Symbiote {
     initBlocks(this);
 
     this.sub('^selection', this.#update);
-    ['^images', '^tasks', '^versionId', '^isVisibilityBusy', '^isProblemsOpen', '^report', '^checkProgress'].forEach((name) => {
+    ['^images', '^tasks', '^versionId', '^isVisibilityBusy', '^isProblemsOpen', '^report', '^checkProgress', '^needsSignIn'].forEach((name) => {
       this.sub(name, this.#update, false);
     });
 

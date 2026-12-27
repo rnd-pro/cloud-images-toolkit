@@ -65,6 +65,7 @@ export const CIT_UI_TPL = html`
           </div>
           <div ui-ctx="video" ${{'@hidden': 'needsVideoService'}}>
             <cit-view-bar source="videos" can-add-folder ${{'@hidden': 'isProblemsOpen'}}></cit-view-bar>
+            <cit-move-bar ${{'@hidden': '!isBrowsing'}}></cit-move-bar>
           </div>
         </cit-ui-ctx>
         <cit-dropzone process-inner-html="false">

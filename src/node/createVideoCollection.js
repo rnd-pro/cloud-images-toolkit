@@ -1,6 +1,5 @@
-import fs from 'fs';
 import path from 'path';
-import { findVideoService, VIDEO_SERVICES } from '../iso/videoServices.js';
+import { VIDEO_SERVICES } from '../iso/videoServices.js';
 import { ConfigError } from './ConfigError.js';
 import { bunnyStream } from './connectors/bunnyStream.js';
 import { youtube } from './connectors/youtube.js';
@@ -28,24 +27,30 @@ export let withVideoDefaults = (video) => ({
 });
 
 /**
- * A service does not have the videos of another one, so all of them would look lost
- * @param {VideoConfig} video
+ * Videos that are not moved after a change of the service are still shown and used
+ * @param {CITConfig} cfg - without the addresses of the current service
+ * @returns {CITConfig['otherServices']}
  */
-function checkVideoIds({ service, syncDataPath }) {
-  /** @type {Record<string, CloudImageDescriptor>} */
-  let videos;
-  try {
-    videos = JSON.parse(fs.readFileSync(syncDataPath, 'utf8'));
-  } catch {
-    // There is no file yet, or its problem is shown with the videos
-    return;
-  }
-  let other = Object.values(videos).map(({ cdnId }) => findVideoService(cdnId)).find((type) => type && type !== service);
-  if (other) {
-    throw new ConfigError(`${syncDataPath} has videos of ${VIDEO_SERVICES[other].name}, so ${VIDEO_SERVICES[service].name} needs another file`, {
-      'video.syncDataPath': `This file has videos of ${VIDEO_SERVICES[other].name}. Choose another name`,
-    });
-  }
+function getOtherServices(cfg) {
+  let types = /** @type {VideoServiceType[]} */ (Object.keys(VIDEO_CONNECTORS)).filter((type) => type !== cfg.videoService);
+  return Object.fromEntries(types.map((type) => {
+    let serviceCfg = {
+      ...cfg,
+    };
+    try {
+      VIDEO_CONNECTORS[type].applyDefaults(serviceCfg);
+    } catch {
+      // Its settings are not in the config
+    }
+    let { pageUrlTemplate, playerUrlTemplate, previewUrlTemplate, subtitlesUrlTemplate, widgetFields } = serviceCfg;
+    return [type, {
+      pageUrlTemplate,
+      playerUrlTemplate,
+      previewUrlTemplate,
+      subtitlesUrlTemplate,
+      widgetFields,
+    }];
+  }));
 }
 
 /**
@@ -63,9 +68,7 @@ export function createVideoCollection({ video }, name) {
       'video.service': 'Choose a service',
     });
   }
-  let config = withVideoDefaults(video);
-  checkVideoIds(config);
-  let { srcFolder, syncDataPath, apiKeyPath, apiKeyEnv } = config;
+  let { srcFolder, syncDataPath, apiKeyPath, apiKeyEnv } = withVideoDefaults(video);
   let videoConnector = VIDEO_CONNECTORS[video.service];
   /** @type {CITConfig} */
   let cfg = {
@@ -84,6 +87,7 @@ export function createVideoCollection({ video }, name) {
     video,
     videoService: video.service,
   };
+  cfg.otherServices = getOtherServices(cfg);
   videoConnector.applyDefaults(cfg);
   return {
     cfg,

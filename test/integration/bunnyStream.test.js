@@ -122,26 +122,6 @@ describe('Bunny Stream', {
     assert.ok(bunny.requests.length <= 4, bunny.requests.join('\n'));
   });
 
-  testBunnyVideos(TMP_DIR, 'a file with videos of another service is refused', async ({ project, dataPath }) => {
-    await project.withDashboard(async (port) => {
-      fs.writeFileSync(dataPath, JSON.stringify({
-        [VIDEO]: {
-          cdnId: 'aqz-KE-bpKQ',
-        },
-      }));
-      let [profile] = [JSON.parse(fs.readFileSync(path.join(project.folder, 'cit-config.json'), 'utf8'))].flat();
-      let { data: [{ fields }] } = await sendCommand(port, 'SAVE_CONFIG', {
-        profiles: {
-          0: {
-            ...profile,
-            name: 'new',
-          },
-        },
-      });
-      assert.match(fields['video.syncDataPath'], /YouTube/);
-    });
-  });
-
   testBunnyVideos(TMP_DIR, 'agents get the usual tag and a widget with subtitles', async ({ project, bunny, getVideoPath, readVideos }) => {
     fs.writeFileSync(getVideoPath('a.mp4'), 'content');
     fs.writeFileSync(getVideoPath('a.en.vtt'), 'WEBVTT\n\n00:01.000 --> 00:02.000\nHello\n');

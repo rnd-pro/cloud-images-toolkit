@@ -3,6 +3,8 @@ import { isVideoId } from '../../../iso/collectionId.js';
 import { getLanguageName } from '../../../iso/getLanguageName.js';
 import { SUBTITLE_TYPES } from '../../../iso/subtitleFiles.js';
 import { icon } from '../../icon.js';
+import { getLibraryConfig } from '../../library.js';
+import { getOtherServiceName } from '../../videoMove.js';
 
 /** @type {Record<VideoSubtitleInfo['state'], (serviceName: string) => string>} */
 const NOTES = {
@@ -17,11 +19,15 @@ const NOTES = {
  * @param {VideoSubtitleInfo} subtitle
  * @param {CloudImageDescriptor['state']} videoState
  * @param {string} serviceName
+ * @param {string} oldServiceName - of a video that is not moved
  * @returns {string}
  */
-function getNote({ state, error }, videoState, serviceName) {
+function getNote({ state, error }, videoState, serviceName, oldServiceName) {
   if (error) {
     return error;
+  }
+  if (oldServiceName) {
+    return state === 'waiting' || state === 'changed' ? `${serviceName} gets them after the move` : NOTES[state]?.(oldServiceName) || '';
   }
   return state === 'waiting' && videoState === 'processing' ? `${serviceName} gets them after the processing` : NOTES[state]?.(serviceName) || '';
 }
@@ -64,11 +70,12 @@ export class CitVideoSubtitles extends Symbiote {
       return;
     }
     let subtitles = Object.entries(video.subtitles);
+    let oldServiceName = getOtherServiceName(getLibraryConfig(this.$['^libraryId']), video.cdnId);
     this.$.rows = subtitles.map(([language, subtitle]) => ({
       id: language,
       name: getLanguageName(language),
       fileName: subtitle.path.split('/').pop(),
-      note: getNote(subtitle, video.state, this.$['^serviceName']),
+      note: getNote(subtitle, video.state, this.$['^serviceName'], oldServiceName),
       isError: Boolean(subtitle.error),
       isShown: language === this.$['^shownLanguage'],
       canShow: this.$['^canShowSubtitles'] && Boolean(subtitle.sha256),

@@ -1,6 +1,3 @@
-import { fillTpl } from '../../../iso/fillTpl.js';
-import { getLibraryConfig } from '../../library.js';
-
 /**
  * The opened video. Without a local file only the player of the service is shown, and these actions do nothing
  * @param {any} ui - `cit-ui`
@@ -38,10 +35,7 @@ export function getPlayerState(ui) {
     },
 
     onVideoPageOpen: () => {
-      let { images, selection, versionId, libraryId } = ui.$;
-      window.open(fillTpl(getLibraryConfig(libraryId).pageUrlTemplate, {
-        UID: versionId || images[selection[0]].cdnId,
-      }), '_blank', 'noopener');
+      window.open(ui.$.videoPageUrl, '_blank', 'noopener');
     },
   };
 }

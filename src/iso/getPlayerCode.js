@@ -1,6 +1,6 @@
-import { fillTpl } from './fillTpl.js';
 import { getVideoPoster } from './getVideoPoster.js';
 import { getVideoTracks } from './getVideoTracks.js';
+import { getPlayerUrl, getServiceConfig } from './serviceConfig.js';
 import { VIDEO_SERVICES } from './videoServices.js';
 
 /** @param {string} text */
@@ -39,16 +39,18 @@ function getVideoTag(video, videoCfg, cfg) {
  * @param {VideoDescriptor} video
  * @param {CITConfig} videoCfg - config of the videos
  * @param {CITConfig} cfg - config of the collection
- * @returns {string} code for web pages: the usual tag if the service gives the file, otherwise the player of the service
+ * @returns {string} code for web pages: the usual tag if the service gives the file, otherwise the player of the service.
+ * Empty if the config has no settings of the old service of the video
  */
 export function getPlayerCode(imgPath, video, videoCfg, cfg) {
   let { cdnId, alt, aspectRatio = '16/9', fileUrl } = video;
   if (fileUrl) {
     return getVideoTag(video, videoCfg, cfg);
   }
-  let url = fillTpl(videoCfg.playerUrlTemplate, {
-    UID: cdnId,
-  });
+  let url = getPlayerUrl(videoCfg, cdnId);
+  if (!url) {
+    return '';
+  }
   let name = imgPath.split('/').pop();
   let title = alt || name.slice(0, name.lastIndexOf('.'));
   // Without the referrer YouTube shows an error instead of the video
@@ -67,8 +69,8 @@ export function getPlayerCode(imgPath, video, videoCfg, cfg) {
  * @param {CITConfig} videoCfg
  * @returns {string} why the code has the player of the service instead of the usual tag
  */
-export function getPlayerNote({ fileUrl, state }, { videoService }) {
-  let { name, hasFiles } = VIDEO_SERVICES[videoService];
+export function getPlayerNote({ cdnId, fileUrl, state }, videoCfg) {
+  let { name, hasFiles } = VIDEO_SERVICES[getServiceConfig(videoCfg, cdnId).videoService];
   if (!hasFiles || fileUrl || state === 'failed') {
     return '';
   }

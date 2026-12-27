@@ -1,10 +1,10 @@
 import Symbiote, { html } from '@symbiotejs/symbiote';
 import { isVideoId } from '../../../iso/collectionId.js';
-import { fillTpl } from '../../../iso/fillTpl.js';
+import { getPlayerUrl } from '../../../iso/serviceConfig.js';
 import { getLocalUrl } from '../../getLocalUrl.js';
 import { icon } from '../../icon.js';
 import { getZoomText } from '../../imageView.js';
-import { getLibraryConfig } from '../../library.js';
+import { getLibraryConfig, getServiceOf } from '../../library.js';
 import { StageView } from '../../StageView.js';
 import { VideoPlayer } from '../../VideoPlayer.js';
 import { styles } from './css.js';
@@ -46,7 +46,6 @@ export class VideoViewer extends Symbiote {
     hasFile: false,
     playerUrl: '',
     text: '',
-    canOpenPage: false,
   };
 
   /** @param {number} direction - 1 for a larger scale, -1 for a smaller one */
@@ -72,7 +71,7 @@ export class VideoViewer extends Symbiote {
     let { cdnId, srcFormat, localFile, state, error, visibility, fileUrl } = this.#video;
     let libraryId = this.$['^libraryId'];
     let versionId = this.$['^versionId'];
-    let service = this.$['^serviceName'];
+    let { name: service } = getServiceOf(libraryId, versionId || cdnId);
     let localUrl = getLocalUrl(libraryId, this.#videoId, {
       // A new file has the same path
       file: localFile || cdnId,
@@ -89,7 +88,8 @@ export class VideoViewer extends Symbiote {
         text: `${problem}. ${state === 'failed' ? error : 'The video can be watched after the processing'}`,
       };
     }
-    if (visibility === 'private') {
+    // An old version can be on another service
+    if (visibility === 'private' && service === getServiceOf(libraryId, cdnId).name) {
       return {
         text: `${problem}, and private videos can be watched only on ${service}`,
       };
@@ -101,11 +101,12 @@ export class VideoViewer extends Symbiote {
         note,
       };
     }
-    return {
-      playerUrl: fillTpl(getLibraryConfig(libraryId).playerUrlTemplate, {
-        UID: versionId || cdnId,
-      }),
+    let playerUrl = getPlayerUrl(getLibraryConfig(libraryId), versionId || cdnId);
+    return playerUrl ? {
+      playerUrl,
       note,
+    } : {
+      text: `${problem}, and the config has no settings of ${service} any more`,
     };
   }
 
@@ -224,7 +225,6 @@ export class VideoViewer extends Symbiote {
     this.set$({
       playerUrl,
       text,
-      canOpenPage: Boolean(this.#video?.cdnId),
     });
   };
 
@@ -238,7 +238,7 @@ export class VideoViewer extends Symbiote {
       this.ref.player.replaceChildren(...url ? [
         Object.assign(document.createElement('iframe'), {
           src: url,
-          title: this.$['^serviceName'],
+          title: this.$['^videoServiceName'],
           referrerPolicy: 'strict-origin-when-cross-origin',
           allow: 'encrypted-media; picture-in-picture',
           allowFullscreen: true,
@@ -279,7 +279,7 @@ VideoViewer.template = html`
 <div empty-state ${{'@hidden': '!text'}}>
   ${icon('movie')}
   <div sub>{{text}}</div>
-  <button ${{'@hidden': '!canOpenPage', onclick: '^onVideoPageOpen'}}>${icon('open_in_new')}{{^serviceName}}</button>
+  <button ${{'@hidden': '!^videoPageUrl', onclick: '^onVideoPageOpen'}}>${icon('open_in_new')}{{^videoServiceName}}</button>
 </div>
 `;
 

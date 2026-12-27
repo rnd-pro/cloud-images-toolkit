@@ -1,5 +1,6 @@
 import { getPreviewUrl } from '../iso/getImgUrl.js';
 import { runLimited } from '../iso/runLimited.js';
+import { isOnOtherService } from '../iso/serviceConfig.js';
 import { Activity } from './Activity.js';
 import { compareImages, getLocalHashes } from './compareImages.js';
 import { getErrorMessage, request } from './request.js';
@@ -82,7 +83,7 @@ async function findMissingImages({ cfg }, images, { addNotChecked, onProgress })
  * @returns {Promise<string[]>} videos that the service does not have
  */
 async function findMissingVideos({ cfg, videoConnector }, videos, { addNotChecked }) {
-  let imgPaths = Object.keys(videos);
+  let imgPaths = Object.keys(videos).filter((imgPath) => !isOnOtherService(cfg, videos[imgPath].cdnId));
   if (!imgPaths.length) {
     return [];
   }
@@ -118,6 +119,7 @@ export async function checkCollection(collection, { isOffline = false, onProgres
     withoutLocalFile: 0,
     notUploaded: [],
     changed: [],
+    notMoved: [],
     outdated: [],
     missingOnCdn: [],
     canUploadAgain: [],
@@ -143,6 +145,7 @@ export async function checkCollection(collection, { isOffline = false, onProgres
   report.withoutLocalFile = imgPaths.filter((imgPath) => !hashes.has(imgPath)).length;
   report.notUploaded = videoConnector ? added : [...added, ...changed];
   report.changed = videoConnector ? changed : [];
+  report.notMoved = imgPaths.filter((imgPath) => isOnOtherService(cfg, images[imgPath].cdnId));
   report.outdated = outdated;
 
   if (!isOffline) {

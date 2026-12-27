@@ -1,3 +1,4 @@
+import { getCountText } from '../iso/getCountText.js';
 import { Activity } from './Activity.js';
 import { checkCollection } from './checkCollection.js';
 import { getCollection } from './CFG.js';
@@ -6,6 +7,7 @@ import ImsSync from './ImsSync.js';
 import { saveProfiles } from './saveProfiles.js';
 import { setCover } from './setCover.js';
 import { StorySync } from './StorySync.js';
+import { updateWidgets } from './updateWidgets.js';
 import { deleteVersions, restoreVersion } from './versionActions.js';
 import { setVisibility } from './videoActions.js';
 
@@ -52,6 +54,15 @@ export function createCommands(send, sendToOthers, getPort) {
     CLEAR_ACTIVITY: async (data) => Activity.get(getCollection(data.collectionIndex).cfg).clear(data.state),
     SYNC: async (data) => data?.collectionIndex === undefined ? FolderSync.syncAll() : FolderSync.sync(data.collectionIndex),
     UPLOAD_CHANGED: async (data) => FolderSync.uploadChanged(data.selection, data.collectionIndex),
+    MOVE_VIDEOS: async (data) => FolderSync.moveVideos(data.selection, data.collectionIndex),
+    UPDATE_WIDGETS: async ({ collectionIndex }) => {
+      let result = updateWidgets(collectionIndex);
+      let storiesText = result.stories ? ` and ${getCountText(result.stories, 'story')}` : '';
+      send('TEXT', `Updated: ${getCountText(result.widgets, 'widget')}${storiesText}.`);
+      send('UPDATE_IMS');
+      sendToOthers('UPDATE_IMS');
+      return result;
+    },
     GET_ACCOUNT: async ({ collectionIndex }) => {
       let { cfg, videoConnector } = getCollection(collectionIndex);
       return videoConnector.getAccount(cfg, Activity.get(cfg).request);

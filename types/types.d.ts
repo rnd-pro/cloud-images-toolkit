@@ -166,6 +166,8 @@ declare type CollectionReport = {
   notUploaded: string[],
   /** Changed files of videos, the user decides about their upload */
   changed: string[],
+  /** Videos that are still on another service, this is not a problem */
+  notMoved: string[],
   /** Local files that are older than the image on the CDN */
   outdated: string[],
   missingOnCdn: string[],
@@ -242,6 +244,8 @@ declare type CITConfig = {
   subtitlesUrlTemplate?: string,
   /** Only in the config of the videos */
   videoService?: VideoServiceType,
+  /** Addresses of the videos that are not moved to the current service, only in the config of the videos */
+  otherServices?: Partial<Record<VideoServiceType, Partial<CITConfig>>>,
 };
 
 /** Number of a collection in the config. Its videos are a collection too, with an ID such as `0-video` */
@@ -275,6 +279,8 @@ declare type FileKind = {
   uploadsLimit: number,
   /** Changed files are uploaded only when the user asks for it */
   isChangeConfirmed: boolean,
+  /** Data that belongs to one copy and is not true for another one */
+  copyInfo?: Partial<CloudImageDescriptor>,
   open: (collection: Collection, imgPath: string) => Promise<OpenedFile>,
 };
 
@@ -384,7 +390,7 @@ declare type StoryFolder = {
   error?: string,
 };
 
-declare type WsCmdType = 'HELLO' | 'FETCH' | 'REMOVE' | 'UPDATE' | 'EDIT' | 'TEXT' | 'SAVE_IMS' | 'PUB_DATA_IMG' | 'DELETE_IMS' | 'UPDATE_IMS' | 'SAVE_STORY' | 'DELETE_STORY' | 'SAVE_CONFIG' | 'RELOAD' | 'SYNC' | 'RESULT' | 'ACTIVITY' | 'RETRY' | 'DISCARD' | 'CLEAR_ACTIVITY' | 'CHECK' | 'UPLOAD_AGAIN' | 'RESTORE_VERSION' | 'DELETE_VERSIONS' | 'UPLOAD_CHANGED' | 'GET_ACCOUNT' | 'SIGN_IN' | 'SET_VISIBILITY' | 'SET_COVER' | 'RETRY_SUBTITLES' | 'REMOVE_SUBTITLES';
+declare type WsCmdType = 'HELLO' | 'FETCH' | 'REMOVE' | 'UPDATE' | 'EDIT' | 'TEXT' | 'SAVE_IMS' | 'PUB_DATA_IMG' | 'DELETE_IMS' | 'UPDATE_IMS' | 'SAVE_STORY' | 'DELETE_STORY' | 'SAVE_CONFIG' | 'RELOAD' | 'SYNC' | 'RESULT' | 'ACTIVITY' | 'RETRY' | 'DISCARD' | 'CLEAR_ACTIVITY' | 'CHECK' | 'UPLOAD_AGAIN' | 'RESTORE_VERSION' | 'DELETE_VERSIONS' | 'UPLOAD_CHANGED' | 'MOVE_VIDEOS' | 'UPDATE_WIDGETS' | 'GET_ACCOUNT' | 'SIGN_IN' | 'SET_VISIBILITY' | 'SET_COVER' | 'RETRY_SUBTITLES' | 'REMOVE_SUBTITLES';
 
 declare type WsMsg = {
   cmd: WsCmdType,

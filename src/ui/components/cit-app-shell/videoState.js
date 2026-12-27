@@ -1,7 +1,9 @@
 import { isVideoId } from '../../../iso/collectionId.js';
+import { isOnOtherService } from '../../../iso/serviceConfig.js';
 import { getLostVideosQuestion, getVideosQuestion } from '../../deleteQuestions.js';
-import { getVideoService } from '../../library.js';
+import { getLibraryConfig, getVideoService } from '../../library.js';
 import { getVersionPaths } from '../../pathsById.js';
+import { getOtherServiceNames } from '../../videoMove.js';
 import { WsClient } from '../../WsClient.js';
 
 /**
@@ -80,9 +82,10 @@ export function getVideoState(ui) {
 
     /** Changed files are uploaded as new videos, the old ones stay */
     onChangedUpload: () => {
-      let { selection, images } = ui.$;
+      let { selection, images, libraryId } = ui.$;
+      let isChanged = (/** @type {CloudImageDescriptor} */ { localFile, cdnId }) => localFile === 'changed' && !isOnOtherService(getLibraryConfig(libraryId), cdnId);
       send('UPLOAD_CHANGED', {
-        selection: selection.filter((/** @type {string} */ imgPath) => images[imgPath].localFile === 'changed'),
+        selection: selection.filter((/** @type {string} */ imgPath) => isChanged(images[imgPath])),
       });
     },
 
@@ -90,9 +93,13 @@ export function getVideoState(ui) {
       let { images, report, account, libraryId } = ui.$;
       let areLost = selection.every((imgPath) => report?.missingOnCdn.includes(imgPath));
       let versions = getVersionPaths(images, selection);
+      let videoCfg = getLibraryConfig(libraryId);
+      let ownIds = versions.map(([cdnId]) => cdnId).filter((cdnId) => !isOnOtherService(videoCfg, cdnId));
+      let currentIds = selection.map((imgPath) => images[imgPath].cdnId);
       let options = {
         imgPaths: selection,
-        oldVersionCount: versions.length - selection.length,
+        oldVersionCount: ownIds.filter((cdnId) => !currentIds.includes(cdnId)).length,
+        otherServices: getOtherServiceNames(videoCfg, versions.map(([cdnId]) => cdnId)),
         service: getVideoService(libraryId),
       };
       let isAgreed = await ui.$.ask(areLost ? getLostVideosQuestion({
@@ -101,7 +108,8 @@ export function getVideoState(ui) {
         account: account?.name,
       }) : getVideosQuestion({
         ...options,
-        ...await ui.$.findImageUses(new Map(versions)),
+        ...await ui.$.findImageUses(new Map(versions.filter(([cdnId]) => ownIds.includes(cdnId)))),
+        isOnService: ownIds.length > 0,
         haveSubtitles: selection.some((imgPath) => Object.keys(images[imgPath].subtitles).length),
       }));
       if (isAgreed) {

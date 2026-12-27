@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { runLimited } from '../iso/runLimited.js';
+import { isOnOtherService } from '../iso/serviceConfig.js';
 import { Activity } from './Activity.js';
 import { compareImages, getLocalHashes } from './compareImages.js';
 import { IMAGE_FILES } from './imageFiles.js';
@@ -56,6 +57,11 @@ export class CollectionSync {
    * @type {Set<string>}
    */
   #confirmedPaths = new Set();
+  /**
+   * Videos that go to the current service from another one
+   * @type {Set<string>}
+   */
+  #movedPaths = new Set();
   #localStates = '{}';
   #isQueued = false;
   /** @type {Promise<CollectionSyncResult> | null} */
@@ -128,6 +134,16 @@ export class CollectionSync {
    */
   uploadChanged(imgPaths) {
     imgPaths.forEach((imgPath) => this.#confirmedPaths.add(imgPath));
+    return this.start();
+  }
+
+  /**
+   * Uploads videos of another service to the current one. The old videos stay there and in the list of old versions
+   * @param {string[]} imgPaths
+   * @returns {Promise<CollectionSyncResult>}
+   */
+  move(imgPaths) {
+    imgPaths.forEach((imgPath) => this.#movedPaths.add(imgPath));
     return this.start();
   }
 
@@ -254,7 +270,7 @@ export class CollectionSync {
       this.#log(`🟡 Local files with an old version of the image: ${outdated.length}. Select them in the dashboard and press "Download remotes" to update them: ${outdated.join(', ')}`);
     }
 
-    let imgPaths = [...added, ...confirmed, ...this.#findMissing()];
+    let imgPaths = [...new Set([...added, ...confirmed, ...this.#findMissing(), ...this.#findMoving(outdated)])];
     this.#planUploads(imgPaths, pendingPaths);
 
     // Files with the same content go one after another, so the content is uploaded once
@@ -321,6 +337,26 @@ export class CollectionSync {
   }
 
   /**
+   * @param {string} cdnId
+   * @returns {boolean}
+   */
+  #isOnOtherService = (cdnId) => isOnOtherService(this.#collection.cfg, cdnId);
+
+  /**
+   * @param {string[]} outdated - an old file does not replace the new video
+   * @returns {string[]}
+   */
+  #findMoving(outdated) {
+    let images = this.#syncData.read();
+    this.#movedPaths.forEach((imgPath) => {
+      if (!this.#hashes.has(imgPath) || outdated.includes(imgPath) || !this.#isOnOtherService(images[imgPath]?.cdnId)) {
+        this.#movedPaths.delete(imgPath);
+      }
+    });
+    return [...this.#movedPaths];
+  }
+
+  /**
    * @param {string[]} imgPaths
    * @param {string[]} pendingPaths - uploads planned before this check
    */
@@ -359,17 +395,24 @@ export class CollectionSync {
     let images = this.#syncData.read();
     let isNew = !Object.hasOwn(images, imgPath);
     let missingId = this.#missingIds.get(imgPath);
-    if (!isNew && !missingId && images[imgPath].sha256 === sha256) {
+    if (!isNew && !missingId && !this.#movedPaths.has(imgPath) && images[imgPath].sha256 === sha256) {
       return false;
     }
 
     let copies = Object.keys(images).filter((key) => key !== imgPath && images[key].sha256 === sha256);
     let movedFrom = isNew ? this.#findMoved(imgPath, copies) : undefined;
-    let version = movedFrom ? getCurrentVersion(images[movedFrom]) : findVersion(Object.values(images), sha256, [...this.#missingIds.values()]);
+    let version = movedFrom ? getCurrentVersion(images[movedFrom]) : findVersion(Object.values(images), sha256, [
+      ...this.#missingIds.values(),
+      ...[...getUsedIds(Object.values(images))].filter(this.#isOnOtherService),
+    ]);
     if (movedFrom) {
       this.#log(`Image moved: ${movedFrom} to ${imgPath}`);
     } else if (version) {
       this.#log(`Already uploaded with the same content: ${imgPath}`);
+      version = {
+        ...this.#files.copyInfo,
+        ...version,
+      };
     } else {
       this.#log(`Uploading: ${imgPath}`);
       version = await upload({
@@ -399,6 +442,7 @@ export class CollectionSync {
     });
     this.#missingIds.delete(imgPath);
     this.#confirmedPaths.delete(imgPath);
+    this.#movedPaths.delete(imgPath);
     return true;
   }
 

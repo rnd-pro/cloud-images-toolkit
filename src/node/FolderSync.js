@@ -3,6 +3,7 @@ import path from 'path';
 import { isVideoId } from '../iso/collectionId.js';
 import { getSrcFolder } from '../iso/getSrcFolder.js';
 import { runLimited } from '../iso/runLimited.js';
+import { isOnOtherService } from '../iso/serviceConfig.js';
 import { parseSubtitlePath, SUBTITLE_TYPES } from '../iso/subtitleFiles.js';
 import { Activity } from './Activity.js';
 import { collectionIds, getCollection } from './CFG.js';
@@ -205,6 +206,16 @@ export class FolderSync {
   }
 
   /**
+   * Uploads videos of another service to the current one, the old ones stay
+   * @param {string[]} selection
+   * @param {CollectionId} collectionIndex
+   * @returns {Promise<CollectionSyncResult>}
+   */
+  static async moveVideos(selection, collectionIndex) {
+    return FolderSync.#getSync(collectionIndex).move(selection);
+  }
+
+  /**
    * @param {CollectionId} collectionIndex
    * @returns {Record<string, CloudImageDescriptor['localFile']>} files that differ from the uploaded ones
    */
@@ -309,7 +320,7 @@ export class FolderSync {
   }
 
   /**
-   * Deletes the images with all their versions. A CDN copy that is used by another image stays
+   * Deletes the images with all their versions. A CDN copy that is used by another image stays, and also videos on another service
    * @param {string[]} selection
    * @param {CollectionId} [collectionIndex=0]
    * @returns {Promise<SyncResult>}
@@ -327,7 +338,7 @@ export class FolderSync {
 
     return processImages(cfg, [...versions.keys()], 'delete', async (imgPath, request) => {
       for (let version of versions.get(imgPath)) {
-        if (!usedIds.has(version.cdnId)) {
+        if (!usedIds.has(version.cdnId) && !isOnOtherService(cfg, version.cdnId)) {
           await connector.remove(version, cfg, request);
         }
       }

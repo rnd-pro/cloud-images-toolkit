@@ -1,5 +1,6 @@
 import { fillTpl } from './fillTpl.js';
 import { getVariantsNum } from './getVariantsNum.js';
+import { getServiceConfig } from './serviceConfig.js';
 
 /**
  * @param {Pick<CITConfig, 'imgUrlTemplate' | 'originalUrlTemplate'>} templates
@@ -40,7 +41,8 @@ export function getPreviewUrl({ previewUrlTemplate, originalUrlTemplate, variant
  * @returns {string} for services where the ID is not enough the address is in the data
  */
 export function getItemPreviewUrl(cfg, { cdnId, posterUrl }, minSize) {
-  return cfg.previewUrlTemplate ? getPreviewUrl(cfg, cdnId, minSize) : posterUrl || '';
+  let serviceCfg = getServiceConfig(cfg, cdnId);
+  return serviceCfg.previewUrlTemplate ? getPreviewUrl(serviceCfg, cdnId, minSize) : posterUrl || '';
 }
 
 export default getImgUrl;

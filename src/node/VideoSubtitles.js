@@ -1,6 +1,7 @@
 import fs from 'fs';
 import { getLanguageName } from '../iso/getLanguageName.js';
 import { parseSubtitles } from '../iso/parseSubtitles.js';
+import { isOnOtherService } from '../iso/serviceConfig.js';
 import { getBasePath, getSubtitlePath, parseSubtitlePath, SUBTITLE_TYPES } from '../iso/subtitleFiles.js';
 import { Activity } from './Activity.js';
 import { findFiles, getContentHash, getFileHash } from './files.js';
@@ -179,7 +180,8 @@ export class VideoSubtitles {
       errors: [],
       pause: 0,
     };
-    for (let imgPath of Object.keys(videos).filter((path) => videos[path].cdnId && !videos[path].state)) {
+    let isReady = (/** @type {CloudImageDescriptor} */ { cdnId, state }) => cdnId && !state && !isOnOtherService(this.#collection.cfg, cdnId);
+    for (let imgPath of Object.keys(videos).filter((path) => isReady(videos[path]))) {
       for (let [language, { state, path, error: oldError }] of Object.entries(this.get(imgPath))) {
         let isRefused = !state && Boolean(oldError);
         if (!SENT_STATES.includes(state) && !(isRefused && imgPath === retryPath)) {
@@ -306,7 +308,7 @@ export class VideoSubtitles {
       let { cfg, videoConnector } = this.#collection;
       let { cdnId, subtitles } = this.#syncData.read()[imgPath] || {};
       let { trackId, videoId } = subtitles?.[language] || {};
-      if (trackId && videoId === cdnId) {
+      if (trackId && videoId === cdnId && !isOnOtherService(cfg, cdnId)) {
         await videoConnector.removeSubtitles(trackId, cfg, Activity.get(cfg).request);
       }
       SUBTITLE_TYPES.map((type) => getSubtitlePath(imgPath, language, type)).concat(this.get(imgPath)[language]?.path || []).forEach((path) => {

@@ -52,6 +52,17 @@ function getCoverFacts(videoNames) {
 }
 
 /**
+ * @param {string} otherServices - names, empty if there are no such videos
+ * @returns {import('./components/cit-question/cit-question.js').QuestionFact[]}
+ */
+let getStayFacts = (otherServices) => otherServices ? [
+  {
+    icon: 'movie',
+    text: `Videos on ${otherServices} stay there`,
+  },
+] : [];
+
+/**
  * @param {Object} options
  * @param {string[]} options.imgPaths
  * @param {number} options.oldVersionCount
@@ -92,10 +103,12 @@ export function getImagesQuestion({ imgPaths, oldVersionCount, usedCount, widget
  * @param {number} options.usedCount - videos that are used in widgets
  * @param {string[]} options.widgetNames
  * @param {boolean} options.haveSubtitles
+ * @param {boolean} options.isOnService - otherwise all of them are only on another service
+ * @param {string} options.otherServices - names, the videos stay there
  * @param {VideoService} options.service
  * @returns {Question}
  */
-export function getVideosQuestion({ imgPaths, oldVersionCount, usedCount, widgetNames, haveSubtitles, service }) {
+export function getVideosQuestion({ imgPaths, oldVersionCount, usedCount, widgetNames, haveSubtitles, isOnService, otherServices, service }) {
   let { length } = imgPaths;
   let isOne = length === 1;
   let parts = [
@@ -109,18 +122,21 @@ export function getVideosQuestion({ imgPaths, oldVersionCount, usedCount, widget
     facts: [
       {
         icon: 'delete',
-        text: `From ${service.name}, from the disk and from the collection${parts && `, with ${parts}`}`,
+        text: `From ${isOnService ? `${service.name}, from ` : ''}the disk and from the collection${parts && `, with ${parts}`}`,
       },
       {
         icon: 'error',
-        text: `${service.name} does not give the original ${isOne ? 'file' : 'files'} back${service.hasVisibility ? ', and views and comments are lost' : ''}`,
+        text: `${isOnService ? service.name : otherServices} does not give the original ${isOne ? 'file' : 'files'} back${isOnService && service.hasVisibility ? ', and views and comments are lost' : ''}`,
         isWarning: true,
       },
-      ...getUseFacts(getUsedSubject(isOne, usedCount), widgetNames),
-      {
-        icon: 'link',
-        text: `Pages that use ${isOne ? 'it' : 'them'} will show an error`,
-      },
+      ...getStayFacts(otherServices),
+      ...isOnService ? [
+        ...getUseFacts(getUsedSubject(isOne, usedCount), widgetNames),
+        {
+          icon: 'link',
+          text: `Pages that use ${isOne ? 'it' : 'them'} will show an error`,
+        },
+      ] : [],
     ],
     actionText: isOne ? 'Delete' : `Delete ${getCountText(length, 'video')}`,
     isDangerous: true,
@@ -133,11 +149,12 @@ export function getVideosQuestion({ imgPaths, oldVersionCount, usedCount, widget
  * @param {string[]} options.imgPaths
  * @param {number} options.oldVersionCount
  * @param {boolean} options.haveFiles - on this computer
+ * @param {string} options.otherServices - names, old versions stay there
  * @param {VideoService} options.service
  * @param {string} [options.account] - the connected one
  * @returns {Question}
  */
-export function getLostVideosQuestion({ imgPaths, oldVersionCount, haveFiles, service, account }) {
+export function getLostVideosQuestion({ imgPaths, oldVersionCount, haveFiles, otherServices, service, account }) {
   let { length } = imgPaths;
   return {
     title: 'Remove from the collection',
@@ -154,6 +171,7 @@ export function getLostVideosQuestion({ imgPaths, oldVersionCount, haveFiles, se
           text: `${getCountText(oldVersionCount, 'old version')} from ${service.name}`,
         },
       ] : [],
+      ...getStayFacts(otherServices),
       {
         icon: 'error',
         text: `${service.hasSignIn ? 'Private videos of another channel' : 'Videos of another library'} look lost too${account ? `. Connected now: ${account}` : ''}`,
@@ -162,6 +180,33 @@ export function getLostVideosQuestion({ imgPaths, oldVersionCount, haveFiles, se
     ],
     actionText: 'Remove',
     isDangerous: true,
+  };
+}
+
+/**
+ * Old versions on another service are only forgotten
+ * @param {Object} options
+ * @param {string} options.subject
+ * @param {string[]} options.pictures
+ * @param {string} options.otherServices - names
+ * @returns {Question}
+ */
+export function getForgetVersionsQuestion({ subject, pictures, otherServices }) {
+  return {
+    title: 'Remove from the list',
+    subject,
+    pictures,
+    facts: [
+      {
+        icon: 'movie',
+        text: `${pictures.length === 1 ? 'The video stays' : 'The videos stay'} on ${otherServices}, and pages with ${pictures.length === 1 ? 'it' : 'them'} do not change`,
+      },
+      {
+        icon: 'link',
+        text: 'CIT does not keep the link any more',
+      },
+    ],
+    actionText: 'Remove',
   };
 }
 
@@ -177,9 +222,10 @@ const SUBTITLE_PLACES = {
  * @param {string} options.name
  * @param {VideoSubtitleInfo['state']} options.state
  * @param {string} options.serviceName
+ * @param {string} options.otherService - name of the service if the video is not moved, its subtitles stay there
  * @returns {Question}
  */
-export function getSubtitlesQuestion({ name, state, serviceName }) {
+export function getSubtitlesQuestion({ name, state, serviceName, otherService }) {
   return {
     title: 'Delete the subtitles',
     subject: name,
@@ -187,7 +233,9 @@ export function getSubtitlesQuestion({ name, state, serviceName }) {
     facts: [
       {
         icon: 'delete',
-        text: SUBTITLE_PLACES[state]?.(serviceName) || `From ${serviceName} and from the disk`,
+        text: otherService
+          ? `From the ${state === 'none' ? 'collection' : 'disk'}. The ones on ${otherService} stay there`
+          : SUBTITLE_PLACES[state]?.(serviceName) || `From ${serviceName} and from the disk`,
       },
     ],
     actionText: 'Delete',
@@ -202,9 +250,10 @@ export function getSubtitlesQuestion({ name, state, serviceName }) {
  * @param {string[]} options.widgetNames
  * @param {string[]} options.videoNames
  * @param {string} [options.serviceName] - of videos
+ * @param {string} [options.otherServices] - names, videos stay there
  * @returns {Question}
  */
-export function getVersionsQuestion({ subject, pictures, widgetNames, videoNames, serviceName }) {
+export function getVersionsQuestion({ subject, pictures, widgetNames, videoNames, serviceName, otherServices = '' }) {
   let isOne = pictures.length === 1;
   return {
     title: 'Delete',
@@ -215,6 +264,7 @@ export function getVersionsQuestion({ subject, pictures, widgetNames, videoNames
         icon: 'delete',
         text: `From ${serviceName || 'the CDN'}, the current version stays`,
       },
+      ...getStayFacts(otherServices),
       ...getUseFacts(isOne ? 'It is' : 'They are', widgetNames),
       ...getCoverFacts(videoNames),
       {

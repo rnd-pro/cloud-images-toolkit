@@ -55,7 +55,7 @@ function limitList(imgPaths) {
  * @param {boolean} checkCdn
  */
 async function getReport(collectionId, checkCdn) {
-  let { changed, ...report } = await checkCollection(getCollection(collectionId), {
+  let { changed, notMoved, ...report } = await checkCollection(getCollection(collectionId), {
     isOffline: !checkCdn,
   });
   return {
@@ -63,6 +63,7 @@ async function getReport(collectionId, checkCdn) {
     notUploaded: limitList(report.notUploaded),
     ...(report.service && {
       changed: limitList(changed),
+      notMoved: limitList(notMoved),
     }),
     outdated: limitList(report.outdated),
     missingOnCdn: checkCdn ? limitList(report.missingOnCdn) : 'not checked',

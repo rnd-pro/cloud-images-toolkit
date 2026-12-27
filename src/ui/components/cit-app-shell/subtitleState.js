@@ -3,7 +3,9 @@ import { parseSubtitles } from '../../../iso/parseSubtitles.js';
 import { getSubtitlePath, parseSubtitlePath } from '../../../iso/subtitleFiles.js';
 import { getSubtitlesQuestion } from '../../deleteQuestions.js';
 import { getLocalUrl } from '../../getLocalUrl.js';
+import { getLibraryConfig } from '../../library.js';
 import { requestFile, uploadFiles } from '../../uploadFiles.js';
+import { getOtherServiceName } from '../../videoMove.js';
 import { WsClient } from '../../WsClient.js';
 
 /**
@@ -83,6 +85,7 @@ export function getSubtitleState(ui) {
         // Without a state the service has got the file, but it can refuse it
         state: error && !state ? 'waiting' : state,
         serviceName: ui.$.serviceName,
+        otherService: getOtherServiceName(getLibraryConfig(ui.$.libraryId), images[imgPath].cdnId),
       }));
       if (isAgreed) {
         send('REMOVE_SUBTITLES', {

@@ -41,6 +41,7 @@ function printReport(report) {
   printList('Not uploaded, run "cit sync"', report.notUploaded);
   printMissing(report);
   printList('🟡 The local file is changed. The dashboard can upload it as a new video', report.changed);
+  printList(`🟡 Not on ${report.service} yet. The dashboard can move them`, report.notMoved);
   printList(`🟡 The local file is an old version${report.service ? '' : ', update it with "Download remotes" in the dashboard'}`, report.outdated);
   Object.entries(report.notChecked).forEach(([reason, count]) => {
     console.log(`  Not checked: ${count}, ${reason}`);

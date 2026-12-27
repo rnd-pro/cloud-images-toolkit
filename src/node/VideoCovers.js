@@ -1,4 +1,5 @@
 import { isCoverWaiting } from '../iso/isCoverWaiting.js';
+import { isOnOtherService } from '../iso/serviceConfig.js';
 import { Activity } from './Activity.js';
 import { getUsedIds } from './imageVersions.js';
 import { getErrorMessage } from './request.js';
@@ -60,7 +61,7 @@ export class VideoCovers {
   async #sendAll() {
     let videos = this.#syncData.read();
     let areDone = true;
-    for (let path of Object.keys(videos).filter((key) => isCoverWaiting(videos[key]))) {
+    for (let path of Object.keys(videos).filter((key) => isCoverWaiting(videos[key]) && !isOnOtherService(this.#collection.cfg, videos[key].cdnId))) {
       areDone = await this.#sendOne(path) && areDone;
     }
     return areDone;

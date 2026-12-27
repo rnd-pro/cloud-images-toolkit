@@ -1,5 +1,6 @@
 import { setTimeout as waitFor } from 'timers/promises';
 import { getAspectRatio } from '../iso/getAspectRatio.js';
+import { isOnOtherService } from '../iso/serviceConfig.js';
 import { getBasePath } from '../iso/subtitleFiles.js';
 import { Activity } from './Activity.js';
 import { getErrorMessage } from './request.js';
@@ -91,6 +92,14 @@ export class VideoStates {
   }
 
   /**
+   * The connected service knows nothing about the videos of another one
+   * @param {(video: CloudImageDescriptor) => boolean} filter
+   */
+  #findOwnPaths(filter) {
+    return this.#findPaths((video) => filter(video) && !isOnOtherService(this.#collection.cfg, video.cdnId));
+  }
+
+  /**
    * Gets the current data of the videos
    * @param {string[]} paths
    * @param {boolean} isFull - with the progress, only for the videos of the connected channel
@@ -151,7 +160,7 @@ export class VideoStates {
 
   /** The visibility can be changed on the website of the service */
   async refresh() {
-    let paths = this.#findPaths((video) => !isUnknown(video));
+    let paths = this.#findOwnPaths((video) => !isUnknown(video));
     if (paths.length) {
       await this.#update(paths, false);
     }
@@ -243,7 +252,7 @@ export class VideoStates {
     while (true) {
       let tasks = new Map(this.#activity.tasks.filter(({ state }) => state !== 'done').map((task) => [task.imgPath, task]));
       // A new version that is being uploaded gets its own state later
-      let paths = this.#findPaths(isUnknown).filter((path) => tasks.get(path)?.type !== 'upload');
+      let paths = this.#findOwnPaths(isUnknown).filter((path) => tasks.get(path)?.type !== 'upload');
       let isStopped = !paths.length;
       let added = paths.filter((path) => tasks.get(path)?.state !== 'running');
       if (added.length) {
