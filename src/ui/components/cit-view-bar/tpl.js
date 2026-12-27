@@ -22,7 +22,7 @@ export const template = html`
 
   <div tools>
     <cit-menu stay-open icon="filter_list" caption="Filter" ${{'@hidden': '!hasFilter', '$.items': 'filterItems', '$.isActive': 'isFilterActive', '$.onSelect': 'onFilterSelect'}}></cit-menu>
-    <cit-menu icon="sort" caption="Sort" ${{'$.items': 'sortItems', '$.onSelect': 'onSortSelect'}}></cit-menu>
+    <cit-menu icon="sort" caption="Sort" ${{'@hidden': '!hasSorting', '$.items': 'sortItems', '$.onSelect': 'onSortSelect'}}></cit-menu>
     <button round title="Select all" ${{onclick: '^selectAll'}}>${icon('library_add_check')}</button>
   </div>
 

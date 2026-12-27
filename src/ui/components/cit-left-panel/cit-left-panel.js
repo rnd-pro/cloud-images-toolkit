@@ -141,7 +141,7 @@ CitLeftPanel.template = html`
       title="Watermark">${icon('branding_watermark')}</button>
     <hr>
   </div>
-  <div ui-ctx="images stories video" ${{'@hidden': '!canZoom'}}>
+  <div ui-ctx="images stories video ai" ${{'@hidden': '!canZoom'}}>
     <button round
       ${{onclick: '^onZoomOut'}}
       title="Zoom Out">${icon('zoom_out')}</button>
@@ -166,6 +166,12 @@ CitLeftPanel.template = html`
     <button round
       ${{'@disabled': '!canCompare', '@current': '^isComparing', onclick: '^onCompareClick'}}
       title="Compare with the Original">${icon('compare')}</button>
+    <button round
+      ${{onclick: '^onTabOpen'}}
+      title="Open in a New Tab">${icon('open_in_new')}</button>
+  </div>
+  <div ui-ctx="ai" ${{'@hidden': '!^openedId'}}>
+    <hr>
     <button round
       ${{onclick: '^onTabOpen'}}
       title="Open in a New Tab">${icon('open_in_new')}</button>
@@ -207,7 +213,7 @@ CitLeftPanel.template = html`
       ${{'@disabled': '!^canRunStory', onclick: '^onStoryTabOpen'}}
       title="Open in a New Tab">${icon('open_in_new')}</button>
   </div>
-  <div ui-ctx="images ims stories video" ${{'@hidden': '!!^isItemOpen'}}>
+  <div ui-ctx="images ims stories video ai" ${{'@hidden': '!!^isItemOpen'}}>
     <button round
       ${{onclick: '^scrollTop'}}
       title="Scroll to Top">${icon('arrow_upward')}</button>

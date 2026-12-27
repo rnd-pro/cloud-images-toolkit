@@ -235,6 +235,7 @@ declare type CITConfig = {
   /** Lets AI agents delete images and widgets through MCP, off by default */
   allowAgentDelete?: boolean,
   video?: VideoConfig,
+  ai?: AiConfig,
   /** Addresses of the page and the player of a video, only in the config of the videos */
   pageUrlTemplate?: string,
   playerUrlTemplate?: string,
@@ -390,7 +391,7 @@ declare type StoryFolder = {
   error?: string,
 };
 
-declare type WsCmdType = 'HELLO' | 'FETCH' | 'REMOVE' | 'UPDATE' | 'EDIT' | 'TEXT' | 'SAVE_IMS' | 'PUB_DATA_IMG' | 'DELETE_IMS' | 'UPDATE_IMS' | 'SAVE_STORY' | 'DELETE_STORY' | 'SAVE_CONFIG' | 'RELOAD' | 'SYNC' | 'RESULT' | 'ACTIVITY' | 'RETRY' | 'DISCARD' | 'CLEAR_ACTIVITY' | 'CHECK' | 'UPLOAD_AGAIN' | 'RESTORE_VERSION' | 'DELETE_VERSIONS' | 'UPLOAD_CHANGED' | 'MOVE_VIDEOS' | 'UPDATE_WIDGETS' | 'GET_ACCOUNT' | 'SIGN_IN' | 'SET_VISIBILITY' | 'SET_COVER' | 'RETRY_SUBTITLES' | 'REMOVE_SUBTITLES';
+declare type WsCmdType = 'HELLO' | 'FETCH' | 'REMOVE' | 'UPDATE' | 'EDIT' | 'TEXT' | 'SAVE_IMS' | 'PUB_DATA_IMG' | 'DELETE_IMS' | 'UPDATE_IMS' | 'SAVE_STORY' | 'DELETE_STORY' | 'SAVE_CONFIG' | 'RELOAD' | 'SYNC' | 'RESULT' | 'ACTIVITY' | 'RETRY' | 'DISCARD' | 'CLEAR_ACTIVITY' | 'CHECK' | 'UPLOAD_AGAIN' | 'RESTORE_VERSION' | 'DELETE_VERSIONS' | 'UPLOAD_CHANGED' | 'MOVE_VIDEOS' | 'UPDATE_WIDGETS' | 'GET_ACCOUNT' | 'SIGN_IN' | 'SET_VISIBILITY' | 'SET_COVER' | 'RETRY_SUBTITLES' | 'REMOVE_SUBTITLES' | 'AI_START' | 'AI_STOP' | 'AI_DELETE' | 'AI_SAVED' | 'UPDATE_AI';
 
 declare type WsMsg = {
   cmd: WsCmdType,

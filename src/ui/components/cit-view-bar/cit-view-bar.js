@@ -1,5 +1,6 @@
 import Symbiote from '@symbiotejs/symbiote';
 import '../cit-menu/cit-menu.js';
+import { AI_SOURCE } from './aiSource.js';
 import { styles } from './css.js';
 import { IMAGES_SOURCE } from './imagesSource.js';
 import { PROBLEMS_SOURCE } from './problemsSource.js';
@@ -26,8 +27,8 @@ import { WIDGETS_SOURCE } from './widgetsSource.js';
 /**
  * @typedef {Object} ListTools
  * @property {string} queryName
- * @property {Record<string, string>} sortNames
- * @property {[string, string]} sortFields - the type and the direction
+ * @property {Record<string, string>} [sortNames] - without them the list has one order
+ * @property {[string, string]} [sortFields] - the type and the direction
  * @property {ListFilter} [filter]
  */
 
@@ -45,6 +46,7 @@ const SOURCES = {
   widgets: WIDGETS_SOURCE,
   stories: STORIES_SOURCE,
   videos: VIDEOS_SOURCE,
+  ai: AI_SOURCE,
 };
 
 /** Path, search, filter and sorting of the view, tile size and background */
@@ -69,6 +71,7 @@ export class ViewBar extends Symbiote {
     /** @type {MenuItem[]} */
     filterItems: [],
     isFilterActive: false,
+    hasSorting: false,
     /** @type {MenuItem[]} */
     sortItems: [],
 
@@ -166,10 +169,13 @@ export class ViewBar extends Symbiote {
   #initListTools() {
     let { filter, sortFields, queryName } = this.#source.listTools;
     this.$.hasFilter = Boolean(filter);
+    this.$.hasSorting = Boolean(sortFields);
     if (filter) {
       this.#subscribe(filter.fields, this.#updateFilter);
     }
-    this.#subscribe(sortFields, this.#updateSorting);
+    if (sortFields) {
+      this.#subscribe(sortFields, this.#updateSorting);
+    }
     this.sub(`^${queryName}`, (query) => {
       // A space at the end of the text that is being typed stays
       if (this.ref.search.value.trim() !== query) {

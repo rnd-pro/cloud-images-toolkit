@@ -1,0 +1,54 @@
+import path from 'path';
+import { AI_SERVICES } from '../iso/aiServices.js';
+import { ConfigError } from './ConfigError.js';
+import { isInsideFolder } from './files.js';
+
+/**
+ * @param {AiConfig} ai
+ * @returns {AiConfig}
+ */
+export let withAiDefaults = (ai) => ({
+  folder: './cit-ai/',
+  apiKeyPath: AI_SERVICES[ai.service]?.apiKeyPath,
+  model: AI_SERVICES[ai.service]?.model,
+  ...ai,
+});
+
+/**
+ * The key is read later, because CIT works without it
+ * @param {AiConfig} [ai]
+ * @returns {AiConfig | undefined}
+ */
+export function createAiConfig(ai) {
+  if (!ai) {
+    return undefined;
+  }
+  if (!Object.hasOwn(AI_SERVICES, ai.service || '')) {
+    throw new ConfigError(`Unknown AI service: "${ai.service || ''}". Supported: ${Object.keys(AI_SERVICES).join(', ')}`, {
+      'ai.service': 'Choose a service',
+    });
+  }
+  return withAiDefaults(ai);
+}
+
+/**
+ * CIT uploads everything from the image folders, and the results have to stay on this computer
+ * @param {CITConfig[]} profiles
+ * @param {number} index
+ */
+export function checkAiFolder(profiles, index) {
+  let hasAiFolder = (/** @type {CITConfig} */ { imgSrcFolder }, /** @type {CITConfig} */ { ai }) => {
+    let folder = ai && withAiDefaults(ai).folder;
+    return Boolean(folder && imgSrcFolder) && (path.resolve(folder) === path.resolve(imgSrcFolder) || isInsideFolder(imgSrcFolder, folder));
+  };
+  let profile = profiles[index];
+  let isFolderWrong = profiles.some((other) => hasAiFolder(other, profile));
+  if (isFolderWrong || profiles.some((other) => hasAiFolder(profile, other))) {
+    let field = isFolderWrong ? 'ai.folder' : 'imgSrcFolder';
+    throw new ConfigError('The folder of the AI pictures is in an image folder, so CIT would upload all of them', {
+      [field]: isFolderWrong ? 'Choose a folder outside of the image folders' : 'The folder of the AI pictures is in it',
+    });
+  }
+}
+
+export default createAiConfig;

@@ -19,6 +19,13 @@ const DEFAULTS = {
   areSubtitlesShown: true,
   /** The first one is shown if a video does not have it */
   subtitleLanguage: '',
+  /** The last request to the AI service */
+  aiSettings: {
+    aspectRatio: '',
+    size: '',
+    count: 1,
+    isTransparent: false,
+  },
   tileSize: 140,
   /** Background of the previews: dark, grey, checker or light */
   ground: 'dark',

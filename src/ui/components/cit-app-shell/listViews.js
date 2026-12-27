@@ -1,3 +1,4 @@
+import { getAiGroups } from '../../aiItems.js';
 import { getGridItems } from '../../getGridItems.js';
 import { withNewImages } from '../../newImages.js';
 import { getLibraryConfig } from '../../library.js';
@@ -12,6 +13,7 @@ import { getWidgetItems } from '../../widgetItems.js';
  * @property {boolean} isFiltered
  * @property {string} emptyIcon
  * @property {string} emptyText
+ * @property {import('../../aiItems.js').AiGroup[]} [aiGroups]
  */
 
 /**
@@ -86,6 +88,17 @@ export const LIST_VIEWS = {
     emptyIcon: 'auto_stories',
     emptyText: storyQuery ? '' : 'Press New story, or select widgets and press Create story',
   }),
+  ai: ({ aiData, aiQuery, isInCollection }) => {
+    let aiGroups = getAiGroups(aiData?.requests || [], aiQuery, isInCollection);
+    return {
+      gridItems: aiGroups.flatMap(({ gridItems }) => gridItems),
+      aiGroups,
+      name: 'picture',
+      isFiltered: Boolean(aiQuery),
+      emptyIcon: 'robot',
+      emptyText: aiQuery ? '' : 'Describe a picture at the right and press Generate',
+    };
+  },
 };
 
 export default LIST_VIEWS;

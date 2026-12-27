@@ -284,7 +284,7 @@ export function getWidgetState(ui) {
 
     onWidgetPickerOpen: () => {
       let imgPath = getWidgetImages(ui.$.widget, ui.$.pathsById).find((source) => Object.hasOwn(ui.$.images, source));
-      ui.ref.picker.open(ui.$.widgetName, imgPath || ui.$.folder);
+      ui.ref.picker.open(ui.$.widgetName, imgPath || ui.$.folder, ui.$.onWidgetImagesAdd);
     },
 
     onWidgetImagesAdd: (/** @type {string[]} */ imgPaths) => {

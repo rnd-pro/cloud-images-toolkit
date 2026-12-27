@@ -71,6 +71,9 @@ export const CIT_UI_TPL = html`
             <cit-view-bar source="videos" can-add-folder ${{'@hidden': 'isProblemsOpen'}}></cit-view-bar>
             <cit-move-bar ${{'@hidden': '!isBrowsing'}}></cit-move-bar>
           </div>
+          <div ui-ctx="ai" ${{'@hidden': 'needsAiService'}}>
+            <cit-view-bar source="ai"></cit-view-bar>
+          </div>
         </cit-ui-ctx>
         <cit-dropzone process-inner-html="false">
           <div scroller ref="viewport" ${{'@hidden': '!isGridShown'}}>
@@ -94,19 +97,14 @@ export const CIT_UI_TPL = html`
                   <button ${{onclick: 'onVideoSettingsOpen'}}>Open settings</button>
                 </div>
               </div>
-              <div ui-ctx="ai" tiles>
-                <div empty-state>
-                  ${icon('robot')}
-                  <div title>AI Tools</div>
-                  <div sub>Coming soon...</div>
-                  <div>Give us a star on <a target="_blank" href="https://github.com/rnd-pro/cloud-images-toolkit">GitHub</a> to see it faster.</div>
-                </div>
-              </div>
 
             </cit-ui-ctx>
           </div>
           <div scroller ref="problems" ${{'@hidden': '!areProblemsShown'}}>
             <cit-problems></cit-problems>
+          </div>
+          <div scroller ref="aiResults" ${{'@hidden': '!areAiResultsShown'}}>
+            <cit-ai-results></cit-ai-results>
           </div>
           <cit-image-viewer ref="viewer" ${{'@hidden': '!isImageShown'}}></cit-image-viewer>
           <cit-video-viewer ref="videoViewer" ${{'@hidden': '!isVideoShown'}}></cit-video-viewer>
@@ -145,6 +143,7 @@ export const CIT_UI_TPL = html`
     <cit-widget-panel></cit-widget-panel>
     <cit-story-panel ref="storyPanel"></cit-story-panel>
     <cit-video-panel ${{'@hidden': 'needsVideoService'}}></cit-video-panel>
+    <cit-ai-panel ${{'@hidden': '!hasAiService'}}></cit-ai-panel>
   </cit-ui-ctx>
 </div>
 

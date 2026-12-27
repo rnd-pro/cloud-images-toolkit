@@ -11,4 +11,15 @@ export function getLocalUrl(collectionIndex, imgPath, params) {
   })}`;
 }
 
+/**
+ * @param {CollectionId} collectionIndex
+ * @param {string} id
+ * @returns {string} address of a result of the AI tools
+ */
+export function getAiPictureUrl(collectionIndex, id) {
+  return `/ai-images/${collectionIndex}?${new URLSearchParams({
+    path: id,
+  })}`;
+}
+
 export default getLocalUrl;

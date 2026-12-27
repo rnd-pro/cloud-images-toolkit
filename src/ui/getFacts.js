@@ -20,7 +20,7 @@ export function formatDate(date) {
   return Number.isNaN(time) ? '' : dateFormat.format(time);
 }
 
-/** @param {{ width: string | number, height: string | number }} image */
+/** @param {{ width?: string | number, height?: string | number }} image */
 export let formatSize = ({ width, height }) => width && height ? `${width} x ${height}` : '';
 
 /** @param {number} bytes */

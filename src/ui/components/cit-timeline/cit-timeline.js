@@ -69,6 +69,10 @@ export class Timeline extends Symbiote {
   /** Frames of one object have numbered names and the same size */
   #isSequence() {
     let images = this.$['^images'];
+    if (!this.#imgPaths.every((imgPath) => Object.hasOwn(images, imgPath))) {
+      // Results of the AI tools
+      return false;
+    }
     let kinds = new Set(this.#imgPaths.map((imgPath) => {
       let { width, height } = images[imgPath];
       return `${imgPath.replace(/\d+/g, '')} ${width} ${height}`;

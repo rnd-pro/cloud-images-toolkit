@@ -1,9 +1,10 @@
+import { parseAiPictureId } from '../../../iso/aiPictureId.js';
 import { getCollectionIndex, getVideoId, isVideoId } from '../../../iso/collectionId.js';
 import { getItemPreviewUrl, getPreviewUrl } from '../../../iso/getImgUrl.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { videoConfigs } from '../../../node/CFG.js';
 import { getLibraryConfig, getVideoService } from '../../library.js';
-import { getLocalUrl } from '../../getLocalUrl.js';
+import { getAiPictureUrl, getLocalUrl } from '../../getLocalUrl.js';
 
 /** @param {CollectionId} libraryId */
 let getFirstPlace = (libraryId) => ({
@@ -77,8 +78,22 @@ export function getLibraryState(ui) {
       }, size * window.devicePixelRatio);
     },
 
+    /** An image of the collection, or a result of the AI tools with the same fields */
+    getShownImage: (/** @type {string} */ id) => {
+      let { images, aiItems } = ui.$;
+      let { width, height } = aiItems[id]?.picture || {};
+      return width ? {
+        cdnId: id,
+        width,
+        height,
+      } : images[id];
+    },
+
     getPreview: (/** @type {string} */ imgPath, /** @type {number} */ size) => {
       let { libraryId, tasks, localPaths, images, report } = ui.$;
+      if (parseAiPictureId(imgPath)) {
+        return getAiPictureUrl(libraryId, imgPath);
+      }
       let image = images[imgPath];
       if (!image && URL.canParse(imgPath)) {
         // Old versions, and pictures of widgets that are not in the collection

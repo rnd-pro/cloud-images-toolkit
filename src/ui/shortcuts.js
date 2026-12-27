@@ -48,9 +48,8 @@ const ZOOM_KEYS = {
 };
 
 /** @type {Shortcuts} */
-const VIEWER_KEYS = {
+const PICTURE_KEYS = {
   ...ZOOM_KEYS,
-  ...EDITS_KEYS,
   Escape: (state) => {
     if (state.versionId) {
       state.versionId = '';
@@ -59,12 +58,18 @@ const VIEWER_KEYS = {
     }
   },
   Backspace: (state) => state.onImageClose(),
-  c: (state) => state.onEditToolClick('crop'),
-  l: (state) => state.onEditToolClick('light'),
-  w: (state) => state.onEditToolClick('mark'),
   ArrowLeft: (state) => state.onImageStep(-1),
   ArrowRight: (state) => state.onImageStep(1),
   ' ': (state) => state.onPlay(),
+};
+
+/** @type {Shortcuts} */
+const VIEWER_KEYS = {
+  ...PICTURE_KEYS,
+  ...EDITS_KEYS,
+  c: (state) => state.onEditToolClick('crop'),
+  l: (state) => state.onEditToolClick('light'),
+  w: (state) => state.onEditToolClick('mark'),
 };
 
 /** @type {Shortcuts} */
@@ -165,6 +170,7 @@ function getViewKeys(state) {
     ims: state.isWidgetShown ? EDITOR_KEYS : LIST_KEYS,
     stories: state.isMapShown ? MAP_KEYS : state.isStoryShown ? STORY_KEYS : LIST_KEYS,
     video: state.openedId ? VIDEO_KEYS : FOLDER_KEYS,
+    ai: state.openedId ? PICTURE_KEYS : LIST_KEYS,
   };
   return views[state['APP/uiCtx']] || {};
 }

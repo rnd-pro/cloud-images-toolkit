@@ -33,11 +33,12 @@ A powerful toolkit for managing image collections directly in your codebase, wit
 - [Videos](#videos) on YouTube, Bunny Stream or Cloudflare Stream: put a file into a folder and get the player code for your page
 - Data-to-image encoding for the uniform asset control workflow (store your widgets data directly in image CDN)
 - Image editing in the dashboard: crop, rotate, straighten, light, color and watermarks, also for many images at once. The original stays, and the edits can be changed later
+- [AI tools](#ai-tools): make new images with Google Gemini from a text and from images of your collection
 - MCP server for AI agents: describe images and videos, find them, get the embed code, create widgets and stories
 
 ## Coming soon
 
-- Built-in AI image generation support and prompt editor
+- Changing an image with AI from its right panel, suggested descriptions and tags, OpenAI as another service
 - Additional tag-based grouping and filtering
 
 ## Requirements
@@ -459,6 +460,35 @@ A video can be deleted on the website of its service, or by the service. "Check 
 - Private videos of another YouTube channel look the same, because YouTube does not show them. Check the connected channel first.
 
 The same list shows changed video files, so you can upload them as new videos together.
+
+## AI tools
+
+The AI Tools tab makes new images from a text and from images of your collection. The service is Google Gemini:
+
+```json
+{
+  "ai": {
+    "service": "gemini"
+  }
+}
+```
+
+- `folder` - where the new images and their prompts are kept, default: `./cit-ai/`. It can not be inside an image folder, because CIT uploads everything from there
+- `apiKeyPath` - default: `./CIT_GEMINI_KEY`. Or use `apiKeyEnv`, the name of an environment variable
+- `model` - default: `gemini-nano-banana-3`
+
+1. Create an API key in [Google AI Studio](https://aistudio.google.com/apikey). Images have no free tier, so the project of the key needs billing.
+2. Save the key as `CIT_GEMINI_KEY` in the project folder.
+3. Run `cit init`. It adds the key file and the folder to `.gitignore`, also for a config that you already have.
+
+Everybody who has the key can use it at your expense. It stays on the server of CIT, the dashboard and AI agents do not get it.
+
+- Write what the picture should show, and choose the format, the size and the number of images, up to 4. "+" adds up to 14 images as references. The price next to "Generate" is an estimate, Google charges for each image.
+- The results stay on your computer with their prompts until you delete them. "Save to collection" copies an image to the image folder, and only then it is uploaded to your CDN.
+- "Use again" at a request puts its prompt, references and settings back into the right panel. The search finds old prompts.
+- "Stop" ends the waiting, but Google can still charge for images that it has started.
+- The prompt and the references are sent to Google. CIT asks not to store the request there.
+- Google puts an invisible SynthID watermark into all images.
 
 ## Synchronization
 

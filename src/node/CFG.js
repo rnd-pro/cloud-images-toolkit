@@ -1,5 +1,6 @@
 import { getVideoId } from '../iso/collectionId.js';
 import { CONFIG_FILE, getConfigHash, readProfiles } from './config.js';
+import { checkAiFolder } from './createAiConfig.js';
 import { createCollection } from './createCollection.js';
 import { checkVideoPaths, createVideoCollection } from './createVideoCollection.js';
 
@@ -26,6 +27,7 @@ for (let [i, profile] of profiles.entries()) {
     configs.push(cfg);
     connectors.push(connector);
     checkVideoPaths(profiles, i);
+    checkAiFolder(profiles, i);
     let videos = createVideoCollection(cfg, cfg.name);
     if (videos) {
       videoCollections.set(getVideoId(i), {

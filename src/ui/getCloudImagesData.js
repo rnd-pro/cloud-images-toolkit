@@ -22,6 +22,19 @@ export async function getCloudImagesData(libraryId = 0, onError) {
 
 /**
  * @param {number} collectionIndex
+ * @returns {Promise<AiData | null>} null if the server does not answer
+ */
+export async function getAiData(collectionIndex) {
+  try {
+    let response = await window.fetch(`./ai-data/${collectionIndex}.json`);
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * @param {number} collectionIndex
  * @returns {Promise<Object<string, CloudImageDescriptor>>} empty if the collection has no videos
  */
 export async function getVideosData(collectionIndex) {

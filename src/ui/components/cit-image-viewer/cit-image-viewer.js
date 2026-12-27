@@ -126,7 +126,7 @@ export class ImageViewer extends Symbiote {
       if (imgPath === this.$['^openedId'] && imgPath !== this.#imgPath) {
         this.#clear();
         this.$.isBroken = true;
-        this.versionId = this.$['^images'][imgPath]?.cdnId;
+        this.versionId = this.$['^getShownImage'](imgPath)?.cdnId;
         this.$['^shownId'] = imgPath;
       }
     };
@@ -140,7 +140,7 @@ export class ImageViewer extends Symbiote {
    * @param {HTMLImageElement} picture
    */
   #show(imgPath, src, picture) {
-    let image = this.$['^images'][imgPath];
+    let image = this.$['^getShownImage'](imgPath);
     let isSameImage = imgPath === this.#imgPath;
     if (!image || isSameImage && picture.naturalWidth <= this.#picture.naturalWidth) {
       return;

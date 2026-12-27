@@ -1,6 +1,7 @@
 import path from 'path';
 import { fillTpl } from '../iso/fillTpl.js';
 import { ConfigError } from './ConfigError.js';
+import { createAiConfig } from './createAiConfig.js';
 import { resolveConnector } from './connectors/index.js';
 import { readKey } from './readKey.js';
 
@@ -76,6 +77,7 @@ export async function createCollection(profile, index = 0) {
       PROJECT: cfg.projectId || '',
     });
   });
+  cfg.ai = createAiConfig(cfg.ai);
   cfg.name ||= cfg.imgSrcFolder.replace(/\/+$/, '').split('/').pop() || `Collection ${index}`;
 
   return {

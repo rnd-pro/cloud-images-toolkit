@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { AiImages } from './ai/AiImages.js';
 import { isVideoId } from '../iso/collectionId.js';
 import { isSubtitlePath } from '../iso/subtitleFiles.js';
 import { getCollection } from './CFG.js';
@@ -7,6 +8,7 @@ import { sendVideoFile } from './sendVideoFile.js';
 import { readVersion, saveEditedImage } from './versionActions.js';
 
 const URL_PATTERN = /^\/local-images\/(\d+(?:-video)?)$/;
+const AI_URL_PATTERN = /^\/ai-images\/(\d+)$/;
 
 const IMAGE_FORMATS = {
   jpg: 'jpeg',
@@ -73,6 +75,45 @@ async function readImage({ imgPath, collectionIndex, params }) {
 }
 
 /**
+ * @param {import('http').ServerResponse} res
+ * @param {string} type - extension of the file
+ * @param {Uint8Array} content
+ * @param {string} [cacheControl]
+ */
+function sendImage(res, type, content, cacheControl = 'no-cache') {
+  res.writeHead(200, {
+    'Content-Type': `image/${IMAGE_FORMATS[type] || type}`,
+    'Cache-Control': cacheControl,
+    // An SVG file can have scripts, and other websites must not use the files
+    'Content-Security-Policy': "sandbox; default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'",
+    'Cross-Origin-Resource-Policy': 'same-origin',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  res.end(content);
+}
+
+/**
+ * Results of the AI tools: `/ai-images/<collection>?path=<ID of the picture>`
+ * @param {import('http').IncomingMessage} req
+ * @param {import('http').ServerResponse} res
+ * @returns {boolean} false if the request is for something else
+ */
+export function handleAiImage(req, res) {
+  let { pathname, searchParams } = new URL(req.url, 'http://localhost');
+  let [, collectionIndex] = pathname.match(AI_URL_PATTERN) || [];
+  if (!collectionIndex || req.method !== 'GET') {
+    return false;
+  }
+  let { ai } = getCollection(collectionIndex).cfg;
+  let picture = ai && AiImages.get(ai).readPicture(searchParams.get('path'));
+  if (picture) {
+    // A picture never changes
+    sendImage(res, picture.type, picture.bytes, 'private, max-age=31536000, immutable');
+  }
+  return Boolean(picture);
+}
+
+/**
  * Files of the image folder: `/local-images/<collection>?path=<image path>`.
  * The dashboard shows images before they are uploaded, plays videos with their subtitles and saves new files here. With `version=<CDN ID>`
  * it gets the original file of a version, and with `edits=<JSON>` an edited image is saved as a new version
@@ -124,16 +165,7 @@ export async function handleLocalImage(req, res) {
   if (!content) {
     return false;
   }
-  let type = imgPath.split('.').pop().toLowerCase();
-  res.writeHead(200, {
-    'Content-Type': `image/${IMAGE_FORMATS[type] || type}`,
-    'Cache-Control': 'no-cache',
-    // An SVG file can have scripts, and other websites must not use the files
-    'Content-Security-Policy': "sandbox; default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'",
-    'Cross-Origin-Resource-Policy': 'same-origin',
-    'X-Content-Type-Options': 'nosniff',
-  });
-  res.end(content);
+  sendImage(res, imgPath.split('.').pop().toLowerCase(), content);
   return true;
 }
 

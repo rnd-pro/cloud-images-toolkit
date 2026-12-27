@@ -40,6 +40,8 @@ export class WsClient {
           this.updateCallbacks?.forEach(cb => cb());
         } else if (wsm.cmd === 'UPDATE_IMS') {
           this.updateImsCallbacks?.forEach(cb => cb());
+        } else if (wsm.cmd === 'UPDATE_AI') {
+          this.updateAiCallbacks?.forEach(cb => cb());
         } else if (wsm.cmd === 'TEXT') {
           this.textCallbacks?.forEach(cb => cb(wsm.data));
         } else if (wsm.cmd === 'ACTIVITY') {
@@ -172,6 +174,14 @@ export class WsClient {
       this.updateImsCallbacks = [];
     }
     this.updateImsCallbacks.push(cb);
+  }
+
+  /** @param {() => void} cb */
+  static onUpdateAi(cb) {
+    if (!this.updateAiCallbacks) {
+      this.updateAiCallbacks = [];
+    }
+    this.updateAiCallbacks.push(cb);
   }
 
   static onText(cb) {

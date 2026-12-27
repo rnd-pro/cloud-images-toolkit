@@ -26,10 +26,14 @@ planning
 cit-store/
 cit-videos/
 
+## results of the AI tools
+cit-ai/
+
 ## api key
 CIT_API_KEY
 CIT_YOUTUBE_KEY
 CIT_BUNNY_STREAM_KEY
 CIT_CLOUDFLARE_STREAM_KEY
+CIT_GEMINI_KEY
 cit-config.json
 

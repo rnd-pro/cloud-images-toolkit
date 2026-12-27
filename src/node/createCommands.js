@@ -1,5 +1,6 @@
 import { getCountText } from '../iso/getCountText.js';
 import { Activity } from './Activity.js';
+import { AiImages } from './ai/AiImages.js';
 import { checkCollection } from './checkCollection.js';
 import { getCollection } from './CFG.js';
 import FolderSync from './FolderSync.js';
@@ -27,6 +28,15 @@ export function createCommands(send, sendToOthers, getPort) {
   let sendResult = (successText, { done, failed }) => {
     send('UPDATE');
     send('TEXT', failed ? `🔴 Processed: ${done}, failed: ${failed}.` : successText);
+  };
+
+  /** @param {CollectionId} collectionIndex */
+  let getAiImages = (collectionIndex) => {
+    let { ai } = getCollection(collectionIndex).cfg;
+    if (!ai) {
+      throw new Error('No AI service is chosen in the settings');
+    }
+    return AiImages.get(ai);
   };
 
   return {
@@ -171,7 +181,14 @@ export function createCommands(send, sendToOthers, getPort) {
       await FolderSync.saveImage(msgData.localPath, msgData.imgData, msgData.collectionIndex);
       send('TEXT', 'File saved locally. Uploading to CDN...');
     },
+    AI_START: async ({ collectionIndex, request }) => getAiImages(collectionIndex).start(request, getCollection(collectionIndex)),
+    AI_STOP: async ({ collectionIndex, selection }) => getAiImages(collectionIndex).stop(selection),
+    AI_DELETE: async ({ collectionIndex, selection }) => getAiImages(collectionIndex).delete(selection),
+    AI_SAVED: async ({ collectionIndex, id, imgPath }) => getAiImages(collectionIndex).markSaved(id, imgPath),
     SAVE_CONFIG: async ({ profiles }) => {
+      if (AiImages.isBusy) {
+        throw new Error('CIT restarts after saving, and the AI service is still making pictures. Wait for them, or stop them.');
+      }
       let { errors, port } = await saveProfiles(profiles, getPort());
       if (!errors.length) {
         setTimeout(() => {

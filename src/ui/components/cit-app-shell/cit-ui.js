@@ -9,6 +9,7 @@ import { FIELDS_CSS } from '../../styles/fields.js';
 import { STAGE_CSS } from '../../styles/stage.js';
 import { CIT_UI_CSS } from './css.js';
 import { CIT_UI_TPL } from './tpl.js';
+import { getAiState } from './aiState.js';
 import { getActivityState } from './activityState.js';
 import { getCopyState } from './copyState.js';
 import { getCoverState } from './coverState.js';
@@ -32,7 +33,7 @@ import { getCountText, getPlural } from '../../../iso/getCountText.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { WsClient } from '../../WsClient.js';
 import { getFolderTree } from '../../getFolderTree.js';
-import { getCloudImagesData, getVideosData } from '../../getCloudImagesData.js';
+import { getAiData, getCloudImagesData, getVideosData } from '../../getCloudImagesData.js';
 import { getLibraryConfig } from '../../library.js';
 import { getStories } from '../../getStories.js';
 import { getWidgets } from '../../getWidgets.js';
@@ -75,6 +76,7 @@ class CitUi extends Symbiote {
     ...getPlayerState(this),
     ...getCoverState(this),
     ...getSubtitleState(this),
+    ...getAiState(this),
     /** @type {import('../../getGridItems.js').GridItem[]} */
     gridItems: [],
     /**
@@ -119,6 +121,7 @@ class CitUi extends Symbiote {
         ims: () => this.$.onWidgetOpen(item.id),
         stories: () => this.$.onStoryOpen(item.id),
         video: () => this.$.onImageOpen(item),
+        ai: () => !item.state && this.$.onImageOpen(item),
       };
       openers[this.$['APP/uiCtx']]();
     },
@@ -178,6 +181,9 @@ class CitUi extends Symbiote {
 
   /** The visible list */
   get scroller() {
+    if (this.#isAiView) {
+      return this.ref.aiResults;
+    }
     return this.$.isProblemsOpen ? this.ref.problems : this.ref.viewport;
   }
 
@@ -191,14 +197,19 @@ class CitUi extends Symbiote {
     return ['ims', 'stories'].includes(this.$['APP/uiCtx']);
   }
 
+  get #isAiView() {
+    return this.$['APP/uiCtx'] === 'ai';
+  }
+
   /** @returns {Record<string, any>} items of the current list by their keys */
   get #savedItems() {
-    let { images, widgets, stories } = this.$;
+    let { images, widgets, stories, aiItems } = this.$;
     return {
       images,
       ims: widgets,
       stories,
       video: images,
+      ai: aiItems,
     }[this.$['APP/uiCtx']];
   }
 
@@ -213,6 +224,7 @@ class CitUi extends Symbiote {
     this.$.widgetQuery = '';
     this.$.widgetTypes = [];
     this.$.storyQuery = '';
+    this.$.aiQuery = '';
   }
 
   #resetSelection() {
@@ -223,16 +235,18 @@ class CitUi extends Symbiote {
   async #loadData() {
     let requestId = ++this.#dataRequestId;
     let isWidgetView = this.#isWidgetView;
-    if (!isWidgetView && !isFileView(this)) {
+    let isAiView = this.#isAiView;
+    if (!isWidgetView && !isAiView && !isFileView(this)) {
       return;
     }
     let { libraryId, 'APP/collectionIndex': collectionIndex } = this.$;
     this.$.updateAccount();
-    let [images, widgets, stories, videos] = await Promise.all([
+    let [images, widgets, stories, videos, aiData] = await Promise.all([
       getCloudImagesData(libraryId, (text) => this.$.message = `🔴 ${text}`),
       isWidgetView ? getWidgets(collectionIndex) : this.$.widgets,
       isWidgetView ? getStories(collectionIndex) : this.$.stories,
       isWidgetView ? getVideosData(collectionIndex) : {},
+      isAiView ? getAiData(collectionIndex) : this.$.aiData,
     ]);
     if (requestId !== this.#dataRequestId) {
       return;
@@ -240,6 +254,9 @@ class CitUi extends Symbiote {
     this.#isLoaded = true;
     this.$.stories = stories;
     this.$.widgets = widgets;
+    if (isAiView) {
+      this.$.showAiData(aiData);
+    }
     this.#showImages(images, videos);
     this.$.updateOpenedWidget();
     this.$.updateOpenedStory();
@@ -261,7 +278,7 @@ class CitUi extends Symbiote {
     if (selection.length < this.$.selection.length) {
       this.$.selection = selection;
     }
-    if (openedId && !Object.hasOwn(images, openedId)) {
+    if (openedId && !Object.hasOwn(this.#savedItems, openedId)) {
       this.$.openedId = this.$.imgPaths[Math.min(imgPaths.indexOf(openedId), this.$.imgPaths.length - 1)] || '';
     }
   }
@@ -271,7 +288,7 @@ class CitUi extends Symbiote {
     let { images } = this.$;
     let { tasks } = this.$.activities.get(this.$.libraryId);
     let isChanged = Object.keys(changes).length > 0 || this.#newPaths.symmetricDifference(new Set(getNewPaths(images, tasks))).size > 0;
-    if (isChanged && this.#isLoaded && isFileView(this)) {
+    if (isChanged && this.#isLoaded && (this.#isAiView || isFileView(this))) {
       this.#showImages(Object.fromEntries(Object.entries({
         ...images,
         ...changes,
@@ -302,17 +319,18 @@ class CitUi extends Symbiote {
       this.#showProblems();
       return;
     }
-    let { gridItems, name, isFiltered, emptyIcon, emptyText } = LIST_VIEWS[this.$['APP/uiCtx']](this.$, getSrcFolder(this.#cfg));
-    let size = gridItems.reduce((sum, { content, newPaths }) => sum + content.length + newPaths.length, 0);
+    let { gridItems, name, isFiltered, emptyIcon, emptyText, aiGroups = [] } = LIST_VIEWS[this.$['APP/uiCtx']](this.$, getSrcFolder(this.#cfg));
+    let size = gridItems.filter(({ state }) => !state).reduce((sum, { content, newPaths }) => sum + content.length + newPaths.length, 0);
     this.$.isFiltered = isFiltered;
     this.$.itemsInfo = `${getCountText(size, name)}${isFiltered ? ' found' : ''}`;
-    this.$.hasItems = size > 0;
+    this.$.hasItems = gridItems.length > 0;
     this.$.emptyIcon = emptyIcon;
     this.$.emptyTitle = isFiltered ? 'Nothing found' : `No ${getPlural(name)} yet`;
     this.$.emptyText = emptyText;
     this.$.gridItems = gridItems;
+    this.$.aiGroups = aiGroups;
     if (!this.#isWidgetView) {
-      this.$.imgPaths = gridItems.filter(({ isFolder, content }) => !isFolder && content.length).map(({ id }) => id);
+      this.$.imgPaths = gridItems.filter(({ isFolder, content, state }) => !isFolder && content.length && !state).map(({ id }) => id);
     }
   }
 
@@ -320,6 +338,7 @@ class CitUi extends Symbiote {
   #clearGrid() {
     this.#isLoaded = false;
     this.$.gridItems = [];
+    this.$.aiGroups = [];
     this.$.imgPaths = [];
     this.$.itemsInfo = '';
     this.$.hasItems = true;
@@ -344,6 +363,8 @@ class CitUi extends Symbiote {
       this.$.isProblemsOpen = false;
       this.$.widgets = {};
       this.$.stories = {};
+      this.$.showAiData(null);
+      this.$.aiReferences = [];
       this.#resetSelection();
       this.#resetFilter();
       this.$.openLibrary(true);
@@ -378,7 +399,7 @@ class CitUi extends Symbiote {
       }, false);
     });
 
-    ['widgetQuery', 'widgetTypes', 'storyQuery'].forEach((name) => {
+    ['widgetQuery', 'widgetTypes', 'storyQuery', 'aiQuery'].forEach((name) => {
       this.sub(name, () => {
         this.$.selection = [];
         this.#updateGrid();
@@ -414,6 +435,14 @@ class CitUi extends Symbiote {
     WsClient.onUpdateIms(() => {
       if (this.#isWidgetView) {
         this.#loadData();
+      }
+    });
+
+    WsClient.onUpdateAi(() => {
+      if (this.#isAiView) {
+        this.#loadData();
+      } else {
+        this.$.updateAi(getAiData);
       }
     });
 

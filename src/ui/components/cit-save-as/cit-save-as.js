@@ -1,4 +1,5 @@
 import Symbiote, { html, css } from '@symbiotejs/symbiote';
+import { getCountText } from '../../../iso/getCountText.js';
 import { configs } from '../../../node/CFG.js';
 import { icon } from '../../icon.js';
 import { canSaveType, getMimeType, hasQuality } from '../../renderEdits.js';
@@ -16,18 +17,35 @@ const FORMATS = [
 /** Characters that have another meaning in a path or are refused by Windows */
 const REFUSED_NAME = /[\\/:*?"<>|]|^\.|^$/;
 
-/** Name and format of a new image that is made from the opened one */
+const DEFAULT_QUALITY = 90;
+
+/**
+ * @typedef {Object} SaveOptions
+ * @property {string} folder - with a slash at the end
+ * @property {string} name - without the extension
+ * @property {string} format - extension, another one is used if the collection does not have it
+ * @property {number} [quality]
+ * @property {number} [count] - of the images, several ones get numbers
+ * @property {boolean} [canChooseFolder]
+ * @property {(type: string) => boolean} [isCopy] - the files of this type are saved as they are, without a quality
+ * @property {(imgPaths: string[], quality: number) => void} onSave
+ */
+
+/** Name and format of new images that are made from the opened one or by the AI tools */
 export class SaveAs extends Symbiote {
 
-  #folder = '';
+  /** @type {SaveOptions} */
+  #options;
 
   #values = {
+    folder: '',
     name: '',
     format: '',
     quality: 0,
   };
 
   init$ = {
+    title: '',
     folderName: '',
     /** @type {import('../cit-setting-list/cit-setting-list.js').ListSetting[]} */
     settings: [],
@@ -51,7 +69,7 @@ export class SaveAs extends Symbiote {
     onSave: () => {
       if (this.$.canSave) {
         this.ref.dialog.close();
-        this.$['^onEditsSaveAs'](this.#imgPath, this.#values.quality);
+        this.#options.onSave(this.#getFreePaths(), this.#values.quality);
       }
     },
 
@@ -60,8 +78,29 @@ export class SaveAs extends Symbiote {
     },
   };
 
-  get #imgPath() {
-    return `${this.#folder}${this.#values.name}.${this.#values.format}`;
+  /** @returns {string[]} */
+  get #imgPaths() {
+    let { folder, name, format } = this.#values;
+    let { count = 1 } = this.#options;
+    return Array.from({
+      length: count,
+    }, (_, i) => `${folder}${name}${count > 1 ? `-${i + 1}` : ''}.${format}`);
+  }
+
+  /** @returns {Record<string, string>} names by paths, also of the opened folder that has no images yet */
+  get #folders() {
+    /** @type {string[]} */
+    let paths = [];
+    let add = (/** @type {import('../../getFolderTree.js').FolderNode} */ { path, folders }) => {
+      paths.push(path);
+      folders.forEach(add);
+    };
+    let tree = this.$['^folderTree'];
+    add(tree);
+    return Object.fromEntries([...new Set([...paths, this.#options.folder])].map((path) => [
+      path,
+      path === tree.path ? tree.name : path.replace(tree.path, '').slice(0, -1),
+    ]));
   }
 
   /** @returns {string[]} */
@@ -71,20 +110,28 @@ export class SaveAs extends Symbiote {
     return formats.includes('jpg') ? formats.filter((format) => format !== 'jpeg') : formats;
   }
 
-  /** @param {string} imgPath */
-  #getFreePath(imgPath) {
-    return withFreeNames([
-      {
-        imgPath,
-        file: null,
-      },
-    ], this.$['^getTakenPaths']())[0].imgPath;
+  #getFreePaths() {
+    return withFreeNames(this.#imgPaths.map((imgPath) => ({
+      imgPath,
+      file: null,
+    })), this.$['^getTakenPaths']()).map(({ imgPath }) => imgPath);
   }
 
   #update() {
-    let { name, format, quality } = this.#values;
-    let isTaken = !REFUSED_NAME.test(name) && this.#getFreePath(this.#imgPath) !== this.#imgPath;
+    let { folder, name, format, quality } = this.#values;
+    let { count = 1, canChooseFolder, isCopy } = this.#options;
+    let isTaken = !REFUSED_NAME.test(name) && String(this.#getFreePaths()) !== String(this.#imgPaths);
+    let type = getMimeType(format);
     this.$.settings = [
+      ...canChooseFolder ? [
+        /** @type {const} */ ({
+          id: 'folder',
+          name: 'Folder',
+          control: 'select',
+          options: this.#folders,
+          value: folder,
+        }),
+      ] : [],
       {
         id: 'name',
         name: 'Name',
@@ -98,7 +145,7 @@ export class SaveAs extends Symbiote {
         options: Object.fromEntries(this.#formats.map((item) => [item, item.toUpperCase()])),
         value: format,
       },
-      ...hasQuality(getMimeType(format)) ? [
+      ...hasQuality(type) && !isCopy?.(type) ? [
         /** @type {const} */ ({
           id: 'quality',
           name: 'Quality',
@@ -110,31 +157,30 @@ export class SaveAs extends Symbiote {
         }),
       ] : [],
     ];
-    this.$.note = isTaken ? 'This folder already has an image with this name.' : '';
+    this.$.folderName = this.#folders[folder];
+    this.$.note = !isTaken ? '' : count > 1 ? 'This folder already has images with these names.' : 'This folder already has an image with this name.';
     this.$.canSave = !isTaken && !REFUSED_NAME.test(name);
   }
 
-  /**
-   * @param {string} imgPath - of the edited image
-   * @param {number} quality
-   */
-  open(imgPath, quality) {
+  /** @param {SaveOptions} options */
+  open(options) {
     let formats = this.#formats;
     if (!formats.length) {
       this.$['^message'] = '🔴 This browser can not save the image types of this collection.';
       return;
     }
-    let nameStart = imgPath.lastIndexOf('/') + 1;
-    let extensionStart = imgPath.lastIndexOf('.');
-    let format = imgPath.slice(extensionStart + 1).toLowerCase();
-    this.#folder = imgPath.slice(0, nameStart);
+    let { folder, name, format, quality = DEFAULT_QUALITY, count = 1 } = options;
+    this.#options = options;
     this.#values = {
-      name: `${imgPath.slice(nameStart, extensionStart)}-edited`,
+      folder,
+      name,
       format: formats.includes(format) ? format : formats[0],
       quality,
     };
-    this.#values.name = this.#getFreePath(this.#imgPath).slice(nameStart, -this.#values.format.length - 1);
-    this.$.folderName = this.#folder.split('/').at(-2);
+    if (count === 1) {
+      this.#values.name = this.#getFreePaths()[0].slice(folder.length, -this.#values.format.length - 1);
+    }
+    this.$.title = count === 1 ? 'New image' : getCountText(count, 'new image');
     this.#update();
     this.ref.dialog.showModal();
     this.querySelector('input').select();
@@ -170,7 +216,7 @@ cit-save-as {
 SaveAs.template = html`
 <dialog window ref="dialog" ${{onkeydown: 'onKeyDown'}}>
   <header>
-    <div>New image in <b>{{folderName}}</b></div>
+    <div>{{title}} in <b>{{folderName}}</b></div>
     <button round title="Close" ${{onclick: 'onCancel'}}>${icon('close')}</button>
   </header>
   <div>

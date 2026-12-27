@@ -13,6 +13,7 @@ import { getFilesAndFolders } from './getFilesAndFolders.js';
  * @property {string} [icon] - kind of the item
  * @property {string} [hint]
  * @property {boolean} [isBroken]
+ * @property {'running' | 'failed'} [state] - of a picture that is not ready
  * @property {boolean} [isEdited]
  * @property {CloudImageDescriptor} [video]
  * @property {string} [otherService] - name of the service of a video that is not moved to the current one

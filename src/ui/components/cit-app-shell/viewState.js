@@ -9,6 +9,7 @@ export function getViewState() {
     isVideoShown: false,
     isGridShown: true,
     areProblemsShown: false,
+    areAiResultsShown: false,
     /** The grid shows folders of images or videos */
     isBrowsing: false,
   };
@@ -30,7 +31,8 @@ export function followViews(ui) {
       ui.$.isVideoShown = uiCtx === 'video' && Boolean(openedId);
       ui.$.isImageShown = Boolean(openedId) && !ui.$.isVideoShown;
       ui.$.isItemOpen = ui.$.isWidgetShown || ui.$.isStoryShown || Boolean(openedId);
-      ui.$.isGridShown = !ui.$.isItemOpen && !isProblemsOpen;
+      ui.$.areAiResultsShown = uiCtx === 'ai' && !openedId;
+      ui.$.isGridShown = !ui.$.isItemOpen && !isProblemsOpen && uiCtx !== 'ai';
       ui.$.areProblemsShown = isProblemsOpen && !openedId;
       ui.$.isBrowsing = isFileView(ui) && ui.$.isGridShown;
     });

@@ -1,3 +1,4 @@
+import { AI_SERVICES } from '../iso/aiServices.js';
 import { VIDEO_SERVICES } from '../iso/videoServices.js';
 
 /**
@@ -291,6 +292,47 @@ export const SETTING_GROUPS = [
     ],
   },
   {
+    name: 'AI tools',
+    fields: [
+      {
+        id: 'ai.service',
+        name: 'Service',
+        control: 'select',
+        note: 'Makes new images in the AI Tools tab. You pay the service for each of them',
+        options: {
+          '': 'Not used',
+          ...Object.fromEntries(Object.entries(AI_SERVICES).map(([type, { name }]) => [type, name])),
+        },
+      },
+      {
+        id: 'ai.apiKeyPath',
+        name: 'API key file',
+        control: 'text',
+        note: 'A key from Google AI Studio with billing. Keep this file out of Git',
+        placeholder: AI_SERVICES.gemini.apiKeyPath,
+      },
+      {
+        id: 'ai.apiKeyEnv',
+        name: 'API key variable',
+        control: 'text',
+        note: 'Name of the environment variable with the key. It is used before the file',
+      },
+      {
+        id: 'ai.model',
+        name: 'Model',
+        control: 'text',
+        placeholder: AI_SERVICES.gemini.model,
+      },
+      {
+        id: 'ai.folder',
+        name: 'Folder',
+        control: 'text',
+        note: 'The results with their prompts stay here until you delete them. Keep it out of Git',
+        placeholder: './cit-ai/',
+      },
+    ],
+  },
+  {
     name: 'Requests to the CDN',
     fields: [
       createRequest('uploadUrlTemplate', 'Upload URL'),
@@ -376,21 +418,25 @@ function withSavedOrder(changed, saved) {
 
 /**
  * What stays after a change of the service: the files, and the library that the videos are still in
- * @param {CITConfig} profile
- * @param {CITConfig} saved
+ * @type {Record<'video' | 'ai', (profile: CITConfig, saved: CITConfig) => Record<string, any>>}
  */
-function getKeptFields({ video }, saved) {
-  let { srcFolder, syncDataPath } = video || saved.video || /** @type {Partial<VideoConfig>} */ ({});
-  let { libraryId, host, accountId, customerSubdomain } = saved.video || /** @type {Partial<VideoConfig>} */ ({});
-  return {
-    srcFolder,
-    syncDataPath,
-    libraryId,
-    host,
-    accountId,
-    customerSubdomain,
-  };
-}
+const KEPT_FIELDS = {
+  video: ({ video }, saved) => {
+    let { srcFolder, syncDataPath } = video || saved.video || /** @type {Partial<VideoConfig>} */ ({});
+    let { libraryId, host, accountId, customerSubdomain } = saved.video || /** @type {Partial<VideoConfig>} */ ({});
+    return {
+      srcFolder,
+      syncDataPath,
+      libraryId,
+      host,
+      accountId,
+      customerSubdomain,
+    };
+  },
+  ai: ({ ai }, saved) => ({
+    folder: (ai || saved.ai)?.folder,
+  }),
+};
 
 /**
  * An empty value and a default value do not need a line in the config
@@ -404,25 +450,26 @@ export function withConfigValue(profile, saved, id, value) {
   let isEmpty = value === '' || Number.isNaN(value) || Array.isArray(value) && !value.length;
   let isDefault = value === FIELDS.get(id).defaultValue && getConfigValue(saved, id) === undefined;
   let newValue = isEmpty || isDefault ? undefined : value;
-  if (!id.startsWith('video.')) {
+  let [partName, name] = id.split('.');
+  if (!name) {
     return /** @type {CITConfig} */ (withSavedOrder({
       ...profile,
       [id]: newValue,
     }, saved));
   }
-  let name = id.replace('video.', '');
-  let video = withSavedOrder(name === 'service' ? {
+  let savedPart = saved[partName];
+  let part = withSavedOrder(name === 'service' ? {
     // The key of another service does not fit
-    ...(newValue === saved.video?.service && saved.video),
-    ...getKeptFields(profile, saved),
+    ...(newValue === savedPart?.service && savedPart),
+    ...KEPT_FIELDS[partName](profile, saved),
     service: newValue,
   } : {
-    ...profile.video,
+    ...profile[partName],
     [name]: newValue,
-  }, saved.video || {});
-  let isUsed = Object.keys(video).length > 0 && !(name === 'service' && isEmpty);
+  }, savedPart || {});
+  let isUsed = Object.keys(part).length > 0 && !(name === 'service' && isEmpty);
   return /** @type {CITConfig} */ (withSavedOrder({
     ...profile,
-    video: isUsed ? video : undefined,
+    [partName]: isUsed ? part : undefined,
   }, saved));
 }

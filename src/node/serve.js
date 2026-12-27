@@ -3,6 +3,7 @@ import { WebSocketServer } from 'ws';
 import fs from 'fs';
 import http from 'http';
 import { Activity } from './Activity.js';
+import { AiImages, getAiData } from './ai/AiImages.js';
 import { collectionIds, configHash, configs, getCollection, host, port, profiles, videoConfigs } from './CFG.js';
 import indexHtml from '../ui/index.html.js';
 import { writeFileSafely } from './files.js';
@@ -11,7 +12,7 @@ import ImsSync from './ImsSync.js';
 import { getBrowserFile, updateBrowserFiles } from './browserFiles.js';
 import { createCommands } from './createCommands.js';
 import { isLocalRequest } from './isLocalRequest.js';
-import { handleLocalImage } from './localImages.js';
+import { handleAiImage, handleLocalImage } from './localImages.js';
 import { saveDashboardAddress } from './openDashboard.js';
 import { StorySync } from './StorySync.js';
 import { getVideos } from './videoActions.js';
@@ -95,6 +96,7 @@ const COLLECTION_DATA = {
   'ims-files': (collectionIndex) => ImsSync.getFiles(collectionIndex),
   'stories': (collectionIndex) => StorySync.getFolders(collectionIndex),
   'video-data': (collectionIndex) => getVideos(getVideoId(collectionIndex)),
+  'ai-data': (collectionIndex) => getAiData(configs[collectionIndex]),
 };
 
 /**
@@ -132,7 +134,7 @@ async function handleRequest(req, res) {
     return;
   }
 
-  if (await handleLocalImage(req, res)) {
+  if (handleAiImage(req, res) || await handleLocalImage(req, res)) {
     return;
   }
 
@@ -292,6 +294,7 @@ httpServer.listen(port, host, () => {
     }
   });
   ImsSync.startAll(() => broadcast('UPDATE_IMS'));
+  AiImages.onUpdate = () => broadcast('UPDATE_AI');
 });
 
 function shutdown() {

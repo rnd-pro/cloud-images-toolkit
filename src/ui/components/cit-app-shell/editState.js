@@ -295,7 +295,16 @@ export function getEditState(ui) {
     },
 
     onSaveAsOpen: () => {
-      ui.ref.saveAs.open(session.imgPath, ui.$.imageEdits.quality);
+      let { imgPath } = session;
+      let nameStart = imgPath.lastIndexOf('/') + 1;
+      let extensionStart = imgPath.lastIndexOf('.');
+      ui.ref.saveAs.open({
+        folder: imgPath.slice(0, nameStart),
+        name: `${imgPath.slice(nameStart, extensionStart)}-edited`,
+        format: imgPath.slice(extensionStart + 1).toLowerCase(),
+        quality: ui.$.imageEdits.quality,
+        onSave: ([newPath], quality) => ui.$.onEditsSaveAs(newPath, quality),
+      });
     },
 
     onEditsSaveAs: (/** @type {string} */ imgPath, /** @type {number} */ quality) => finishWith(async ({ collectionIndex }) => {

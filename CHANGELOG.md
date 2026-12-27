@@ -47,6 +47,7 @@ All notable changes to this project will be documented in this file.
 - Videos on Cloudflare Stream: the usual `<video>` tag with an MP4 file, its own player for videos with subtitles, private and unlisted videos. It needs an API token with the permission "Stream: Edit"
 - Videos can be moved from one video service to another, with their descriptions, tags, covers and subtitles. The old ones stay on their service, and widgets and stories are updated when you agree
 - "Check for problems" and `cit check` find videos that are lost on the video service. The dashboard can upload them again or remove them from the collection
+- AI tools: make images with Google Gemini from a prompt and reference images. The results stay in a local folder with their prompts until you save them to the collection or delete them. It needs your own API key, and Google charges for each image
 - Old versions of an image in the dashboard: compare them with the current one, go back to one of them, or delete them
 - `cit mcp`: an MCP server that lets AI agents find, describe and upload images, get the embed code, create widgets and stories. They can also describe and upload videos, add subtitles, choose covers and make widgets from videos. Deletion is off until you set `allowAgentDelete` for a collection, and videos are deleted only by you
 - An agent skill in `skills/cit`

@@ -2,6 +2,7 @@ import net from 'net';
 import { configHash, host, profiles } from './CFG.js';
 import { CONFIG_FILE, getConfigHash, readRawConfig } from './config.js';
 import { ConfigError } from './ConfigError.js';
+import { checkAiFolder } from './createAiConfig.js';
 import { createCollection } from './createCollection.js';
 import { checkVideoPaths, createVideoCollection } from './createVideoCollection.js';
 import { writeFileSafely } from './files.js';
@@ -96,6 +97,7 @@ export async function saveProfiles(changes, usedPort) {
     await run(index, async () => {
       await checkProfile(changes[index], index);
       checkVideoPaths(newProfiles, index);
+      checkAiFolder(newProfiles, index);
     });
   }
 

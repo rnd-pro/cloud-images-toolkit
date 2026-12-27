@@ -11,6 +11,9 @@ export class ImagePicker extends Picker {
 
   chooseText = 'Use image';
 
+  /** @type {(imgPaths: string[]) => void} */
+  #onAdd;
+
   init$ = {
     ...this.commonState,
     folder: '',
@@ -47,7 +50,7 @@ export class ImagePicker extends Picker {
 
   /** @param {string[]} imgPaths */
   onAdd(imgPaths) {
-    this.$['^onWidgetImagesAdd'](imgPaths);
+    this.#onAdd(imgPaths);
   }
 
   getItems() {
@@ -78,10 +81,12 @@ export class ImagePicker extends Picker {
   }
 
   /**
-   * @param {string} name - of the widget
+   * @param {string} name - of the widget, or of something else that gets the images
    * @param {string} place
+   * @param {(imgPaths: string[]) => void} onAdd
    */
-  open(name, place) {
+  open(name, place, onAdd) {
+    this.#onAdd = onAdd;
     this.#open('Add images to', name, place);
   }
 

@@ -3,6 +3,7 @@ import path from 'path';
 import { parseArgs } from 'util';
 import { CONFIG_FILE, readProfiles } from '../config.js';
 import { BUILT_IN_CDNS, resolveConnector } from '../connectors/index.js';
+import { withAiDefaults } from '../createAiConfig.js';
 import { writeFileSafely } from '../files.js';
 import { withVideoDefaults } from '../createVideoCollection.js';
 import { getPath } from '../getPath.js';
@@ -92,6 +93,7 @@ export async function init(args) {
 
   let profiles = readProfiles();
   let videos = profiles.filter(({ video }) => video).map(({ video }) => withVideoDefaults(video));
+  let aiConfigs = profiles.filter(({ ai }) => ai).map(({ ai }) => withAiDefaults(ai));
   let folders = [
     ...profiles.map(({ imgSrcFolder }) => imgSrcFolder),
     ...videos.map(({ srcFolder }) => srcFolder),
@@ -109,6 +111,10 @@ export async function init(args) {
       apiKeyPath,
     })),
     ...videos,
+    ...aiConfigs.map(({ folder, apiKeyPath }) => ({
+      srcFolder: folder,
+      apiKeyPath,
+    })),
   ].flatMap(({ srcFolder, apiKeyPath }) => [
     srcFolder && `${srcFolder.replace(/\/+$/, '')}/`,
     apiKeyPath,
