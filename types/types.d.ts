@@ -1,3 +1,6 @@
+/// <reference path="./ai.d.ts" />
+/// <reference path="./videos.d.ts" />
+
 declare type CloudImageDescriptor = {
   cdnId: string,
   /** ID for the CDN API, if it differs from the one in image URLs */
@@ -208,7 +211,6 @@ declare type CITConfig = {
   /** Name of a built-in connector or a path to a connector module, such as ./my-cdn.js */
   cdn?: CdnType | (string & {}),
   syncDataPath: string,
-  imsDataPath: string,
   imsDataFolder?: string,
   imsDataMinify?: boolean,
   imgSrcFolder: string,

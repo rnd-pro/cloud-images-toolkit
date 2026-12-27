@@ -82,7 +82,6 @@ export function createVideoCollection({ video }, name) {
     apiKeyEnv,
     // The connector reads it later, because CIT works with images without it
     apiKey: '',
-    imsDataPath: '',
     variants: [
       'cover',
     ],

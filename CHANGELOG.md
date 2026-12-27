@@ -17,6 +17,9 @@ All notable changes to this project will be documented in this file.
 - `cit` without a config asks for the CDN and creates a complete setup. Without a terminal it exits with an error instead of waiting for an answer
 - A second `cit` in the same project shows the address of the open dashboard. Before, both uploaded the same images
 - Cloudflare: the path of the local file is saved in the image metadata, as with custom URLs. Before, it was only the file name
+- Other projects can use only the commands and the types of the package. Files such as `cloud-images-toolkit/src/node/FolderSync.js` can not be imported any more, use `cit sync` and `cit check` in scripts
+- The dashboard returns the data of a collection only at its own address, such as `/sync-data/0.json`. Before, any address with `.json` returned the images of the first collection
+- JSDA-Kit is not installed any more, which makes the installation about a third smaller
 
 ### Added
 - Changes are shown at once in all opened dashboards, and the selection is kept

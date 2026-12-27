@@ -122,11 +122,6 @@ export class ImsSync {
     }
   }
 
-  /** @deprecated Use startAll() */
-  static start(onUpdateCallback) {
-    ImsSync.startAll(onUpdateCallback);
-  }
-
   /**
    * @param {string} hash
    * @param {any} data

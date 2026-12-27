@@ -232,26 +232,12 @@ export class FolderSync {
     return FolderSync.#videoStates.get(String(collectionIndex));
   }
 
-  /** @deprecated Use startAll() */
-  static start() {
-    FolderSync.startAll();
-  }
-
   /**
    * @param {CollectionId} [collectionIndex=0]
    * @returns {Readonly<Object<string, CloudImageDescriptor>>}
    */
   static getImages(collectionIndex = 0) {
     return SyncData.get(getCollection(collectionIndex).cfg).read();
-  }
-
-  /**
-   * @param {string} syncDataPath
-   * @param {Object<string, CloudImageDescriptor>} imgCloudData 
-   * @returns {Promise<void>}
-   */
-  static async writeSyncData(syncDataPath, imgCloudData) {
-    writeFileSafely(syncDataPath, JSON.stringify(imgCloudData, null, 2));
   }
 
   /**

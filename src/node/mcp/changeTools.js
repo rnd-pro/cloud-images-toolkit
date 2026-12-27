@@ -1,4 +1,4 @@
-import { getHash } from 'jsda-kit/iso/getHash.js';
+import { getHash } from '../../iso/getHash.js';
 import { validateConfig } from 'immersive-media-spots/lib/validateConfig.js';
 import { createVideoWidget } from '../../iso/createVideoWidget.js';
 import { createWidgetData, WIDGET_TYPES } from '../../iso/createWidgetData.js';

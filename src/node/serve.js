@@ -173,12 +173,6 @@ async function handleRequest(req, res) {
       name,
       imgSrcFolder,
     }))));
-  } else if (isGet && pathname.endsWith('ims-data.json')) {
-    // Legacy: return first collection's IMS data
-    reply(res, 'application/json', JSON.stringify(ImsSync.getList(0)));
-  } else if (isGet && pathname.endsWith('.json')) {
-    // Legacy: return first collection's sync data
-    reply(res, 'application/json', JSON.stringify(FolderSync.getImages()));
   } else {
     reply(res, 'text/plain', '🔴 ERROR', 404);
   }

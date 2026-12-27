@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test.describe('WebSocket Communication', () => {
   test('sync data endpoint returns valid JSON', async ({ request }) => {
-    let response = await request.get('/sync-data.json');
+    let response = await request.get('/sync-data/0.json');
     expect(response.status()).toBe(200);
     let contentType = response.headers()['content-type'];
     expect(contentType).toBe('application/json');

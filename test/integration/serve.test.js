@@ -98,12 +98,14 @@ describe('serve', () => {
     assert.ok(!body.includes('test-api-key'), 'API key must not be exposed to browser');
   });
 
-  it('GET /*.json returns sync data', async () => {
-    let res = await fetch(`http://localhost:${HTTP_PORT}/data.json`);
+  it('only the addresses of collections return data', async () => {
+    let res = await fetch(`http://localhost:${HTTP_PORT}/sync-data/0.json`);
     assert.equal(res.status, 200);
     assert.equal(res.headers.get('content-type'), 'application/json');
-    let data = await res.json();
-    assert.equal(typeof data, 'object');
+    assert.deepEqual(await res.json(), {});
+    for (let address of ['data.json', 'sync-data.json', 'ims-data.json', 'sync-data/7.json']) {
+      assert.equal((await fetch(`http://localhost:${HTTP_PORT}/${address}`)).status, 404, address);
+    }
   });
 
   it('GET /ims-files/*.json tells which widget files are damaged', async () => {

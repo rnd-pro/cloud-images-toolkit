@@ -25,7 +25,6 @@ function runTestScript(name, code) {
 }
 
 describe('FolderSync', () => {
-  let syncDataPath;
 
   before(() => {
     if (fs.existsSync(TMP_DIR)) {
@@ -33,10 +32,9 @@ describe('FolderSync', () => {
     }
     fs.mkdirSync(path.join(TMP_DIR, 'store'), { recursive: true });
 
-    syncDataPath = path.join(TMP_DIR, 'sync-data.json');
 
     let config = {
-      syncDataPath: syncDataPath,
+      syncDataPath: path.join(TMP_DIR, 'sync-data.json'),
       imsDataFolder: path.join(TMP_DIR, 'ims-widgets'),
       imgSrcFolder: path.join(TMP_DIR, 'store/'),
       apiKeyPath: './API_KEY',
@@ -74,48 +72,5 @@ console.log(JSON.stringify({ exists: fs.existsSync('${dirPath}') }));
 `);
     let parsed = JSON.parse(result.trim());
     assert.equal(parsed.exists, true);
-  });
-
-  it('writeSyncData writes JSON data to disk', () => {
-    let testData = {
-      './store/test.png': {
-        cdnId: 'abc123',
-        uploadDate: '2026-01-01',
-        imageName: 'test.png',
-        alt: '',
-        width: '100',
-        height: '100',
-        aspectRatio: '1/1',
-        srcFormat: 'PNG',
-      },
-    };
-
-    let result = runTestScript('test-writesync', `
-import FolderSync from '${FOLDERSYNC_URL}';
-import fs from 'fs';
-await FolderSync.writeSyncData('${syncDataPath}', ${JSON.stringify(testData)});
-let written = JSON.parse(fs.readFileSync('${syncDataPath}', 'utf8'));
-console.log(JSON.stringify({
-  ok: !!written['./store/test.png'],
-  cdnId: written['./store/test.png']?.cdnId,
-}));
-`);
-    let parsed = JSON.parse(result.trim());
-    assert.equal(parsed.ok, true);
-    assert.equal(parsed.cdnId, 'abc123');
-  });
-
-  it('writeSyncData rejects on write failure', () => {
-    let result = runTestScript('test-writefail', `
-import FolderSync from '${FOLDERSYNC_URL}';
-try {
-  await FolderSync.writeSyncData('/nonexistent/readonly/path/data.json', {});
-  console.log(JSON.stringify({ rejected: false }));
-} catch (e) {
-  console.log(JSON.stringify({ rejected: true }));
-}
-`);
-    let parsed = JSON.parse(result.trim());
-    assert.equal(parsed.rejected, true);
   });
 });

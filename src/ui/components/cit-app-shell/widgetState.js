@@ -1,4 +1,4 @@
-import { getHash } from 'jsda-kit/iso/getHash.js';
+import { getHash } from '../../../iso/getHash.js';
 import { configs } from '../../../node/CFG.js';
 import { createVideoWidget } from '../../../iso/createVideoWidget.js';
 import { createWidgetData } from '../../../iso/createWidgetData.js';
