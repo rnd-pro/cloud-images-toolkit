@@ -8,6 +8,10 @@ cit-video-panel {
     display: contents;
   }
 
+  cit-preview[opened] {
+    cursor: auto;
+  }
+
   [error] {
     color: var(--color-warning);
     font-size: var(--text-min);

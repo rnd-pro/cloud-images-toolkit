@@ -50,9 +50,9 @@ export class CitLeftPanel extends Symbiote {
         this.$.canRedo = isEditing && this.$['^canRedoStory'];
       });
     });
-    ['openedId', 'isMapShown'].forEach((name) => {
+    ['openedId', 'isMapShown', 'isVideoShown', 'videoFile'].forEach((name) => {
       this.sub(`^${name}`, () => {
-        this.$.canZoom = Boolean(this.$['^openedId']) || this.$['^isMapShown'];
+        this.$.canZoom = this.$['^isVideoShown'] ? Boolean(this.$['^videoFile']) : Boolean(this.$['^openedId']) || this.$['^isMapShown'];
       });
     });
     ['editTool', 'editPicture'].forEach((name) => {
@@ -137,7 +137,7 @@ CitLeftPanel.template = html`
       title="Watermark">${icon('branding_watermark')}</button>
     <hr>
   </div>
-  <div ui-ctx="images stories" ${{'@hidden': '!canZoom'}}>
+  <div ui-ctx="images stories video" ${{'@hidden': '!canZoom'}}>
     <button round
       ${{onclick: '^onZoomOut'}}
       title="Zoom Out">${icon('zoom_out')}</button>
@@ -165,6 +165,12 @@ CitLeftPanel.template = html`
     <button round
       ${{onclick: '^onTabOpen'}}
       title="Open in a New Tab">${icon('open_in_new')}</button>
+  </div>
+  <div ui-ctx="video" ${{'@hidden': '!^openedId'}}>
+    <hr ${{'@hidden': '!canZoom'}}>
+    <button round
+      ${{onclick: '^onVideoPageOpen'}}
+      title="Open on YouTube">${icon('open_in_new')}</button>
   </div>
   <div ui-ctx="images video" ${{'@hidden': '!^isBrowsing'}}>
     <button round

@@ -15,6 +15,7 @@ const DEFAULTS = {
   isStorySortReversed: false,
   /** Embed code for `ims-viewer`, which loads the widget by its type */
   isCommonViewer: true,
+  isVideoMuted: false,
   tileSize: 140,
   /** Background of the previews: dark, grey, checker or light */
   ground: 'dark',

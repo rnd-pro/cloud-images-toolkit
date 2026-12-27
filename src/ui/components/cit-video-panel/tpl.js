@@ -5,7 +5,7 @@ import { VISIBILITY_NAMES } from '../../videoFacts.js';
 export const template = html`
 <details toolbar block="video">
   <summary>{{caption}}<b ${{textContent: 'subject', '@title': 'subject'}}></b></summary>
-  <cit-preview ${{'@hidden': '!hasPreview', '$.size': 'previewSize', '$.content': 'previewContent', onclick: '^onSelectionOpen'}}></cit-preview>
+  <cit-preview ${{'@hidden': '!hasPreview', '$.size': 'previewSize', '$.content': 'previewContent', '@opened': '^isVideoShown', onclick: '^onSelectionOpen'}}></cit-preview>
   <div thumbs itemize="thumbs" item-tag="cit-preview" ${{'@hidden': '!hasThumbs'}}></div>
   <div error ${{'@hidden': '!error'}}>{{error}}</div>
   <cit-facts ${{'$.facts': 'facts'}}></cit-facts>
@@ -13,6 +13,11 @@ export const template = html`
     <div note>{{changedText}}</div>
     <button ${{onclick: '^onChangedUpload'}}>${icon('upload')}{{changedAction}}</button>
   </div>
+</details>
+
+<details toolbar block="video-cover" ${{'@hidden': '!isOne'}}>
+  <summary>Cover</summary>
+  <cit-video-cover></cit-video-cover>
 </details>
 
 <details toolbar block="video-visibility" ${{'@hidden': '!hasSelection'}}>
@@ -36,7 +41,7 @@ export const template = html`
 <details toolbar block="video-code" ${{'@hidden': '!isOne'}}>
   <summary>Links and code</summary>
   <div controls grow>
-    <button ${{onclick: '^onSelectionOpen'}}>${icon('open_in_new')}YouTube</button>
+    <button ${{onclick: '^onVideoPageOpen'}}>${icon('open_in_new')}YouTube</button>
     <button ${{onclick: 'onLinkCopy'}}>${icon('link')}Copy link</button>
   </div>
   <pre><code>{{playerCode}}</code></pre>

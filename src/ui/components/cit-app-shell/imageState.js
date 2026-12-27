@@ -9,6 +9,9 @@ export function getImageState(ui) {
     if (ui.$.isMapShown) {
       return ui.ref.storyMap;
     }
+    if (ui.$.isVideoShown) {
+      return ui.ref.videoViewer;
+    }
     return ui.$.isEditorShown ? ui.ref.imageEditor : ui.ref.viewer;
   };
 
@@ -31,6 +34,9 @@ export function getImageState(ui) {
     },
 
     onSelectionOpen: () => {
+      if (ui.$.openedId) {
+        return;
+      }
       let selected = new Set(ui.$.selection);
       let items = ui.$.gridItems.filter(({ content }) => {
         return content.length && content.every((imgPath) => selected.has(imgPath));

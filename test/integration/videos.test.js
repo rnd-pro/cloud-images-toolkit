@@ -1,63 +1,12 @@
-import { after, describe, it } from 'node:test';
+import { after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'crypto';
 import fs from 'fs';
-import path from 'path';
 import WebSocket from 'ws';
-import { FakeYouTube } from './FakeYouTube.js';
-import { PROJECT_ROOT, TestProject, sendCommand, waitUntil } from './TestProject.js';
+import { sendCommand, waitUntil } from './TestProject.js';
+import { getTmpDir, testVideos } from './testVideos.js';
 
-const TMP_DIR = path.join(PROJECT_ROOT, 'TMP/test-videos');
-
-/**
- * @typedef {Object} VideoTest
- * @property {TestProject} project
- * @property {FakeYouTube} youtube
- * @property {(name: string) => string} getVideoPath
- * @property {() => Record<string, CloudImageDescriptor>} readVideos
- * @property {string} keyPath
- * @property {string} dataPath
- */
-
-/**
- * @param {string} name
- * @param {(test: VideoTest) => Promise<void>} run
- */
-function testVideos(name, run) {
-  it(name, async () => {
-    let project = new TestProject(path.join(TMP_DIR, name.replaceAll(/\W+/g, '-')));
-    let youtube = new FakeYouTube();
-    let dataPath = path.join(project.folder, 'cit-video-data.json');
-    try {
-      await project.create();
-      await youtube.start();
-      project.changeConfig((config) => ({
-        ...config,
-        video: {
-          service: 'youtube',
-          apiUrl: youtube.url,
-        },
-      }));
-      fs.mkdirSync(path.join(project.folder, 'cit-videos'));
-      let keyPath = path.join(project.folder, 'CIT_YOUTUBE_KEY');
-      fs.writeFileSync(keyPath, JSON.stringify({
-        ...youtube.client,
-        refresh_token: youtube.refreshToken,
-      }));
-      await run({
-        project,
-        youtube,
-        keyPath,
-        dataPath,
-        getVideoPath: (fileName) => path.join(project.folder, 'cit-videos', fileName),
-        readVideos: () => fs.existsSync(dataPath) ? JSON.parse(fs.readFileSync(dataPath, 'utf8')) : {},
-      });
-    } finally {
-      await project.destroy();
-      youtube.stop();
-    }
-  });
-}
+const TMP_DIR = getTmpDir('test-videos');
 
 // Every new file is checked for some seconds, so the tests wait for that at the same time
 describe('videos', {
@@ -68,7 +17,7 @@ describe('videos', {
     force: true,
   }));
 
-  testVideos('the sign-in stays in the key file', async ({ project, youtube, keyPath }) => {
+  testVideos(TMP_DIR, 'the sign-in stays in the key file', async ({ project, youtube, keyPath }) => {
     fs.writeFileSync(keyPath, JSON.stringify(youtube.client));
     await project.withDashboard(async (port) => {
       let target = {
@@ -93,7 +42,7 @@ describe('videos', {
     });
   });
 
-  testVideos('an upload goes on after a lost connection', async ({ project, youtube, getVideoPath, readVideos }) => {
+  testVideos(TMP_DIR, 'an upload goes on after a lost connection', async ({ project, youtube, getVideoPath, readVideos }) => {
     let content = crypto.randomBytes(9 * 1024 * 1024);
     youtube.lostConnections = 1;
     fs.writeFileSync(getVideoPath('Pump tour.mp4'), content);
@@ -111,7 +60,7 @@ describe('videos', {
     assert.equal(youtube.uploads.size, 0);
   });
 
-  testVideos('a changed video waits for the user', async ({ project, youtube, getVideoPath, readVideos }) => {
+  testVideos(TMP_DIR, 'a changed video waits for the user', async ({ project, youtube, getVideoPath, readVideos }) => {
     let imgPath = './cit-videos/a.mp4';
     fs.writeFileSync(getVideoPath('a.mp4'), 'first');
     await project.start();
@@ -134,7 +83,7 @@ describe('videos', {
     assert.equal((await project.call('getVideos', '0-video'))[imgPath].localFile, undefined);
   });
 
-  testVideos('a changed video is marked before the uploads', async ({ project, youtube, dataPath, getVideoPath }) => {
+  testVideos(TMP_DIR, 'a changed video is marked before the uploads', async ({ project, youtube, dataPath, getVideoPath }) => {
     fs.writeFileSync(dataPath, JSON.stringify({
       './cit-videos/a.mp4': {
         cdnId: 'video-0',
@@ -161,7 +110,7 @@ describe('videos', {
     });
   });
 
-  testVideos('changes are shown while another video is uploaded', async ({ project, youtube, dataPath, getVideoPath }) => {
+  testVideos(TMP_DIR, 'changes are shown while another video is uploaded', async ({ project, youtube, dataPath, getVideoPath }) => {
     let imgPath = './cit-videos/a.mp4';
     fs.writeFileSync(dataPath, JSON.stringify({
       [imgPath]: {
@@ -183,7 +132,7 @@ describe('videos', {
     });
   });
 
-  testVideos('a video is ready while the next one is uploaded', async ({ project, youtube, getVideoPath, readVideos }) => {
+  testVideos(TMP_DIR, 'a video is ready while the next one is uploaded', async ({ project, youtube, getVideoPath, readVideos }) => {
     fs.writeFileSync(getVideoPath('a.mp4'), 'first');
     fs.writeFileSync(getVideoPath('b.mp4'), 'second');
     youtube.partPause = 1500;
@@ -192,7 +141,7 @@ describe('videos', {
     assert.equal(youtube.uploads.size, 1);
   });
 
-  testVideos('the command line does not wait for the processing', async ({ project, youtube, getVideoPath, readVideos }) => {
+  testVideos(TMP_DIR, 'the command line does not wait for the processing', async ({ project, youtube, getVideoPath, readVideos }) => {
     fs.writeFileSync(getVideoPath('a.mp4'), 'content');
     youtube.uploadStatus = 'uploaded';
     let { code } = await project.runCit('sync');
@@ -200,7 +149,7 @@ describe('videos', {
     assert.equal(readVideos()['./cit-videos/a.mp4'].state, 'processing');
   });
 
-  testVideos('old data does not replace the data of a processed video', async ({ project, getVideoPath, readVideos }) => {
+  testVideos(TMP_DIR, 'old data does not replace the data of a processed video', async ({ project, getVideoPath, readVideos }) => {
     let imgPath = './cit-videos/a.mp4';
     fs.writeFileSync(getVideoPath('a.mp4'), 'content');
     await project.withDashboard(async (port) => {
@@ -216,7 +165,7 @@ describe('videos', {
     });
   });
 
-  testVideos('a moved video is not uploaded again', async ({ project, youtube, getVideoPath, readVideos }) => {
+  testVideos(TMP_DIR, 'a moved video is not uploaded again', async ({ project, youtube, getVideoPath, readVideos }) => {
     fs.writeFileSync(getVideoPath('a.mp4'), 'content');
     await project.start();
     await waitUntil(() => readVideos()['./cit-videos/a.mp4']?.duration === 65);

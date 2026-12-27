@@ -70,11 +70,12 @@ export function getVersionState(ui) {
       let { versionId, selection } = ui.$;
       let [imgPath] = selection;
       let versions = getImage().oldVersions.filter(({ cdnId }) => !versionId || cdnId === versionId);
-      let { widgetNames } = await ui.$.findWidgetUses(new Map(versions.map(({ cdnId }) => [cdnId, imgPath])));
+      let { widgetNames, videoNames } = await ui.$.findImageUses(new Map(versions.map(({ cdnId }) => [cdnId, imgPath])));
       let isAgreed = await ui.$.ask(getVersionsQuestion({
         subject: versions.length === 1 ? `the version of ${formatDate(versions[0].uploadDate)}` : getCountText(versions.length, 'old version'),
         pictures: versions.map(({ cdnId }) => ui.$.getVersionPreview(cdnId, PREVIEW_SIZE)),
         widgetNames,
+        videoNames,
         isVideo: isVideoId(ui.$.libraryId),
       }));
       if (isAgreed) {

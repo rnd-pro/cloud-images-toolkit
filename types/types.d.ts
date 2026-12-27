@@ -18,85 +18,6 @@ declare type CloudImageDescriptor = {
   srcFormat: string,
 } & Partial<VideoFields>;
 
-/** Videos have the same data as images, and these fields */
-declare type VideoFields = {
-  /** Bytes */
-  fileSize: number,
-  /** Seconds */
-  duration: number,
-  visibility: VideoVisibility,
-  /** The service has the file, but the video can not be played yet, or never. A ready video has no state */
-  state: 'processing' | 'failed',
-  /** Why the service can not process the file */
-  error: string,
-  /** Only for the dashboard, it is not saved: how the file on this computer differs from the uploaded one */
-  localFile: 'changed' | 'old' | 'none',
-};
-
-declare type VideoVisibility = 'private' | 'unlisted' | 'public';
-
-/** What the service knows about a video */
-declare type VideoInfo = {
-  state: 'processing' | 'ready' | 'failed',
-  /** From 0 to 1 */
-  progress?: number,
-  error?: string,
-  duration?: number,
-  width?: number,
-  height?: number,
-  visibility?: VideoVisibility,
-};
-
-declare type VideoAccount = {
-  isConnected: boolean,
-  /** The service knows this installation of CIT */
-  canSignIn: boolean,
-  /** Name of the channel */
-  name?: string,
-  /** What the user has to do before the sign-in, or why the last one does not work any more */
-  error?: string,
-};
-
-declare type VideoUploadSource = {
-  filePath: string,
-  fileSize: number,
-  sha256: string,
-  title: string,
-  alt: string,
-  tags: string[],
-  visibility: VideoVisibility,
-  /** The previous video of a changed file, its texts are used for the new one */
-  oldId?: string,
-  onProgress: (progress: number) => void,
-};
-
-declare type VideoConfig = {
-  service: 'youtube',
-  srcFolder?: string,
-  syncDataPath?: string,
-  /** For YouTube it is the file of an OAuth client from Google Cloud, CIT adds the sign-in to it */
-  apiKeyPath?: string,
-  apiKeyEnv?: string,
-  /** Another address of the API, for example of a proxy */
-  apiUrl?: string,
-};
-
-/** All methods get the config of the videos, see `createVideoCollection.js` */
-declare type VideoConnector = {
-  name: string,
-  /** Adds the public addresses to the config */
-  applyDefaults: (cfg: CITConfig) => void,
-  getAccount: (cfg: CITConfig, request: CdnRequest) => Promise<VideoAccount>,
-  /** `result` is ready after the user has allowed the access at the address */
-  signIn: (cfg: CITConfig, request: CdnRequest) => Promise<{ url: string, result: Promise<void> }>,
-  upload: (video: VideoUploadSource, cfg: CITConfig, request: CdnRequest) => Promise<CdnUploadResult>,
-  /** Videos that the service does not have are not in the result. `isFull` adds the progress and the size of the picture */
-  getInfo: (cdnIds: string[], cfg: CITConfig, request: CdnRequest, isFull: boolean) => Promise<Record<string, VideoInfo>>,
-  setVisibility: (cdnId: string, visibility: VideoVisibility, cfg: CITConfig, request: CdnRequest) => Promise<void>,
-  /** A video that is already deleted is not an error */
-  remove: CdnConnector['remove'],
-};
-
 declare type CdnType = 'cloudflare' | 'cloudinary' | 'imagekit' | 'bunny';
 
 declare type CdnUploadResult = {
@@ -319,6 +240,8 @@ declare type Collection = {
   connector: CdnConnector,
   /** Only for videos */
   videoConnector?: VideoConnector,
+  /** Only for videos: the images with their covers */
+  images?: Collection,
 };
 
 /** A file of the collection that can be uploaded */
@@ -449,7 +372,7 @@ declare type StoryFolder = {
   error?: string,
 };
 
-declare type WsCmdType = 'HELLO' | 'FETCH' | 'REMOVE' | 'UPDATE' | 'EDIT' | 'TEXT' | 'SAVE_IMS' | 'PUB_DATA_IMG' | 'DELETE_IMS' | 'UPDATE_IMS' | 'SAVE_STORY' | 'DELETE_STORY' | 'SAVE_CONFIG' | 'RELOAD' | 'SYNC' | 'RESULT' | 'ACTIVITY' | 'RETRY' | 'DISCARD' | 'CLEAR_ACTIVITY' | 'CHECK' | 'UPLOAD_AGAIN' | 'RESTORE_VERSION' | 'DELETE_VERSIONS' | 'UPLOAD_CHANGED' | 'GET_ACCOUNT' | 'SIGN_IN' | 'SET_VISIBILITY';
+declare type WsCmdType = 'HELLO' | 'FETCH' | 'REMOVE' | 'UPDATE' | 'EDIT' | 'TEXT' | 'SAVE_IMS' | 'PUB_DATA_IMG' | 'DELETE_IMS' | 'UPDATE_IMS' | 'SAVE_STORY' | 'DELETE_STORY' | 'SAVE_CONFIG' | 'RELOAD' | 'SYNC' | 'RESULT' | 'ACTIVITY' | 'RETRY' | 'DISCARD' | 'CLEAR_ACTIVITY' | 'CHECK' | 'UPLOAD_AGAIN' | 'RESTORE_VERSION' | 'DELETE_VERSIONS' | 'UPLOAD_CHANGED' | 'GET_ACCOUNT' | 'SIGN_IN' | 'SET_VISIBILITY' | 'SET_COVER';
 
 declare type WsMsg = {
   cmd: WsCmdType,

@@ -28,7 +28,13 @@ for (let [i, profile] of profiles.entries()) {
     checkVideoPaths(profiles, i);
     let videos = createVideoCollection(cfg, cfg.name);
     if (videos) {
-      videoCollections.set(getVideoId(i), videos);
+      videoCollections.set(getVideoId(i), {
+        ...videos,
+        images: {
+          cfg,
+          connector,
+        },
+      });
     }
     if (cfg.cdn) {
       console.log(`✅ [${label}] CDN connector: ${connector.name || cfg.cdn}`);

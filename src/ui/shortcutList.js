@@ -61,6 +61,15 @@ export const SHORTCUT_COLUMNS = [
       ],
     },
     {
+      name: 'Opened video',
+      rows: [
+        ['Play, pause', ['Space']],
+        ['Previous, next frame', ['←', '→']],
+        ['One second back, forward', [SHIFT, '←', '→']],
+        ['Sound', ['M']],
+      ],
+    },
+    {
       name: 'Editors of images, widgets and stories',
       rows: [
         ['Save', [COMMAND, 'S']],

@@ -1,7 +1,5 @@
 import { isVideoId } from '../../../iso/collectionId.js';
-import { fillTpl } from '../../../iso/fillTpl.js';
 import { getVideosQuestion } from '../../deleteQuestions.js';
-import { getLibraryConfig } from '../../library.js';
 import { WsClient } from '../../WsClient.js';
 
 /**
@@ -62,17 +60,6 @@ export function getVideoState(ui) {
         page.location.href = answer.url;
       } else {
         page.close();
-      }
-    },
-
-    onVideoOpen: (/** @type {import('../../getGridItems.js').GridItem} */ { id, isFolder }) => {
-      let { cdnId } = ui.$.images[id] || {};
-      if (isFolder) {
-        ui.$.onFolderOpen(id);
-      } else if (cdnId) {
-        window.open(fillTpl(getLibraryConfig(ui.$.libraryId).pageUrlTemplate, {
-          UID: cdnId,
-        }), '_blank', 'noopener');
       }
     },
 

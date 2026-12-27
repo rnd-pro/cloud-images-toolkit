@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { getCollectionIndex } from '../iso/collectionId.js';
 import { getSrcFolder } from '../iso/getSrcFolder.js';
 import { runLimited } from '../iso/runLimited.js';
 import { Activity } from './Activity.js';
@@ -194,8 +195,18 @@ export class FolderSync {
    */
   static getVideos(collectionIndex) {
     let { localStates } = FolderSync.#getSync(collectionIndex);
-    return Object.fromEntries(Object.entries(FolderSync.getImages(collectionIndex)).map(([imgPath, video]) => [imgPath, {
+    let imagePaths = new Map(Object.entries(FolderSync.getImages(getCollectionIndex(collectionIndex))).flatMap(([imgPath, image]) => {
+      return getVersions(image).map(({ cdnId }) => [cdnId, imgPath]);
+    }));
+    return Object.fromEntries(Object.entries(FolderSync.getImages(collectionIndex)).map(([imgPath, { cover, ...video }]) => [imgPath, {
       ...video,
+      // Without its image the cover is only on the service
+      ...(imagePaths.has(cover?.cdnId) && {
+        cover: {
+          ...cover,
+          imgPath: imagePaths.get(cover.cdnId),
+        },
+      }),
       localFile: localStates[imgPath],
     }]));
   }
@@ -229,6 +240,15 @@ export class FolderSync {
       failed: errors.length,
       errors,
     };
+  }
+
+  /**
+   * Sends the covers that are chosen for the videos
+   * @param {CollectionId} collectionIndex
+   */
+  static async sendCovers(collectionIndex) {
+    FolderSync.#getSync(collectionIndex);
+    await FolderSync.#videoStates.get(String(collectionIndex)).sendCovers();
   }
 
   /** @deprecated Use startAll() */
@@ -413,14 +433,14 @@ export class FolderSync {
   /**
    * @param {string} filePath
    * @param {CollectionId} [collectionIndex=0]
-   * @returns {Uint8Array | null} content of a local image
+   * @returns {string} empty if the collection has no such local file
    */
-  static readFile(filePath, collectionIndex = 0) {
+  static findFile(filePath, collectionIndex = 0) {
     let { cfg } = getCollection(collectionIndex);
     let imgPath = getImgPath(cfg, filePath);
     // A link can lead out of the folder
     let isAvailable = fs.existsSync(imgPath) && isInsideFolder(fs.realpathSync(cfg.imgSrcFolder), fs.realpathSync(imgPath));
-    return isAvailable ? fs.readFileSync(imgPath) : null;
+    return isAvailable ? imgPath : '';
   }
 
   /**

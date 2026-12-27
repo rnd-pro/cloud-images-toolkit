@@ -30,14 +30,29 @@ function getUseFacts(subject, userNames, userType = 'widget') {
 }
 
 /**
+ * @param {string[]} videoNames - videos with the deleted images as covers
+ * @returns {import('./components/cit-question/cit-question.js').QuestionFact[]}
+ */
+function getCoverFacts(videoNames) {
+  return videoNames.length ? [
+    {
+      icon: 'error',
+      text: `Cover of ${getCountText(videoNames.length, 'video')}: ${getNames(videoNames)}`,
+      isWarning: true,
+    },
+  ] : [];
+}
+
+/**
  * @param {Object} options
  * @param {string[]} options.imgPaths
  * @param {number} options.oldVersionCount
  * @param {number} options.usedCount - images that are used in widgets
  * @param {string[]} options.widgetNames
+ * @param {string[]} options.videoNames
  * @returns {Question}
  */
-export function getImagesQuestion({ imgPaths, oldVersionCount, usedCount, widgetNames }) {
+export function getImagesQuestion({ imgPaths, oldVersionCount, usedCount, widgetNames, videoNames }) {
   let { length } = imgPaths;
   let isOne = length === 1;
   let versions = oldVersionCount ? ` with ${getCountText(oldVersionCount, 'old version')}` : '';
@@ -51,6 +66,7 @@ export function getImagesQuestion({ imgPaths, oldVersionCount, usedCount, widget
         text: `From the CDN${versions}, from the disk and from the collection`,
       },
       ...getUseFacts(isOne ? 'It is' : `${usedCount} of them ${usedCount === 1 ? 'is' : 'are'}`, widgetNames),
+      ...getCoverFacts(videoNames),
       {
         icon: 'link',
         text: `Pages that use ${isOne ? 'it' : 'them'} will show broken pictures`,
@@ -100,10 +116,11 @@ export function getVideosQuestion({ imgPaths, oldVersionCount }) {
  * @param {string} options.subject
  * @param {string[]} options.pictures
  * @param {string[]} options.widgetNames
+ * @param {string[]} options.videoNames
  * @param {boolean} [options.isVideo]
  * @returns {Question}
  */
-export function getVersionsQuestion({ subject, pictures, widgetNames, isVideo }) {
+export function getVersionsQuestion({ subject, pictures, widgetNames, videoNames, isVideo }) {
   let isOne = pictures.length === 1;
   return {
     title: 'Delete',
@@ -115,6 +132,7 @@ export function getVersionsQuestion({ subject, pictures, widgetNames, isVideo })
         text: `From ${isVideo ? 'YouTube' : 'the CDN'}, the current version stays`,
       },
       ...getUseFacts(isOne ? 'It is' : 'They are', widgetNames),
+      ...getCoverFacts(videoNames),
       {
         icon: 'link',
         text: `Pages that still use ${isOne ? 'it' : 'them'} will show ${isVideo ? 'an error' : 'a broken picture'}`,

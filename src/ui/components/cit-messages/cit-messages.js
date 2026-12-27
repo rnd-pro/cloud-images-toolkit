@@ -63,6 +63,17 @@ cit-messages {
   max-height: calc(100% - 24px);
   overflow: auto;
 
+  /* Nothing may lie over the player of YouTube */
+  cit-dropzone:has(iframe) + & {
+    position: static;
+    align-self: flex-end;
+    margin: 0 12px;
+
+    &:has(cit-message) {
+      margin: 8px 12px;
+    }
+  }
+
   cit-message {
     display: grid;
     grid-template-columns: var(--icon-size-min) minmax(0, 1fr) var(--ui-size-min);

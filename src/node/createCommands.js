@@ -4,6 +4,7 @@ import { getCollection } from './CFG.js';
 import FolderSync from './FolderSync.js';
 import ImsSync from './ImsSync.js';
 import { saveProfiles } from './saveProfiles.js';
+import { setCover } from './setCover.js';
 import { StorySync } from './StorySync.js';
 import { deleteVersions, restoreVersion } from './versionActions.js';
 
@@ -77,6 +78,12 @@ export function createCommands(send, sendToOthers, getPort) {
       if (failed) {
         send('TEXT', `🔴 Videos that are not changed: ${failed}. ${errors[0]}`);
       }
+    },
+    SET_COVER: async (data) => {
+      await setCover(data);
+      send('UPDATE');
+      sendToOthers('UPDATE');
+      await FolderSync.sendCovers(data.collectionIndex);
     },
     UPLOAD_AGAIN: async (data) => FolderSync.uploadAgain(data.selection, data.collectionIndex),
     CHECK: async ({ collectionIndex }) => checkCollection(getCollection(collectionIndex), {

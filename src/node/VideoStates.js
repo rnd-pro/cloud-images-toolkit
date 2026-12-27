@@ -3,6 +3,7 @@ import { getAspectRatio } from '../iso/getAspectRatio.js';
 import { Activity } from './Activity.js';
 import { getErrorMessage } from './request.js';
 import { SyncData } from './SyncData.js';
+import { VideoCovers } from './VideoCovers.js';
 
 /** Pauses between the questions to the service, in milliseconds. A long video is processed for hours */
 const FIRST_PAUSE = 5000;
@@ -53,6 +54,8 @@ export class VideoStates {
   #activity;
   /** @type {() => void} */
   #onChange;
+  /** @type {VideoCovers} */
+  #covers;
   #isWatching = false;
 
   /**
@@ -64,6 +67,7 @@ export class VideoStates {
     this.#onChange = onChange;
     this.#syncData = SyncData.get(collection.cfg);
     this.#activity = Activity.get(collection.cfg);
+    this.#covers = new VideoCovers(collection, onChange);
   }
 
   /** @param {(video: CloudImageDescriptor) => boolean} filter */
@@ -111,11 +115,14 @@ export class VideoStates {
     if (Object.keys(changed).length) {
       this.#syncData.update((data) => {
         Object.keys(changed).filter((path) => data[path]?.cdnId === changed[path].cdnId).forEach((path) => {
-          let { alt, tags } = data[path];
+          let { alt, tags, cover } = data[path];
           data[path] = {
             ...changed[path],
             alt,
             tags,
+            ...(cover && {
+              cover,
+            }),
           };
         });
       });
@@ -133,34 +140,50 @@ export class VideoStates {
     }
   }
 
-  /** Asks the service until all videos are processed. A call during the work changes nothing */
+  /** A new cover does not wait for the next question to the service */
+  async sendCovers() {
+    await this.#covers.send();
+    this.watch();
+  }
+
+  /** Asks the service until all videos are processed and have their covers. A call during the work changes nothing */
   async watch() {
     if (this.#isWatching) {
       return;
     }
     this.#isWatching = true;
+    try {
+      await this.#follow();
+    } catch (error) {
+      console.error(`🔴 [${this.#collection.cfg.name}] The videos are not checked:`, getErrorMessage(error));
+    }
+    this.#isWatching = false;
+  }
+
+  async #follow() {
     let pause = FIRST_PAUSE;
     while (true) {
       let tasks = new Map(this.#activity.tasks.filter(({ state }) => state !== 'done').map((task) => [task.imgPath, task]));
       // A new version that is being uploaded gets its own state later
       let paths = this.#findPaths(isUnknown).filter((path) => tasks.get(path)?.type !== 'upload');
-      if (!paths.length) {
-        break;
-      }
+      let isStopped = !paths.length;
       let added = paths.filter((path) => tasks.get(path)?.state !== 'running');
       if (added.length) {
         this.#activity.add(added, 'process');
         pause = FIRST_PAUSE;
       }
       try {
-        await this.#update(paths, true);
+        if (paths.length) {
+          await this.#update(paths, true);
+        }
       } catch (error) {
         let message = getErrorMessage(error);
         console.error(`🔴 [${this.#collection.cfg.name}] The state of the videos is unknown:`, message);
         paths.forEach((path) => this.#activity.update(path, error.isFinal ? 'failed' : 'running', message));
-        if (error.isFinal) {
-          break;
-        }
+        isStopped = Boolean(error.isFinal);
+      }
+      if (await this.#covers.send() && isStopped) {
+        break;
       }
       await waitFor(pause, null, {
         // `cit sync` ends after the uploads, the dashboard asks again later
@@ -168,7 +191,6 @@ export class VideoStates {
       });
       pause = Math.min(pause * 1.5, MAX_PAUSE);
     }
-    this.#isWatching = false;
   }
 
 }

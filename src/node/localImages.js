@@ -1,6 +1,8 @@
+import fs from 'fs';
 import { isVideoId } from '../iso/collectionId.js';
 import { getCollection } from './CFG.js';
 import FolderSync from './FolderSync.js';
+import { sendVideo } from './sendVideo.js';
 import { readVersion, saveEditedImage } from './versionActions.js';
 
 const URL_PATTERN = /^\/local-images\/(\d+(?:-video)?)$/;
@@ -43,15 +45,19 @@ async function saveImage({ imgPath, collectionIndex, params }, imgBytes) {
  * @returns {Promise<Uint8Array | null>}
  */
 async function readImage({ imgPath, collectionIndex, params }) {
-  return params.has('version') ? readVersion(getCollection(collectionIndex), {
-    imgPath,
-    cdnId: params.get('version'),
-  }) : FolderSync.readFile(imgPath, collectionIndex);
+  if (params.has('version')) {
+    return readVersion(getCollection(collectionIndex), {
+      imgPath,
+      cdnId: params.get('version'),
+    });
+  }
+  let filePath = FolderSync.findFile(imgPath, collectionIndex);
+  return filePath ? fs.readFileSync(filePath) : null;
 }
 
 /**
  * Files of the image folder: `/local-images/<collection>?path=<image path>`.
- * The dashboard shows images before they are uploaded and saves new files here, also videos. With `version=<CDN ID>`
+ * The dashboard shows images before they are uploaded, plays videos and saves new files here. With `version=<CDN ID>`
  * it gets the original file of a version, and with `edits=<JSON>` an edited image is saved as a new version
  * @param {import('http').IncomingMessage} req
  * @param {import('http').ServerResponse} res
@@ -62,10 +68,6 @@ export async function handleLocalImage(req, res) {
   let [, collectionIndex] = pathname.match(URL_PATTERN) || [];
   let imgPath = searchParams.get('path');
   if (!collectionIndex || !imgPath || !['GET', 'PUT'].includes(req.method)) {
-    return false;
-  }
-
-  if (isVideoId(collectionIndex) && req.method === 'GET') {
     return false;
   }
 
@@ -87,6 +89,13 @@ export async function handleLocalImage(req, res) {
       });
       res.end(answer && JSON.stringify(answer));
       return true;
+    }
+    if (isVideoId(collectionIndex)) {
+      let filePath = FolderSync.findFile(imgPath, collectionIndex);
+      if (filePath) {
+        await sendVideo(req, res, filePath);
+      }
+      return Boolean(filePath);
     }
     content = await readImage(request);
   } catch (error) {

@@ -11,9 +11,9 @@ import { SyncData } from './SyncData.js';
 /**
  * @param {string} imgPath
  * @param {CloudImageDescriptor} image
- * @returns {Promise<boolean>}
+ * @returns {Promise<boolean>} true if the local file is not uploaded
  */
-async function hasNewContent(imgPath, image) {
+export async function hasNewContent(imgPath, image) {
   let sha256 = await getFileHash(imgPath);
   return !getVersions(image).some((version) => version.sha256 === sha256);
 }

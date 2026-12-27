@@ -1,20 +1,12 @@
 import path from 'path';
 import { ConfigError } from './ConfigError.js';
 import { youtube } from './connectors/youtube.js';
+import { VIDEO_TYPES } from './sendVideo.js';
 
 /** @type {Record<string, VideoConnector>} */
 const VIDEO_CONNECTORS = {
   youtube,
 };
-
-const VIDEO_TYPES = [
-  'mp4',
-  'mov',
-  'm4v',
-  'webm',
-  'mkv',
-  'avi',
-];
 
 /** @type {Omit<VideoConfig, 'service'>} */
 export const VIDEO_DEFAULTS = {
@@ -47,7 +39,7 @@ export function createVideoCollection({ video }, name) {
   let cfg = {
     name: `${name}, videos`,
     imgSrcFolder: srcFolder,
-    imgTypes: VIDEO_TYPES,
+    imgTypes: Object.keys(VIDEO_TYPES),
     syncDataPath,
     apiKeyPath,
     apiKeyEnv,

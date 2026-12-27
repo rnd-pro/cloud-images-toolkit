@@ -1,4 +1,5 @@
 import Symbiote from '@symbiotejs/symbiote';
+import { isVideoId } from '../../../iso/collectionId.js';
 import { getFilm } from '../cit-film/cit-film.js';
 import { PREVIEW_SIZE } from '../cit-preview/cit-preview.js';
 import { styles } from './css.js';
@@ -77,7 +78,7 @@ export class Timeline extends Symbiote {
 
   #updateFrames = () => {
     let { length } = this.#imgPaths;
-    this.$.isHidden = !this.$['^openedId'] || length < 2 || this.$['^isEditing'];
+    this.$.isHidden = !this.$['^openedId'] || length < 2 || this.$['^isEditing'] || isVideoId(this.$['^libraryId']);
     if (this.$.isHidden) {
       return;
     }

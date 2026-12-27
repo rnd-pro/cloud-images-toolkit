@@ -34,6 +34,18 @@ export function formatDuration(seconds) {
   return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${end}` : `${minutes}:${end}`;
 }
 
+/**
+ * @param {number} seconds
+ * @param {number} [digits=0] - after the point
+ * @returns {string} for example `0:00` or `0:18.04`
+ */
+export function formatMoment(seconds, digits = 0) {
+  // 18.04 is a little less in the memory
+  let units = Math.floor(seconds * 10 ** digits + .01);
+  let text = formatDuration(Math.floor(units / 10 ** digits)) || '0:00';
+  return digits ? `${text}.${String(units % 10 ** digits).padStart(digits, '0')}` : text;
+}
+
 /** @param {CloudImageDescriptor[]} videos */
 let getTotalDuration = (videos) => formatDuration(videos.reduce((sum, { duration = 0 }) => sum + duration, 0));
 

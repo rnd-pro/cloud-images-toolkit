@@ -134,7 +134,7 @@ test('saves a watermark, and the next image gets the same one', async ({ page })
     exact: true,
   });
   await kind.click();
-  let picker = page.locator('cit-image-picker dialog');
+  let picker = page.locator('cit-ui > cit-image-picker dialog');
   await picker.locator('cit-tile [tile]').nth(1).dblclick();
   await expect(page.locator('cit-mark-layer [box]')).toBeVisible();
   let logo = await settings.locator('[picture] span').innerText();

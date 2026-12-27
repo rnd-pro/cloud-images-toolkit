@@ -80,6 +80,33 @@ cit-ui {
     &[hidden] {
       display: none;
     }
+
+    [player] {
+      display: flex;
+      align-items: center;
+
+      &[hidden] {
+        display: none;
+      }
+
+      button {
+        background: none;
+
+        span {
+          font-size: var(--icon-size-min);
+        }
+      }
+
+      > span {
+        margin-left: var(--gap-mid);
+        font-variant-numeric: tabular-nums;
+      }
+
+      b {
+        font-weight: 400;
+        color: var(--color-value);
+      }
+    }
   }
 
   [viewport] {

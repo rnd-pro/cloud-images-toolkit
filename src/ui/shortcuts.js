@@ -1,5 +1,5 @@
 /**
- * Actions by the names of the keys, `Mod+` is Cmd or Ctrl
+ * Actions by the names of the keys, `Mod+` is Cmd or Ctrl. `Shift+` is only for a second action of the same key
  * @typedef {Record<string, (state: any) => void>} Shortcuts
  */
 
@@ -88,6 +88,19 @@ const IMAGE_EDITOR_KEYS = {
 };
 
 /** @type {Shortcuts} */
+const VIDEO_KEYS = {
+  ...ZOOM_KEYS,
+  Escape: VIEWER_KEYS.Escape,
+  Backspace: VIEWER_KEYS.Backspace,
+  ArrowLeft: (state) => state.onVideoStep(-1),
+  ArrowRight: (state) => state.onVideoStep(1),
+  'Shift+ArrowLeft': (state) => state.onVideoStep(-1, true),
+  'Shift+ArrowRight': (state) => state.onVideoStep(1, true),
+  ' ': (state) => state.onVideoPlay(),
+  m: (state) => state.onSoundToggle(),
+};
+
+/** @type {Shortcuts} */
 const EDITOR_KEYS = {
   Escape: (state) => state.onWidgetClose(),
   Delete: (state) => state.onWidgetImagesRemove(),
@@ -150,7 +163,7 @@ function getViewKeys(state) {
     images: state.isEditing ? IMAGE_EDITOR_KEYS : state.openedId ? VIEWER_KEYS : GRID_KEYS,
     ims: state.isWidgetShown ? EDITOR_KEYS : LIST_KEYS,
     stories: state.isMapShown ? MAP_KEYS : state.isStoryShown ? STORY_KEYS : LIST_KEYS,
-    video: FOLDER_KEYS,
+    video: state.openedId ? VIDEO_KEYS : FOLDER_KEYS,
   };
   return views[state['APP/uiCtx']] || {};
 }
@@ -183,9 +196,13 @@ export function runShortcut(e, state, shortcuts) {
     return;
   }
   let key = e.ctrlKey || e.metaKey ? `Mod+${getKey(e).toLowerCase()}` : getKey(e);
-  if (Object.hasOwn(shortcuts, key)) {
+  let name = [
+    e.shiftKey && `Shift+${key}`,
+    key,
+  ].find((item) => item && Object.hasOwn(shortcuts, item));
+  if (name) {
     e.preventDefault();
-    shortcuts[key](state);
+    shortcuts[name](state);
   }
 }
 

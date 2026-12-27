@@ -1,4 +1,5 @@
 import Symbiote, { html } from '@symbiotejs/symbiote';
+import { isVideoId } from '../../../iso/collectionId.js';
 import { icon } from '../../icon.js';
 import { getActualScale, getFullSize, getVisiblePart, getZoomText, isSameSize } from '../../imageView.js';
 import { StageView } from '../../StageView.js';
@@ -223,7 +224,8 @@ export class ImageViewer extends Symbiote {
       onChange: this.#showView,
     });
 
-    this.sub('^openedId', (imgPath) => {
+    this.sub('^openedId', (/** @type {string} */ openedId) => {
+      let imgPath = isVideoId(this.$['^libraryId']) ? '' : openedId;
       window.clearTimeout(this.#detailsTimeout);
       if (imgPath && imgPath !== this.#imgPath) {
         this.#open(imgPath);
@@ -240,7 +242,7 @@ export class ImageViewer extends Symbiote {
 
     this.sub('^images', () => {
       let imgPath = this.$['^openedId'];
-      if (imgPath && this.$['^getPreview'](imgPath, PREVIEW_SIZE) !== this.#previewSrc) {
+      if (imgPath && !isVideoId(this.$['^libraryId']) && this.$['^getPreview'](imgPath, PREVIEW_SIZE) !== this.#previewSrc) {
         this.#imgPath = '';
         this.#cancel(this.#loading.splice(0));
         this.#open(imgPath);

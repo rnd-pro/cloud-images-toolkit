@@ -338,6 +338,16 @@ After the sign-in CIT adds it to the same file. Everybody who has this file can 
 - YouTube does not give the original file back, so keep your own copy of it.
 - "Copy embed code" gives the player for your page, "Copy link" the address on YouTube.
 
+### Watch a video and choose its cover
+
+A double click opens a video. Its local file is played, so it also works before the end of the processing, for private videos and without the internet.
+
+- Click or drag along the line with frames to see any moment. The left and right arrow keys show the previous and the next frame, with Shift they go one second. Space plays and pauses, M switches the sound.
+- "Use this frame" makes the visible frame the cover, "Image..." takes an image of the collection. The frame is saved to the folder `covers` of the image folder and is uploaded to your image CDN like other images.
+- YouTube gets the cover at once, or after the processing if it does not take it before. A new version of the video keeps the cover.
+- YouTube takes own covers only from verified accounts, verify yours at [youtube.com/verify](https://www.youtube.com/verify). The right panel shows the reason if a cover is refused, and "Try again" sends it once more.
+- Without a local file, for old versions and for formats that the browser can not play, the YouTube player is shown, without single frames and zoom. Private videos can be watched only on YouTube then.
+
 Limits of YouTube: 100 uploads a day for a project, and videos over 15 minutes only from a verified account. Whether videos are made for kids comes from the settings of your channel.
 
 ## Synchronization

@@ -20,6 +20,11 @@ export class FakeYouTube {
   /** Uploads that are not finished: by the ID of the future video
    * @type {Map<string, FakeVideo & { size: number }>} */
   uploads = new Map();
+  /** Covers by the IDs of the videos
+   * @type {Map<string, Buffer>} */
+  covers = new Map();
+  /** Reason why covers are refused */
+  coverError = '';
   /** Connections that are lost after the next parts. The parts are saved */
   lostConnections = 0;
   /** Milliseconds for each part */
@@ -105,6 +110,24 @@ export class FakeYouTube {
       });
       answer(null, 200, {
         Location: `${this.url}/parts/${id}`,
+      });
+    } else if (pathname === '/upload/youtube/v3/thumbnails/set') {
+      if (this.coverError) {
+        answer({
+          error: {
+            message: 'Refused',
+            errors: [
+              {
+                reason: this.coverError,
+              },
+            ],
+          },
+        }, 403);
+        return;
+      }
+      this.covers.set(searchParams.get('videoId'), body);
+      answer({
+        items: [],
       });
     } else if (pathname.startsWith('/parts/')) {
       await new Promise((resolve) => setTimeout(resolve, this.partPause));

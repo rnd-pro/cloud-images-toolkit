@@ -6,14 +6,17 @@ import '../exports.js';
 import { TOKENS_CSS } from '../../styles/tokens.js';
 import { CONTROLS_CSS } from '../../styles/controls.js';
 import { FIELDS_CSS } from '../../styles/fields.js';
+import { STAGE_CSS } from '../../styles/stage.js';
 import { CIT_UI_CSS } from './css.js';
 import { CIT_UI_TPL } from './tpl.js';
 import { getActivityState } from './activityState.js';
 import { getCopyState } from './copyState.js';
+import { getCoverState } from './coverState.js';
 import { getEditState } from './editState.js';
 import { getImageState } from './imageState.js';
 import { getLibraryState } from './libraryState.js';
 import { LIST_VIEWS } from './listViews.js';
+import { getPlayerState } from './playerState.js';
 import { getProblemsState } from './problemsState.js';
 import { getSelectionState } from './selectionState.js';
 import { getStoryState } from './storyState.js';
@@ -63,6 +66,8 @@ class CitUi extends Symbiote {
     ...getWidgetState(this),
     ...getStoryState(this),
     ...getVideoState(this),
+    ...getPlayerState(this),
+    ...getCoverState(this),
     /** @type {import('../../getGridItems.js').GridItem[]} */
     gridItems: [],
     /**
@@ -79,6 +84,8 @@ class CitUi extends Symbiote {
     isItemOpen: false,
     isWidgetShown: false,
     isStoryShown: false,
+    isImageShown: false,
+    isVideoShown: false,
     isGridShown: true,
     areProblemsShown: false,
     /** The grid shows folders of images or videos */
@@ -114,7 +121,7 @@ class CitUi extends Symbiote {
         images: () => this.$.onImageOpen(item),
         ims: () => this.$.onWidgetOpen(item.id),
         stories: () => this.$.onStoryOpen(item.id),
-        video: () => this.$.onVideoOpen(item),
+        video: () => this.$.onImageOpen(item),
       };
       openers[this.$['APP/uiCtx']]();
     },
@@ -353,6 +360,8 @@ class CitUi extends Symbiote {
         let { openedId, isProblemsOpen, isWidgetOpen, isStoryOpen, 'APP/uiCtx': uiCtx } = this.$;
         this.$.isWidgetShown = uiCtx === 'ims' && isWidgetOpen;
         this.$.isStoryShown = uiCtx === 'stories' && isStoryOpen;
+        this.$.isVideoShown = uiCtx === 'video' && Boolean(openedId);
+        this.$.isImageShown = Boolean(openedId) && !this.$.isVideoShown;
         this.$.isItemOpen = this.$.isWidgetShown || this.$.isStoryShown || Boolean(openedId);
         this.$.isGridShown = !this.$.isItemOpen && !isProblemsOpen;
         this.$.areProblemsShown = isProblemsOpen && !openedId;
@@ -472,6 +481,7 @@ CitUi.bindAttributes({
 CitUi.rootStyles = TOKENS_CSS;
 CitUi.addRootStyles(CONTROLS_CSS);
 CitUi.addRootStyles(FIELDS_CSS);
+CitUi.addRootStyles(STAGE_CSS);
 CitUi.addRootStyles(CIT_UI_CSS);
 CitUi.template = CIT_UI_TPL;
 

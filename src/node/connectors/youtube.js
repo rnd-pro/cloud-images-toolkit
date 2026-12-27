@@ -35,6 +35,14 @@ const REASONS = {
 };
 
 /** @type {Record<string, string>} */
+const COVER_REFUSALS = {
+  forbidden: 'YouTube takes own covers only from verified accounts. Verify yours at youtube.com/verify',
+  invalidImage: 'YouTube takes only JPG and PNG covers',
+  uploadTooLarge: 'YouTube takes covers up to 50 MB',
+  videoNotFound: 'YouTube does not have this video any more',
+};
+
+/** @type {Record<string, string>} */
 const FAILURES = {
   codec: 'YouTube does not support the codec of this file',
   conversion: 'YouTube could not convert this file',
@@ -87,6 +95,7 @@ async function getError(response) {
   return Object.assign(new Error(message), {
     // The same request gets the same answer
     isFinal: true,
+    reason,
   });
 }
 
@@ -336,6 +345,29 @@ export const youtube = {
         },
       }),
     }, cfg, request);
+  },
+
+  async setCover(cdnId, imgBytes, cfg, request) {
+    try {
+      await send(getApiUrl('/upload/youtube/v3/thumbnails/set', {
+        videoId: cdnId,
+        uploadType: 'media',
+      }, cfg), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/octet-stream',
+        },
+        body: new Uint8Array(imgBytes),
+      }, cfg, request);
+    } catch (error) {
+      if (Object.hasOwn(COVER_REFUSALS, error.reason || '')) {
+        throw Object.assign(new Error(COVER_REFUSALS[error.reason]), {
+          isFinal: true,
+          isRefused: true,
+        });
+      }
+      throw error;
+    }
   },
 
   async remove({ cdnId }, cfg, request) {

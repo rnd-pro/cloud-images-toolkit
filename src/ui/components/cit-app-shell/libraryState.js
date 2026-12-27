@@ -1,4 +1,4 @@
-import { getVideoId, isVideoId } from '../../../iso/collectionId.js';
+import { getCollectionIndex, getVideoId, isVideoId } from '../../../iso/collectionId.js';
 import { getPreviewUrl } from '../../../iso/getImgUrl.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { videoConfigs } from '../../../node/CFG.js';
@@ -73,7 +73,10 @@ export function getLibraryState(ui) {
       let { libraryId, tasks, localPaths, images } = ui.$;
       let image = images[imgPath];
       if (isVideoId(libraryId)) {
-        // The service makes the cover during the processing
+        if (image?.cover) {
+          return getPreviewUrl(getLibraryConfig(getCollectionIndex(libraryId)), image.cover.cdnId, size * window.devicePixelRatio);
+        }
+        // Without an own cover the service makes one during the processing
         return image?.cdnId && !image.state ? ui.$.getVersionPreview(image.cdnId, size) : '';
       }
       let task = tasks.get(imgPath);

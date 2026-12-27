@@ -6,29 +6,6 @@ cit-timeline {
 
   display: contents;
 
-  [player] {
-    display: flex;
-    align-items: center;
-
-    button {
-      background: none;
-
-      span {
-        font-size: var(--icon-size-min);
-      }
-    }
-
-    > span {
-      margin-left: var(--gap-mid);
-      font-variant-numeric: tabular-nums;
-    }
-
-    b {
-      font-weight: 400;
-      color: var(--color-value);
-    }
-  }
-
   [track] {
     position: relative;
     height: var(--frame-height);

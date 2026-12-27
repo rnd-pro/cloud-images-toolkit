@@ -1,4 +1,5 @@
 import Symbiote, { html, css } from '@symbiotejs/symbiote';
+import { isVideoId } from '../../../iso/collectionId.js';
 import { getActualScale } from '../../imageView.js';
 import { getVersionList } from '../../getVersionList.js';
 import { icon } from '../../icon.js';
@@ -56,7 +57,7 @@ export class VersionCompare extends Symbiote {
 
   /** @returns {CloudImageDescriptor | undefined} */
   get #image() {
-    return this.$['^images'][this.$['^openedId']];
+    return isVideoId(this.$['^libraryId']) ? undefined : this.$['^images'][this.$['^openedId']];
   }
 
   #update = () => {

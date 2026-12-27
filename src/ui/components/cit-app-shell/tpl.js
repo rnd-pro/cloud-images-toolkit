@@ -102,7 +102,8 @@ export const CIT_UI_TPL = html`
           <div scroller ref="problems" ${{'@hidden': '!areProblemsShown'}}>
             <cit-problems></cit-problems>
           </div>
-          <cit-image-viewer ref="viewer" ${{'@hidden': '!openedId'}}></cit-image-viewer>
+          <cit-image-viewer ref="viewer" ${{'@hidden': '!isImageShown'}}></cit-image-viewer>
+          <cit-video-viewer ref="videoViewer" ${{'@hidden': '!isVideoShown'}}></cit-video-viewer>
           <cit-image-editor ref="imageEditor" ${{'@hidden': '!isEditorShown'}}></cit-image-editor>
           <cit-widget-editor ref="widgetEditor" ${{'@hidden': '!isWidgetShown'}}></cit-widget-editor>
           <cit-story-editor ref="storyEditor" ${{'@hidden': '!isSceneShown'}}></cit-story-editor>
@@ -114,6 +115,7 @@ export const CIT_UI_TPL = html`
   </div>
 
   <cit-timeline></cit-timeline>
+  <cit-video-line></cit-video-line>
   <cit-widget-strip ${{'@hidden': '!isWidgetShown'}}></cit-widget-strip>
   <cit-spot-timeline></cit-spot-timeline>
 
@@ -144,6 +146,7 @@ export const CIT_UI_TPL = html`
 <cit-save-as ref="saveAs"></cit-save-as>
 <cit-paste-edits ref="pasteEdits"></cit-paste-edits>
 <cit-image-picker ref="picker"></cit-image-picker>
+<cit-cover-picker ref="coverPicker"></cit-cover-picker>
 <cit-widget-picker ref="widgetPicker"></cit-widget-picker>
 <cit-settings ref="settings"></cit-settings>
 <cit-question ref="question"></cit-question>

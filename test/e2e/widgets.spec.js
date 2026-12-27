@@ -82,7 +82,7 @@ test.describe('Widgets', () => {
     await page.locator('cit-tabs').getByText('IMS Widgets').click();
     await createWidget(page, 'Gallery');
     await page.locator('cit-widget-strip').getByTitle('Add images').click();
-    let picker = page.locator('cit-image-picker');
+    let picker = page.locator('cit-ui > cit-image-picker');
     let question = page.locator('cit-question');
     await picker.getByTitle('./store-filled/shoe/').dblclick();
     await picker.getByTitle('Select All').click();

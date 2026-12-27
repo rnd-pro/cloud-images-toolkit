@@ -208,7 +208,7 @@ test.describe('Second collection', () => {
     await getImages(page).first().dblclick();
     await expect(page.locator('cit-image-viewer [broken]')).toBeVisible();
     await page.getByTitle('Zoom In').click();
-    await page.getByTitle('Play').click();
+    await page.locator('cit-timeline').getByTitle('Play').click();
     await expect(page.locator('cit-timeline')).toContainText('pause');
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('cit-timeline')).toContainText('play_arrow');

@@ -1,8 +1,10 @@
-import { configs } from '../../../node/CFG.js';
+import { configs, videoConfigs } from '../../../node/CFG.js';
+import { getVideoId } from '../../../iso/collectionId.js';
 import { getSrcFolder } from '../../../iso/getSrcFolder.js';
 import { sortBySubNumber } from '../../../iso/sortBySubNumber.js';
 import { getCountText } from '../../../iso/getCountText.js';
 import { getImagesQuestion } from '../../deleteQuestions.js';
+import { getCloudImagesData } from '../../getCloudImagesData.js';
 import { getWidgets } from '../../getWidgets.js';
 import { getItemName } from '../../library.js';
 import { getWidgetUses } from '../../getWidgetUses.js';
@@ -34,12 +36,18 @@ export function getSelectionState(ui) {
 
     /**
      * @param {Map<string, string>} imagesById - image paths by the IDs of their CDN copies
-     * @returns {Promise<{ usedCount: number, widgetNames: string[] }>}
+     * @returns {Promise<{ usedCount: number, widgetNames: string[], videoNames: string[] }>} `videoNames` have the images as covers
      */
-    findWidgetUses: async (imagesById) => {
+    findImageUses: async (imagesById) => {
       let collectionIndex = ui.$['APP/collectionIndex'];
-      let { images, widgets } = getWidgetUses(await getWidgets(collectionIndex), imagesById);
+      let videoId = getVideoId(collectionIndex);
+      let [allWidgets, videos] = await Promise.all([
+        getWidgets(collectionIndex),
+        Object.hasOwn(videoConfigs, videoId) ? getCloudImagesData(videoId) : {},
+      ]);
+      let { images, widgets } = getWidgetUses(allWidgets, imagesById);
       return {
+        videoNames: Object.keys(videos).filter((imgPath) => imagesById.has(videos[imgPath].cover?.cdnId)).map((imgPath) => imgPath.split('/').pop()),
         usedCount: images.size,
         widgetNames: widgets.map((data) => getWidgetName(data, ui.$.pathsById, getSrcFolder(configs[collectionIndex]))),
       };
@@ -70,7 +78,7 @@ export function getSelectionState(ui) {
       let isAgreed = await ui.$.ask(getImagesQuestion({
         imgPaths: selection,
         oldVersionCount: versions.length - selection.length,
-        ...await ui.$.findWidgetUses(new Map(versions)),
+        ...await ui.$.findImageUses(new Map(versions)),
       }));
       if (isAgreed) {
         await send('REMOVE', selection);
