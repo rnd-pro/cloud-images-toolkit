@@ -13,8 +13,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 
 /** Runs in a separate process: commands come as code, because the config is read from the working folder */
 const HOST_SCRIPT = `
-import { FolderSync } from '${path.join(PROJECT_ROOT, 'src/node/FolderSync.js')}';
-import * as videoActions from '${path.join(PROJECT_ROOT, 'src/node/videoActions.js')}';
+import { FolderSync } from '${new URL('../../src/node/FolderSync.js', import.meta.url)}';
+import * as videoActions from '${new URL('../../src/node/videoActions.js', import.meta.url)}';
 process.on('message', async ({ method, args }) => {
   try {
     process.send({ result: await (videoActions[method] || FolderSync[method].bind(FolderSync))(...args) ?? null });
@@ -138,7 +138,12 @@ export class TestProject {
     [this.#cit.stdout, this.#cit.stderr].forEach((stream) => stream.on('data', (data) => {
       this.output += data;
     }));
-    await once(this.#cit, 'message');
+    await Promise.race([
+      once(this.#cit, 'message'),
+      once(this.#cit, 'exit').then(() => {
+        throw new Error(`CIT stopped: ${this.output}`);
+      }),
+    ]);
   }
 
   async stop() {
