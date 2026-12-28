@@ -4,43 +4,16 @@ import { createVideoWidget } from '../../iso/createVideoWidget.js';
 import { createWidgetData, WIDGET_TYPES } from '../../iso/createWidgetData.js';
 import { getDataUrl, getWidgetCode } from '../../iso/getWidgetCode.js';
 import { getCollection } from '../CFG.js';
-import { isInsideFolder } from '../files.js';
+import { checkCollection } from '../checkCollection.js';
+import { FolderSync } from '../FolderSync.js';
 import { ImsSync } from '../ImsSync.js';
 import { getVideos } from '../videoActions.js';
-import { checkDeletionAllowed, runChange } from './changes.js';
-import { createCollectionSchema, createPathsProperty, getImagesByPath, getVideosId, HAS_VIDEOS } from './collectionInput.js';
+import { checkDeletionAllowed, limitErrors, runChange } from './changes.js';
+import { createCollectionSchema, createPathsProperty, getImagesByPath, getLocalSelection, getVideosId, HAS_VIDEOS } from './collectionInput.js';
 import { createTextsSchema, EDIT_ANNOTATIONS, editTexts } from './editTexts.js';
+import { getMapProblems } from './getMapProblems.js';
 
 const MAX_SELECTION = 500;
-const MAX_ERRORS = 20;
-
-/**
- * @template {{ errors: string[] }} T
- * @param {T} result
- * @returns {T}
- */
-function limitErrors(result) {
-  return {
-    ...result,
-    errors: result.errors.slice(0, MAX_ERRORS),
-  };
-}
-
-/**
- * The data file comes from git, so its paths are checked before a local file is written or deleted
- * @param {string[]} paths
- * @param {number} [collection]
- * @returns {string[]}
- */
-function getLocalSelection(paths, collection) {
-  let { imgSrcFolder } = getCollection(collection).cfg;
-  return getImagesByPath(paths, collection).map(([imgPath]) => {
-    if (!isInsideFolder(imgSrcFolder, imgPath)) {
-      throw new Error(`The path is outside of the image folder: ${imgPath}`);
-    }
-    return imgPath;
-  });
-}
 
 /**
  * @param {string} imgPath
@@ -62,7 +35,7 @@ export const CHANGE_TOOLS = {
   },
 
   cit_sync: {
-    description: 'Upload new and changed files from the image folders of all collections to their CDN. To add an image, first put its file into the image folder from cit_collections. An uploaded image is public on the internet. New videos and their subtitle files are uploaded to the video service in the same way, a new video is "unlisted": everybody with the link can watch it. A changed video file is not uploaded, the user decides about it in the dashboard. Large uploads take time: if the call times out, call it again, the finished files are not uploaded twice.',
+    description: 'Upload new and changed files from the image folders of all collections to their CDN. To add an image, first put its file into the image folder from cit_collections. An uploaded image is public on the internet. New videos and their subtitle files are uploaded to the video service in the same way, a new video is "unlisted": everybody with the link can watch it. A changed video file is not uploaded, the user decides about it in the dashboard. Large uploads take time: if the call times out, call it again, the finished files are not uploaded twice. To move or rename an image, call this tool before and after you move its file: then the image keeps its description, tags and URL. Without the first call the old path stays in the collection too.',
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,
@@ -100,9 +73,52 @@ export const CHANGE_TOOLS = {
     })),
   },
 
+  cit_upload_again: {
+    description: 'Upload images again that are missing on the CDN, from their local files. cit_check with "checkCdn" finds them: use the paths from "canUploadAgain". Images that the CDN still has, or that have no unchanged local file, are skipped. Description and tags stay. The answer shows whether an image has a new ID: then pages need its new code. New and changed files of the same collection are uploaded too, as with cit_sync.',
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: true,
+    },
+    inputSchema: createCollectionSchema({
+      paths: createPathsProperty(`Up to ${MAX_SELECTION} images.`, MAX_SELECTION, 'cit_check'),
+    }, ['paths']),
+    run: async ({ collection, paths }) => {
+      let oldImages = getImagesByPath(getLocalSelection(paths, collection), collection);
+      let { missingOnCdn, canUploadAgain, notChecked } = await checkCollection(getCollection(collection), {
+        onlyPaths: paths,
+      });
+      /** @type {CollectionSyncResult | null} */
+      let result = canUploadAgain.length ? await runChange('UPLOAD_AGAIN', {
+        selection: canUploadAgain,
+        collectionIndex: collection,
+      }) : null;
+      if (result?.error) {
+        throw new Error(result.error);
+      }
+      let images = FolderSync.getImages(collection);
+      let isUploaded = (/** @type {string} */ imgPath) => {
+        return canUploadAgain.includes(imgPath) && !result.errors.some((error) => error.startsWith(`${imgPath}: `));
+      };
+      return {
+        ...(result && limitErrors(result)),
+        uploaded: oldImages.filter(([imgPath]) => isUploaded(imgPath)).map(([imgPath, { cdnId }]) => ({
+          path: imgPath,
+          hasNewId: images[imgPath]?.cdnId !== cdnId,
+        })),
+        skipped: {
+          withoutSameLocalFile: missingOnCdn.filter((imgPath) => !canUploadAgain.includes(imgPath)),
+          onCdnOrNotChecked: paths.filter((/** @type {string} */ imgPath) => !missingOnCdn.includes(imgPath)),
+          notChecked,
+        },
+      };
+    },
+  },
+
   cit_save_widget: {
     description: `Create an interactive widget (IMS) from images of the collection and save it. Returns its HTML code.
-Types: gallery, spinner (360 degree object view, one image per frame), pano (one panorama image), diff (two images: before and after), model (3D), video, audio, map. The last four use URLs or coordinates in "settings" instead of images.${HAS_VIDEOS ? ' A video of the collection is given by its path in "video", its cover is used too.' : ''}
+Types: gallery, spinner (360 degree object view, one image per frame), pano (one panorama image), diff (two images: before and after), model (3D), video, audio, map. The last four use URLs or coordinates in "settings" instead of images. A map has "center": [latitude, longitude], "zoom" and "markers": [{"lat": 50.45, "lng": 30.52, "label": "Office"}].${HAS_VIDEOS ? ' A video of the collection is given by its path in "video", its cover is used too.' : ''}
 A widget is never changed: other settings make a new widget with another hash. To change one, read it with cit_widgets and save it with new values.`,
     annotations: {
       readOnlyHint: false,
@@ -150,6 +166,10 @@ A widget is never changed: other settings make a new widget with another hash. T
       });
       if (data.cdnIdList && !data.cdnIdList.length && !data.srcList?.length) {
         throw new Error('The widget is not saved. It has no images: add "paths", or "srcList" with URLs in "settings".');
+      }
+      let mapProblems = type === 'map' ? getMapProblems(data) : [];
+      if (mapProblems.length) {
+        throw new Error(`The widget is not saved. ${mapProblems.join('. ')}.`);
       }
 
       let hash = await getHash(JSON.stringify(data));

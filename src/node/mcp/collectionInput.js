@@ -1,6 +1,7 @@
 import { getVideoId, isVideoId } from '../../iso/collectionId.js';
 import { getSrcFolder } from '../../iso/getSrcFolder.js';
 import { configs, getCollection, videoConfigs } from '../CFG.js';
+import { isInsideFolder } from '../files.js';
 import { FolderSync } from '../FolderSync.js';
 
 const COLLECTION_PROPERTY = {
@@ -83,6 +84,22 @@ export function getImagesByPath(imgPaths, collectionIndex) {
     throw new Error(`Not in the collection: ${unknown.join(', ')}. Use the paths from ${isVideoId(collectionIndex) ? 'cit_find_videos' : 'cit_find_images'}. New files get there after cit_sync.`);
   }
   return imgPaths.map((imgPath) => [imgPath, images[imgPath]]);
+}
+
+/**
+ * The data file comes from git, so its paths are checked before a local file is written or deleted
+ * @param {string[]} paths
+ * @param {number} [collection]
+ * @returns {string[]}
+ */
+export function getLocalSelection(paths, collection) {
+  let { imgSrcFolder } = getCollection(collection).cfg;
+  return getImagesByPath(paths, collection).map(([imgPath]) => {
+    if (!isInsideFolder(imgSrcFolder, imgPath)) {
+      throw new Error(`The path is outside of the image folder: ${imgPath}`);
+    }
+    return imgPath;
+  });
 }
 
 /**

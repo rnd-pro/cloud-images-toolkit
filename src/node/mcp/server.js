@@ -10,6 +10,7 @@ import { CHANGE_TOOLS, DELETE_TOOLS } from './changeTools.js';
 import { HAS_VIDEOS } from './collectionInput.js';
 import { READ_TOOLS } from './readTools.js';
 import { STORY_DELETE_TOOLS, STORY_TOOLS } from './storyTools.js';
+import { VERSION_TOOLS } from './versionTools.js';
 import { VIDEO_TOOLS } from './videoTools.js';
 
 const INSTRUCTIONS = [
@@ -29,6 +30,7 @@ const INSTRUCTIONS = [
 const TOOLS = {
   ...READ_TOOLS,
   ...CHANGE_TOOLS,
+  ...VERSION_TOOLS,
   ...STORY_TOOLS,
   ...HAS_VIDEOS && VIDEO_TOOLS,
   ...HAS_AI && AI_TOOLS,

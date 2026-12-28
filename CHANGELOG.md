@@ -56,7 +56,7 @@ All notable changes to this project will be documented in this file.
 - "Change with AI" uses images of the collection as references. The result can be a new image or a new version of the original
 - Suggested descriptions and tags for one or many images, in the language of your choice. You check and edit them before they are saved
 - Old versions of an image in the dashboard: compare them with the current one, go back to one of them, or delete them
-- `cit mcp`: an MCP server that lets AI agents find, describe and upload images, get the embed code, create widgets and stories. They can also describe and upload videos, add subtitles, choose covers and make widgets from videos. Deletion is off until you set `allowAgentDelete` for a collection, and videos are deleted only by you
+- `cit mcp`: an MCP server that lets AI agents find, describe and upload images, get the embed code, create widgets and stories, go back to an old version of an image, and upload images again that are missing on the CDN. They can also describe and upload videos, add subtitles, choose covers and make widgets from videos. Deletion is off until you set `allowAgentDelete` for a collection, and videos are deleted only by you
 - AI agents can make images too, if you turn it on in the settings. The number per day is limited, you see their images and prompts in the AI Tools tab, and they can save them only as new images
 - An agent skill in `skills/cit`
 - `cit sync` shows the reasons of failed uploads also when the dashboard does the work

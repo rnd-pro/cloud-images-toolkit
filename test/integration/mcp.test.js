@@ -367,4 +367,155 @@ describe('MCP server', {
       })).data.hash, hash);
     });
   });
+
+  testProject(TMP_DIR, 'goes back to an old version, but not over local changes', async (project) => {
+    project.writeImage('a.png', 'first');
+    await withAgent(project, async (call) => {
+      await call('cit_sync');
+      project.writeImage('a.png', 'second');
+      await call('cit_sync');
+
+      let input = {
+        path: './store/a.png',
+      };
+      let { content } = await call('cit_image_versions', input);
+      assert.deepEqual(content.map(({ type }) => type), ['text', 'image', 'text', 'image']);
+      let [current, , old] = content.map(({ text }) => text && JSON.parse(text));
+      assert.equal(current.version, 'id-2');
+      assert.equal(current.isCurrent, true);
+      assert.equal(old.version, 'id-1');
+      assert.deepEqual(Buffer.from(content[3].data, 'base64'), createImage('first'));
+
+      project.writeImage('a.png', 'not uploaded');
+      let refused = await call('cit_restore_version', {
+        ...input,
+        version: old.version,
+      });
+      assert.match(refused.data.error, /not uploaded/);
+      assert.equal(project.readSyncData()['./store/a.png'].cdnId, 'id-2');
+      assert.deepEqual(fs.readFileSync(project.getImagePath('a.png')), createImage('not uploaded'));
+
+      project.writeImage('a.png', 'second');
+      let { data } = await call('cit_restore_version', {
+        ...input,
+        version: old.version,
+      });
+      assert.equal(data.previousVersion, 'id-2');
+      let image = project.readSyncData()['./store/a.png'];
+      assert.equal(image.cdnId, 'id-1');
+      assert.deepEqual(image.oldVersions.map(({ cdnId }) => cdnId), ['id-2']);
+      assert.deepEqual(fs.readFileSync(project.getImagePath('a.png')), createImage('first'));
+      assert.match((await call('cit_restore_version', {
+        ...input,
+        version: 'other',
+      })).data.error, /no such version/);
+    });
+  });
+
+  testProject(TMP_DIR, 'uploads again only images that are missing on the CDN', async (project) => {
+    ['kept', 'lost', 'changed', 'remote'].forEach((name) => project.writeImage(`${name}.png`, name));
+    await withAgent(project, async (call) => {
+      await call('cit_sync');
+      let before = project.readSyncData();
+      ['lost', 'changed', 'remote'].forEach((name) => project.stored.delete(before[`./store/${name}.png`].cdnId));
+      fs.rmSync(project.getImagePath('remote.png'));
+
+      let { data } = await call('cit_upload_again', {
+        paths: ['./store/kept.png', './store/lost.png', './store/remote.png'],
+      });
+      assert.deepEqual(data.uploaded, [
+        {
+          path: './store/lost.png',
+          hasNewId: true,
+        },
+      ]);
+      assert.deepEqual(data.skipped.onCdnOrNotChecked, ['./store/kept.png']);
+      assert.deepEqual(data.skipped.withoutSameLocalFile, ['./store/remote.png']);
+      assert.equal(project.uploadsCount, 5);
+      let after = project.readSyncData();
+      assert.ok(project.stored.has(after['./store/lost.png'].cdnId));
+      assert.equal(after['./store/kept.png'].cdnId, before['./store/kept.png'].cdnId);
+
+      project.isUploadRefused = true;
+      let failed = await call('cit_upload_again', {
+        paths: ['./store/changed.png'],
+      });
+      assert.equal(failed.data.failed, 1);
+      assert.deepEqual(failed.data.uploaded, []);
+    });
+  });
+
+  testProject(TMP_DIR, 'lists widgets by name, also damaged ones, and refuses places that are not on the map', async (project) => {
+    project.changeConfig((config) => ({
+      ...config,
+      imsDataFolder: './widgets/',
+    }));
+    project.writeSyncData({
+      'cars/a.png': {
+        cdnId: 'a',
+      },
+      'cars/b.png': {
+        cdnId: 'b',
+      },
+    });
+    await withAgent(project, async (call) => {
+      await call('cit_save_widget', {
+        type: 'gallery',
+        paths: ['./store/cars/a.png', './store/cars/b.png'],
+      });
+      /** @param {object} settings */
+      let saveMap = (settings) => call('cit_save_widget', {
+        type: 'map',
+        settings,
+      });
+      for (let settings of [
+        {
+          center: [500, 30],
+        },
+        {
+          center: [50],
+        },
+        {
+          zoom: 99,
+        },
+        {
+          markers: [
+            {
+              lat: 50,
+              lng: 200,
+            },
+          ],
+        },
+      ]) {
+        assert.match((await saveMap(settings)).data.error, /not saved/);
+      }
+      assert.ok(!(await saveMap({
+        center: [50.45, 30.52],
+        zoom: 12,
+        markers: [
+          {
+            lat: 50.45,
+            lng: 30.52,
+            label: 'Office',
+          },
+        ],
+      })).isError);
+      fs.writeFileSync(path.join(project.folder, 'widgets/broken.json'), '{');
+
+      /** @param {object} [input] */
+      let list = async (input) => (await call('cit_widgets', input)).data.widgets;
+      let all = await list();
+      assert.equal(all.length, 3);
+      assert.ok(all.find(({ hash }) => hash === 'broken').error);
+      assert.deepEqual((await list({
+        query: 'cars',
+      })).map(({ name, images }) => [name, images]), [['cars', 2]]);
+      assert.deepEqual((await list({
+        type: 'map',
+      })).map(({ type }) => type), ['map']);
+      assert.match((await call('cit_widgets', {
+        hash: 'broken',
+      })).data.error, /damaged/);
+    });
+  });
 });

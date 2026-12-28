@@ -1,21 +1,23 @@
 import fs from 'fs';
 import { getImgCode } from '../../iso/getImgCode.js';
+import { WIDGET_TYPES } from '../../iso/createWidgetData.js';
 import { getSrcFolder } from '../../iso/getSrcFolder.js';
 import { getDataUrl, getWidgetCode } from '../../iso/getWidgetCode.js';
 import { STORY_FILE } from '../../iso/storyFiles.js';
+import { getImageCount } from '../../iso/widgetImageList.js';
+import { getPathsById } from '../../ui/pathsById.js';
+import { getWidgetItems } from '../../ui/widgetItems.js';
 import { configs, getCollection } from '../CFG.js';
 import { checkCollection } from '../checkCollection.js';
 import { FolderSync } from '../FolderSync.js';
 import { ImsSync } from '../ImsSync.js';
 import { findDashboard } from '../openDashboard.js';
-import { getErrorMessage } from '../request.js';
 import { StorySync } from '../StorySync.js';
 import { createCollectionSchema, createPathsProperty, findVideosId, getImagesByPath } from './collectionInput.js';
 import { createFindSchema, findItems } from './findItems.js';
 import { getOverview, isInCollectionFolder } from './getOverview.js';
-import { getPreview } from './getPreview.js';
+import { getEditNames, getPreviewContent, PREVIEW_WIDTH } from './getPreview.js';
 
-const DEFAULT_PREVIEW_WIDTH = 640;
 const MAX_REPORT_LIST = 100;
 
 const READ_ONLY = {
@@ -92,7 +94,7 @@ function getVideosInfo(collection) {
 /** @type {Record<string, McpTool>} */
 export const READ_TOOLS = {
   cit_collections: {
-    description: 'List the image collections of the project with their settings, and what you can change. Call it first.',
+    description: 'List the image collections of the project with their settings, and what you can change. "descriptionLanguage" is the language that the user chose for descriptions and tags. Call it first.',
     annotations: READ_ONLY,
     inputSchema: {
       type: 'object',
@@ -112,6 +114,7 @@ export const READ_TOOLS = {
           canSaveWidgets: !!cfg.imsDataFolder,
           canDelete: !!cfg.allowAgentDelete,
           canMakeImages: !!cfg.ai?.allowAgents,
+          descriptionLanguage: cfg.ai?.language,
         };
         try {
           return {
@@ -167,7 +170,7 @@ export const READ_TOOLS = {
   },
 
   cit_view_images: {
-    description: 'Look at images: returns a preview of each picture with its description, tags and other data. SVG files are returned as text. Use it before you describe an image.',
+    description: 'Look at images: returns a preview of each picture with its description, tags and other data. SVG files are returned as text. Use it before you describe an image. "edits" are changes that the user made in the image editor of the dashboard: they can be adjusted there as long as the file is not replaced.',
     annotations: READ_ONLY_WITH_CDN,
     inputSchema: createCollectionSchema({
       paths: createPathsProperty('Up to 10 images.', 10),
@@ -175,36 +178,20 @@ export const READ_TOOLS = {
         type: 'integer',
         minimum: 1,
         maximum: 2048,
-        description: `Wanted preview width in pixels, the nearest larger variant is used. Default: ${DEFAULT_PREVIEW_WIDTH}. Use more only for small details or text.`,
+        description: `Wanted preview width in pixels, the nearest larger variant is used. Default: ${PREVIEW_WIDTH}. Use more only for small details or text.`,
       },
     }, ['paths']),
-    run: async ({ collection, paths, width = DEFAULT_PREVIEW_WIDTH }) => {
+    run: async ({ collection, paths, width = PREVIEW_WIDTH }) => {
       let { cfg } = getCollection(collection);
       let contents = await Promise.all(getImagesByPath(paths, collection).map(async ([imgPath, image]) => {
         let info = {
           ...getImageInfo(imgPath, image),
           uploadDate: image.uploadDate,
           oldVersions: image.oldVersions?.length || 0,
+          edits: getEditNames(image.edits),
           hasLocalFile: fs.existsSync(imgPath),
         };
-        /** @type {McpContent[]} */
-        let preview = [];
-        let error;
-        try {
-          preview.push(await getPreview(cfg, image, width));
-        } catch (previewError) {
-          error = `No preview: ${getErrorMessage(previewError)}`;
-        }
-        return [
-          /** @type {McpContent} */ ({
-            type: 'text',
-            text: JSON.stringify({
-              ...info,
-              error,
-            }),
-          }),
-          ...preview,
-        ];
+        return getPreviewContent(cfg, image, width, info);
       }));
       return contents.flat();
     },
@@ -230,36 +217,65 @@ export const READ_TOOLS = {
   },
 
   cit_widgets: {
-    description: 'List the saved interactive widgets (IMS) of a collection, or get one of them with its settings, images, HTML code and the stories that use it.',
+    description: 'List the saved interactive widgets (IMS) of a collection, the newest first, or get one of them with its settings, images, HTML code and the stories that use it. "name" is the name in the dashboard: it comes from the folder or the file of the images. A damaged widget file has an "error" in the list.',
     annotations: READ_ONLY,
     inputSchema: createCollectionSchema({
       hash: {
         type: 'string',
         description: 'Hash of one widget from the list.',
       },
+      query: {
+        type: 'string',
+        description: 'For the list: words from the name, type, captions or image paths of the widget.',
+      },
+      type: {
+        type: 'string',
+        enum: WIDGET_TYPES,
+        description: 'For the list: only widgets of this type.',
+      },
     }),
-    run: async ({ collection, hash }) => {
+    run: async ({ collection, hash, query = '', type }) => {
       let { cfg } = getCollection(collection);
-      let widgets = ImsSync.getList(collection);
+      let widgets = ImsSync.getFiles(collection);
+      let videosId = findVideosId(collection);
+      let pathsById = getPathsById(FolderSync.getImages(collection), videosId ? FolderSync.getImages(videosId) : {});
       if (hash === undefined) {
         return {
-          widgets: Object.entries(widgets).map(([key, { imsType, version, cdnIdList }]) => ({
-            hash: key,
-            type: imsType,
-            version,
-            images: cdnIdList?.length || 0,
-          })),
+          widgets: getWidgetItems(widgets, {
+            pathsById,
+            srcFolder: getSrcFolder(cfg),
+            query,
+            types: type ? [type] : [],
+            sortBy: 'date',
+            isSortReversed: false,
+          }).map(({ id, name }) => {
+            let { data, date, error } = widgets[id];
+            return {
+              hash: id,
+              date,
+              ...(data ? {
+                name,
+                type: data.imsType,
+                version: data.version,
+                images: getImageCount(data),
+              } : {
+                error,
+              }),
+            };
+          }),
         };
       }
       if (!Object.hasOwn(widgets, hash)) {
         throw new Error(`There is no widget with this hash: ${hash}`);
       }
-      let data = widgets[hash];
-      let imgPaths = new Map(Object.entries(FolderSync.getImages(collection)).map(([imgPath, { cdnId }]) => [cdnId, imgPath]));
+      if (!widgets[hash].data) {
+        throw new Error(`The file of the widget is damaged: ${widgets[hash].error}`);
+      }
+      let { data } = widgets[hash];
       return {
         hash,
         type: data.imsType,
-        images: (data.cdnIdList || []).map((cdnId) => imgPaths.get(cdnId) ?? null),
+        images: (data.cdnIdList || []).map((cdnId) => pathsById.get(cdnId) ?? null),
         code: getWidgetCode('ims-viewer', hash, getDataUrl(data), cfg.imsUrlTemplate),
         stories: Object.entries(StorySync.getFolders(collection)).filter(([, { files }]) => {
           return files?.[STORY_FILE].scenes.some((/** @type {StoryScene} */ { widget }) => widget === hash);
@@ -270,7 +286,7 @@ export const READ_TOOLS = {
   },
 
   cit_check: {
-    description: `Find problems of a collection: files that are not uploaded, old local files, a damaged data file, and images that are missing on the CDN. "videos" is the same report for the videos of the collection, "changed" are video files that only the user can upload. Changes nothing. Lists have up to ${MAX_REPORT_LIST} paths.`,
+    description: `Find problems of a collection: files that are not uploaded, old local files, a damaged data file, and images that are missing on the CDN. Images in "canUploadAgain" still have their local file, cit_upload_again repairs them. "videos" is the same report for the videos of the collection, "changed" are video files that only the user can upload. Changes nothing. Lists have up to ${MAX_REPORT_LIST} paths.`,
     annotations: READ_ONLY_WITH_CDN,
     inputSchema: createCollectionSchema({
       checkCdn: {

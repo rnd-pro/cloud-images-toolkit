@@ -150,7 +150,8 @@ export class WidgetEditor extends Symbiote {
     return {
       center: [
         center.lat,
-        center.lng,
+        // The world repeats, after a long way to the side the longitude is out of its range
+        Number((center.lng - 360 * Math.round(center.lng / 360)).toFixed(6)),
       ],
       zoom: Math.round(Math.log2(worldWidth / TILE_SIZE)),
     };

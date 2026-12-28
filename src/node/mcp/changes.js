@@ -1,6 +1,8 @@
 import { getCollection } from '../CFG.js';
 import { findDashboard, runDashboardCommand } from '../openDashboard.js';
 
+const MAX_ERRORS = 20;
+
 /**
  * @param {WsCmdType} cmd
  * @param {any} [data]
@@ -8,6 +10,18 @@ import { findDashboard, runDashboardCommand } from '../openDashboard.js';
  */
 export async function runChange(cmd, data) {
   return runDashboardCommand(await findDashboard(), cmd, data);
+}
+
+/**
+ * @template {{ errors: string[] }} T
+ * @param {T} result
+ * @returns {T}
+ */
+export function limitErrors(result) {
+  return {
+    ...result,
+    errors: result.errors.slice(0, MAX_ERRORS),
+  };
 }
 
 /** @param {number} [collection] */

@@ -104,10 +104,13 @@ async function findMissingVideos({ cfg, videoConnector }, videos, { addNotChecke
 /**
  * Compares the sync data with local files and the CDN or the video service, does not change anything
  * @param {Collection} collection
- * @param {{ isOffline?: boolean, onProgress?: (done: number, total: number) => void }} [options]
+ * @param {Object} [options]
+ * @param {boolean} [options.isOffline]
+ * @param {string[]} [options.onlyPaths] - the CDN is asked only for these images
+ * @param {(done: number, total: number) => void} [options.onProgress]
  * @returns {Promise<CollectionReport>}
  */
-export async function checkCollection(collection, { isOffline = false, onProgress = () => {} } = {}) {
+export async function checkCollection(collection, { isOffline = false, onlyPaths, onProgress = () => {} } = {}) {
   let { cfg, videoConnector } = collection;
   /** @type {CollectionReport} */
   let report = {
@@ -150,7 +153,8 @@ export async function checkCollection(collection, { isOffline = false, onProgres
 
   if (!isOffline) {
     let findMissing = videoConnector ? findMissingVideos : findMissingImages;
-    report.missingOnCdn = (await findMissing(collection, images, {
+    let checked = onlyPaths ? Object.fromEntries(onlyPaths.map((imgPath) => [imgPath, images[imgPath]])) : images;
+    report.missingOnCdn = (await findMissing(collection, checked, {
       addNotChecked,
       onProgress,
     })).sort();

@@ -38,8 +38,9 @@ npx skills add rnd-pro/cloud-images-toolkit --skill cit
 
 ## What an agent can do
 
-- Read: collections, folders and tags, image search, previews, embed code, widgets, stories with their problems, and the report of `cit check`.
-- Change: descriptions and tags, uploads of new files from the image folder, downloads, new widgets, new and changed stories. The changes of the data file, widgets and stories are visible in git, so you can review or revert them. An agent does not replace a story that you have changed after it had read it.
+- Read: collections, folders and tags, image search, previews, versions of an image, embed code, widgets, stories with their problems, and the report of `cit check`.
+- Change: descriptions and tags, uploads of new and changed files from the image folder, downloads, new widgets, new and changed stories. The changes of the data file, widgets and stories are visible in git, so you can review or revert them. An agent does not replace a story that you have changed after it had read it.
+- Repair: go back to an old version of an image, and upload images again that are missing on the CDN. A local file with changes that are not uploaded is never replaced by an old version. Old versions are deleted only by you, in the dashboard.
 - Videos: find them, read their subtitles, look at the covers, get the player code, write descriptions, tags and subtitle files, upload new videos, and choose a cover. An agent can not change who sees a video, upload a changed file as a new video, or delete a video.
 - Delete images, widgets and stories: only if you allow it. A deleted image is gone from the CDN, and pages that use it break. To turn it on for a collection, use "AI agents can delete" in the settings, or add this to its config:
 

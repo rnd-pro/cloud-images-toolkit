@@ -138,7 +138,8 @@ test.describe('Widgets', () => {
     await expect(map.locator('ims-map-toolbar')).toBeVisible();
     await map.evaluate((/** @type {any} */ el) => {
       el.setZoom(5);
-      el.panTo(50.45, 30.52);
+      // One world further to the right, the saved longitude has to be in its usual range
+      el.panTo(50.45, 390.52);
     });
     let read = () => map.evaluate((/** @type {any} */ el) => el.getAnchor({
       x: .5,
