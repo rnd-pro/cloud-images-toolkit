@@ -69,6 +69,10 @@ cit-setting-list {
     padding: 0 8px;
   }
 
+  select {
+    padding-right: 26px;
+  }
+
   textarea {
     height: auto;
     padding: 5px 8px;

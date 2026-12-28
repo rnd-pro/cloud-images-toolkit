@@ -1,5 +1,8 @@
 import { css } from '@symbiotejs/symbiote';
 
+// A select can't contain an icon element: this is the icon keyboard_arrow_down
+const CHEVRON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960' fill='%23eee'%3E%3Cpath d='M480-344 240-584l56-56 184 184 184-184 56 56-240 240Z'/%3E%3C/svg%3E")`;
+
 export const FIELDS_CSS = css`
 cit-ui {
   input,
@@ -168,13 +171,14 @@ cit-ui {
   }
 
   select {
+    appearance: none;
     height: var(--ui-size);
     border: none;
-    background-color: var(--color-1);
+    background: var(--color-1) ${CHEVRON} no-repeat right 4px center / var(--icon-size-min);
     color: var(--color-2);
     font: inherit;
     padding-left: 12px;
-    padding-right: 12px;
+    padding-right: 26px;
     border-radius: var(--radius-min);
 
     &:focus {
