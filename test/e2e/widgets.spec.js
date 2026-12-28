@@ -124,6 +124,37 @@ test.describe('Widgets', () => {
     await expect(latitude).toHaveValue('49.84');
   });
 
+  test('a map is saved with the place and zoom that it shows', async ({ page }) => {
+    await page.route((url) => url.hostname !== 'localhost', (route) => route.fulfill({
+      headers: {
+        'access-control-allow-origin': '*',
+      },
+      contentType: 'text/css',
+      body: '.leaflet-pane { position: absolute; }',
+    }));
+    await page.locator('cit-tabs').getByText('IMS Widgets').click();
+    await createWidget(page, 'Map');
+    let map = page.locator('cit-widget-editor ims-map');
+    await expect(map.locator('ims-map-toolbar')).toBeVisible();
+    await map.evaluate((/** @type {any} */ el) => {
+      el.setZoom(5);
+      el.panTo(50.45, 30.52);
+    });
+    let read = () => map.evaluate((/** @type {any} */ el) => el.getAnchor({
+      x: .5,
+      y: .5,
+    }).lat);
+    await expect.poll(read).toBeCloseTo(50.45, 1);
+    await page.getByRole('button', {
+      name: 'Use the current view',
+    }).click();
+    await expect(getSetting(page, 'Latitude')).toHaveValue(/^50\.[45]/);
+    await expect(getSetting(page, 'Longitude')).toHaveValue(/^30\.[45]/);
+    await expect(getSetting(page, 'Zoom').first()).toHaveValue('5');
+    // The map is loaded again with the new data
+    await expect.poll(read).toBeCloseTo(50.45, 1);
+  });
+
   test('YouTube gets the address of the page in the preview', async ({ page, context, baseURL }) => {
     /** @type {string[]} */
     let referrers = [];

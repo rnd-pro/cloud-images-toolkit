@@ -33,6 +33,7 @@ All notable changes to this project will be documented in this file.
 - `cit sync` uploads new and changed images and exits, for git hooks and CI
 - `cit check` finds images that are not uploaded or are missing on the CDN, old local files and damaged data
 - The dashboard shows the problems that `cit check` finds, and can upload missing images again or update old local files
+- Maps open at the place and zoom that you choose: move the map in the editor and press "Use the current view"
 - IMS stories: put hotspots on your widgets that open the next ones, try the way of a visitor, and get one embed code. It stays the same when you change the story
 - Timeline of a story scene: hotspots appear and disappear at the image or second that you choose. On a spinner they turn with the object: set their place in 3 or more images, and CIT calculates the others. In panoramas, 3D models and maps they stay on their objects
 - Map of a story: all scenes and the hotspots between them. Drag a line from one scene to another to make a new hotspot

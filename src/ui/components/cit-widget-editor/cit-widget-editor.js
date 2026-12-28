@@ -7,6 +7,9 @@ import { getWidgetType } from '../../widgetTypes.js';
 /** Quick changes, such as moving a slider, are shown together */
 const UPDATE_DELAY = 150;
 
+/** Width of a map tile in pixels */
+const TILE_SIZE = 256;
+
 /**
  * These widgets take new data without a new loading, so the picture does not blink
  * @type {Record<string, (widget: any, index: number) => void>}
@@ -123,6 +126,34 @@ export class WidgetEditor extends Symbiote {
         this.#openImage();
       }
     });
+  }
+
+  /**
+   * What the opened map shows now
+   * @returns {{ center: [number, number], zoom: number } | null} null if the map is not loaded or its IMS version is too old
+   */
+  getMapView() {
+    let map = this.#widget;
+    let center = map?.getAnchor?.({
+      x: .5,
+      y: .5,
+    });
+    if (!center) {
+      return null;
+    }
+    let [left, right] = [0, 1].map((x) => map.getAnchor({
+      x,
+      y: .5,
+    }));
+    // The whole world is one tile at zoom 0, and each next zoom doubles its width
+    let worldWidth = map.clientWidth * 360 / (right.lng - left.lng);
+    return {
+      center: [
+        center.lat,
+        center.lng,
+      ],
+      zoom: Math.round(Math.log2(worldWidth / TILE_SIZE)),
+    };
   }
 
   destroyCallback() {

@@ -215,6 +215,18 @@ export function getWidgetState(ui) {
       show(data);
     },
 
+    onMapViewUse: () => {
+      let view = ui.ref.widgetEditor.getMapView();
+      if (view) {
+        ui.$.onWidgetChange({
+          ...ui.$.widget,
+          ...view,
+        });
+      } else {
+        ui.$.message = '🔴 The map is not loaded, or its IMS version is older than 1.6.0. You can choose another version in the settings.';
+      }
+    },
+
     onWidgetError: (/** @type {string} */ error) => {
       ui.$.widgetError = error;
       updateStatus();

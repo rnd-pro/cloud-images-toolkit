@@ -17,6 +17,8 @@ Select images in the Images tab and choose a type in "Create widget":
 
 The widget opens in its editor. The right panel has its settings, and the JSON for the rest. "Save" makes a new widget and the old one stays, so published pages do not change.
 
+To choose where a map opens, move and zoom it in the editor, and press "Use the current view". The center and the zoom are saved, so a smaller map on a page shows a smaller area around the same place.
+
 ## Create a story
 
 Press "New story" in the IMS Stories tab, or select widgets and press "Create story". Each widget becomes a scene.
