@@ -30,7 +30,7 @@ export const CIT_UI_TPL = html`
             <button accent ${{'@disabled': '!canSaveEdits', onclick: 'onEditsSave'}}>${icon('save')}Save</button>
           </div>
           <div ui-ctx="ims" ${{'@hidden': 'isWidgetOpen'}}>
-            <cit-menu accent icon="arrow_drop_down" label="New widget" ${{'$.items': 'newWidgetItems', '$.onSelect': 'onWidgetCreate'}}></cit-menu>
+            <cit-menu accent icon="keyboard_arrow_down" label="New widget" ${{'$.items': 'newWidgetItems', '$.onSelect': 'onWidgetCreate'}}></cit-menu>
           </div>
           <div ui-ctx="ims" ${{'@hidden': '!isWidgetOpen'}}>
             <button accent ${{'@disabled': '!canSaveWidget', onclick: 'onWidgetSave'}}>${icon('save')}Save</button>

@@ -76,7 +76,7 @@ cit-messages {
 
   cit-message {
     display: grid;
-    grid-template-columns: var(--icon-size-min) minmax(0, 1fr) var(--ui-size-min);
+    grid-template-columns: var(--icon-size-min) minmax(0, 1fr) auto;
     align-items: center;
     gap: var(--gap-mid);
     flex: none;
@@ -101,13 +101,8 @@ cit-messages {
     }
   }
 
-  button[round] {
-    width: var(--ui-size-min);
-    height: var(--ui-size-min);
-
-    span {
-      font-size: var(--icon-size-min);
-    }
+  button[round] span {
+    font-size: var(--icon-size-min);
   }
 }
 `;

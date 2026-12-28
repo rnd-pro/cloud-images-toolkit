@@ -21,14 +21,14 @@ cit-paste-edits {
   [parts] {
     display: flex;
     gap: 24px;
-    padding: 14px 20px 6px;
+    padding: 8px 20px 0;
     font-size: var(--text-min);
 
     label {
       display: flex;
       align-items: center;
       gap: var(--gap-mid);
-      height: 20px;
+      height: var(--ui-size);
       cursor: pointer;
     }
 

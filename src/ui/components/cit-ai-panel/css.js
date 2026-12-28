@@ -12,7 +12,6 @@ cit-ai-panel {
     display: block;
     min-height: 96px;
     max-height: 260px;
-    line-height: 18px;
   }
 
   [references] {
@@ -50,13 +49,15 @@ cit-ai-panel {
 
       button {
         position: absolute;
-        top: 2px;
-        right: 2px;
-        width: 18px;
-        height: 18px;
+        top: 0;
+        right: 0;
+        background: none;
         opacity: 0;
 
         span {
+          padding: 2px;
+          border-radius: 50%;
+          background-color: var(--color-1);
           font-size: 14px;
         }
       }

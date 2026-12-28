@@ -79,11 +79,6 @@ cit-suggest-texts {
         }
       }
 
-      textarea {
-        width: 100%;
-        font-size: var(--text-mid);
-      }
-
       b {
         margin-left: 4px;
       }

@@ -14,8 +14,6 @@ cit-view-bar {
   }
 
   button[round] {
-    width: var(--ui-size-min);
-    height: var(--ui-size-min);
     background-color: transparent;
     color: inherit;
 
@@ -48,7 +46,7 @@ cit-view-bar {
   cit-crumb {
     display: flex;
     align-items: center;
-    min-width: 24px;
+    min-width: var(--ui-size);
     white-space: nowrap;
 
     &:not(:first-child)::before {
@@ -60,7 +58,10 @@ cit-view-bar {
     span {
       overflow: hidden;
       text-overflow: ellipsis;
-      padding: 4px;
+      min-width: var(--ui-size);
+      padding: 0 4px;
+      line-height: var(--ui-size);
+      text-align: center;
       border-radius: var(--radius-min);
       cursor: pointer;
 
@@ -97,24 +98,24 @@ cit-view-bar {
   }
 
   [search] {
-    display: flex;
+    display: grid;
     align-items: center;
     flex: 0 1 180px;
-    height: var(--ui-size-min);
-    padding-left: 6px;
-    background-color: var(--bg-well);
-    border-radius: var(--radius-min);
+
+    > * {
+      grid-area: 1 / 1;
+    }
 
     > span {
+      z-index: 1;
+      margin-left: 8px;
       font-size: var(--icon-size-min);
       color: var(--color-quiet);
+      pointer-events: none;
     }
 
     input {
-      height: 100%;
-      padding: 0 6px;
-      background: none;
-      border: none;
+      padding-left: 32px;
     }
   }
 
@@ -124,7 +125,6 @@ cit-view-bar {
 
   [switch] {
     display: flex;
-    padding: var(--gap-min);
     background-color: var(--bg-well);
     border-radius: var(--radius-min);
 
@@ -133,8 +133,9 @@ cit-view-bar {
     }
 
     button {
-      height: calc(var(--ui-size-min) - var(--gap-min) * 2);
+      border: var(--gap-min) solid transparent;
       padding: 0 10px;
+      background-clip: padding-box;
       font-size: var(--text-min);
 
       &:not([current], :hover) {
@@ -150,7 +151,6 @@ cit-view-bar {
   }
 
   [test-run] {
-    height: var(--ui-size-min);
     background-color: var(--bg-panel);
 
     &[current] {
@@ -161,37 +161,49 @@ cit-view-bar {
 
   [grounds] {
     display: flex;
-    gap: 6px;
 
     &[hidden] {
       display: none;
     }
 
     button {
-      width: var(--icon-size-min);
-      height: var(--icon-size-min);
+      width: var(--ui-size);
       padding: 0;
-      border: 1px solid rgba(0, 0, 0, .5);
 
-      &[current] {
+      &,
+      &:hover {
+        background: none;
+      }
+
+      &::before {
+        content: '';
+        box-sizing: border-box;
+        width: var(--icon-size-min);
+        height: var(--icon-size-min);
+        border: 1px solid rgba(0, 0, 0, .5);
+        border-radius: var(--radius-min);
+        background: var(--button-ground);
+      }
+
+      &[current]::before {
         outline: 2px solid var(--color-accent);
         outline-offset: 1px;
       }
 
       &[ground='dark'] {
-        background: var(--ground-dark);
+        --button-ground: var(--ground-dark);
       }
 
       &[ground='grey'] {
-        background: var(--ground-grey);
+        --button-ground: var(--ground-grey);
       }
 
       &[ground='checker'] {
-        background: var(--ground-checker);
+        --button-ground: var(--ground-checker);
       }
 
       &[ground='light'] {
-        background: var(--ground-light);
+        --button-ground: var(--ground-light);
       }
     }
   }

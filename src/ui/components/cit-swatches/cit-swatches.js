@@ -64,6 +64,7 @@ export class CitSwatches extends Symbiote {
 CitSwatches.rootStyles = css`
 cit-swatches {
   display: flex;
+  align-items: flex-start;
   gap: 6px;
   padding: 2px;
 
@@ -73,9 +74,9 @@ cit-swatches {
 
   button,
   input {
-    width: var(--ui-size-min);
+    width: var(--ui-size);
     min-width: 0;
-    height: var(--ui-size-min);
+    height: var(--ui-size);
     padding: 0;
     border: none;
     border-radius: var(--radius-min);

@@ -80,13 +80,8 @@ cit-activity {
       }
     }
 
-    button {
-      width: var(--ui-size-min);
-      height: var(--ui-size-min);
-
-      span {
-        font-size: var(--icon-size-min);
-      }
+    button span {
+      font-size: var(--icon-size-min);
     }
   }
 

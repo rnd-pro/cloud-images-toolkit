@@ -59,7 +59,6 @@ cit-settings {
     button {
       justify-content: flex-start;
       width: 100%;
-      height: 28px;
       margin-bottom: var(--gap-min);
       padding: 0 8px;
       overflow: hidden;

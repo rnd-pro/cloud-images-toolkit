@@ -99,7 +99,6 @@ cit-story-problems {
     }
 
     button {
-      height: var(--ui-size-min);
       background-color: var(--bg-panel);
     }
   }

@@ -10,18 +10,10 @@ cit-image-meta {
   [tags] {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--gap-min);
+    gap: 4px;
     width: 100%;
 
     input {
-      flex: 1 1 90px;
-      width: 90px;
-      height: var(--row-size);
-      padding: 0 8px;
-      font-size: var(--text-min);
-      border-radius: var(--radius-min);
-      border-bottom: none;
-
       &::-webkit-calendar-picker-indicator {
         display: none !important;
       }

@@ -83,14 +83,6 @@ cit-widget-strip {
     &[selected] {
       box-shadow: var(--shadow-selected);
     }
-
-    input {
-      height: var(--row-size);
-      padding: 0 6px;
-      border: none;
-      background: none;
-      font-size: var(--text-min);
-    }
   }
 
   [picture] {

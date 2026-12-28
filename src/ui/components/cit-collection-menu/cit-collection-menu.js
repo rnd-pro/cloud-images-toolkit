@@ -71,7 +71,7 @@ export class CollectionMenu extends Symbiote {
 }
 
 CollectionMenu.template = html`
-<cit-menu icon="arrow_drop_down" caption="Collection" ${{'$.label': 'name', '$.items': 'items', '$.onSelect': 'onSelect'}}></cit-menu>
+<cit-menu icon="keyboard_arrow_down" caption="Collection" ${{'$.label': 'name', '$.items': 'items', '$.onSelect': 'onSelect'}}></cit-menu>
 `;
 
 CollectionMenu.reg('cit-collection-menu');

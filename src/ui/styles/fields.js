@@ -6,16 +6,21 @@ const CHEVRON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 export const FIELDS_CSS = css`
 cit-ui {
   input,
-  textarea {
+  textarea,
+  select {
     height: var(--ui-size);
     min-width: var(--ui-size);
     border: none;
     background-color: var(--color-1);
     color: var(--color-2);
     font: inherit;
-    padding-left: 12px;
-    padding-right: 12px;
+    font-size: var(--text-mid);
+    padding: 0 12px;
     border-radius: var(--radius-min);
+  }
+
+  input,
+  textarea {
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
     border-bottom: 1px solid rgba(255, 255, 255, .4);
@@ -33,8 +38,13 @@ cit-ui {
     min-height: var(--ui-size);
     max-height: 200px;
     padding-top: 7px;
-    padding-bottom: 7px;
+    padding-bottom: 6px;
+    line-height: 18px;
     resize: none;
+  }
+
+  input[type='search'] {
+    appearance: none;
   }
 
   input[type='number'] {
@@ -43,7 +53,7 @@ cit-ui {
 
   input[type='range'] {
     appearance: none;
-    height: var(--icon-size-min);
+    margin: 0;
     padding: 0;
     border: none;
     background: none;
@@ -83,103 +93,93 @@ cit-ui {
     }
   }
 
-  input[switch] {
+  input[type='checkbox'],
+  input[type='radio'] {
     appearance: none;
-    position: relative;
-    width: 28px;
-    min-width: 0;
-    height: 16px;
-    margin: 0;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: var(--ui-size);
+    /* The place in the layout is as wide as the visible part */
+    margin: 0 -8px;
     border: none;
     padding: 0;
-    border-radius: 8px;
-    background-color: var(--bg-well);
+    background: none;
+    color: #000;
     cursor: pointer;
 
     &::before {
       content: '';
-      position: absolute;
-      top: 2px;
-      left: 2px;
+      grid-area: 1 / 1;
+      box-sizing: border-box;
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      background-color: var(--bg-well);
+      font: 600 14px/16px 'Material Symbols Outlined';
+      text-align: center;
+    }
+
+    &:checked::before {
+      background-color: var(--color-accent);
+    }
+
+    &:focus-visible::before {
+      outline: 2px solid var(--color-value);
+    }
+  }
+
+  input[type='checkbox']:not([switch]):checked::before {
+    content: 'check';
+  }
+
+  input[type='radio'] {
+    &::before {
+      border-radius: 50%;
+    }
+
+    &:checked::before {
+      border: 5px solid var(--color-accent);
+      background-color: #000;
+    }
+  }
+
+  input[switch] {
+    margin: 0;
+
+    &::before {
+      width: 100%;
+      border-radius: 8px;
+    }
+
+    &::after {
+      content: '';
+      grid-area: 1 / 1;
+      justify-self: start;
       width: 12px;
       height: 12px;
+      margin-left: 2px;
       border-radius: 50%;
       background-color: rgb(170, 170, 170);
       transition: translate .2s;
     }
 
-    &:checked::before {
-      translate: 12px 0;
-      background-color: var(--color-accent);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--color-value);
-    }
-  }
-
-  input[type='radio'] {
-    appearance: none;
-    flex-shrink: 0;
-    width: 16px;
-    min-width: 0;
-    height: 16px;
-    margin: 0;
-    border: none;
-    padding: 0;
-    border-radius: 50%;
-    background-color: var(--bg-well);
-    cursor: pointer;
-
     &:checked {
-      border: 5px solid var(--color-accent);
-      background-color: #000;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--color-value);
-    }
-  }
-
-  input[type='checkbox']:not([switch]) {
-    appearance: none;
-    display: grid;
-    place-items: center;
-    width: 16px;
-    min-width: 0;
-    height: 16px;
-    margin: 0;
-    border: none;
-    padding: 0;
-    border-radius: 3px;
-    background-color: var(--bg-well);
-    color: #000;
-    cursor: pointer;
-
-    &:checked {
-      background-color: var(--color-accent);
-
       &::before {
-        content: 'check';
-        font: 600 14px/1 'Material Symbols Outlined';
+        background-color: var(--bg-well);
       }
-    }
 
-    &:focus-visible {
-      outline: 2px solid var(--color-value);
+      &::after {
+        translate: 16px 0;
+        background-color: var(--color-accent);
+      }
     }
   }
 
   select {
     appearance: none;
-    height: var(--ui-size);
-    border: none;
-    background: var(--color-1) ${CHEVRON} no-repeat right 4px center / var(--icon-size-min);
-    color: var(--color-2);
-    font: inherit;
-    padding-left: 12px;
     padding-right: 26px;
-    border-radius: var(--radius-min);
+    background: var(--color-1) ${CHEVRON} no-repeat right 4px center / var(--icon-size-min);
 
     &:focus {
       outline: none;

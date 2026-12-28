@@ -65,9 +65,9 @@ CitChips.rootStyles = css`
 cit-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 0 4px;
   min-height: var(--ui-size);
-  padding: 4px;
+  padding: 0 4px;
   background-color: var(--color-1);
   border-radius: var(--radius-min) var(--radius-min) 0 0;
   border-bottom: 1px solid rgba(255, 255, 255, .4);
@@ -84,15 +84,23 @@ cit-chips {
   cit-chip {
     display: flex;
     align-items: center;
-    height: var(--row-size);
+    position: relative;
+    isolation: isolate;
+    height: calc(var(--ui-size) - 1px);
     padding-left: 8px;
-    background-color: var(--bg-active);
-    border-radius: var(--radius-min);
     font-size: var(--text-min);
 
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 4px 0;
+      z-index: -1;
+      border-radius: var(--radius-min);
+      background-color: var(--bg-active);
+    }
+
     button[round] {
-      width: 22px;
-      height: 22px;
+      height: 100%;
       background: none;
       color: var(--color-quiet);
 
@@ -112,9 +120,8 @@ cit-chips {
     flex: 1;
     width: 0;
     min-width: 60px;
-    height: var(--row-size);
+    height: calc(var(--ui-size) - 1px);
     padding: 0 8px;
-    font-size: var(--text-min);
 
     &,
     &:focus {

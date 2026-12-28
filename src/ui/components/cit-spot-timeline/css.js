@@ -4,7 +4,6 @@ export const styles = css`
 cit-spot-timeline {
   --frame-height: 40px;
   --names-width: 176px;
-  --spot-row-size: 20px;
 
   display: contents;
 
@@ -45,7 +44,6 @@ cit-spot-timeline {
 
   [rows] {
     display: grid;
-    gap: 5px;
     max-height: 170px;
     overflow-y: auto;
 
@@ -57,7 +55,7 @@ cit-spot-timeline {
   [name] {
     display: flex;
     align-items: center;
-    height: var(--spot-row-size);
+    height: var(--ui-size);
     padding-left: 8px;
     border-radius: var(--radius-min);
     color: var(--color-text);
@@ -71,8 +69,6 @@ cit-spot-timeline {
     }
 
     button {
-      width: var(--spot-row-size);
-      height: var(--spot-row-size);
       background: none;
 
       span {

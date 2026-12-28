@@ -41,19 +41,16 @@ cit-tags {
   cit-tag {
     display: flex;
     max-width: 100%;
-    height: var(--row-size);
+    height: var(--ui-size);
     background-color: var(--color-1);
     border-radius: var(--radius-min);
     font-size: var(--text-min);
 
     button {
-      height: 100%;
-      padding: 0 4px;
-
       &[add] {
         display: block;
         min-width: 0;
-        padding: 0 0 0 8px;
+        padding: 0 0 0 12px;
         overflow: hidden;
         text-overflow: ellipsis;
 
@@ -62,11 +59,16 @@ cit-tags {
         }
       }
 
-      &[remove] span {
-        margin: 0;
-        transform: none;
-        font-size: 14px !important;
-        opacity: .6;
+      &[remove] {
+        width: var(--ui-size);
+        padding: 0;
+
+        span {
+          margin: 0;
+          transform: none;
+          font-size: 14px !important;
+          opacity: .6;
+        }
       }
     }
 

@@ -42,13 +42,11 @@ cit-mark-settings {
 
   [places] {
     display: grid;
-    grid-template-columns: repeat(3, 24px);
+    grid-template-columns: repeat(3, var(--ui-size));
     gap: var(--gap-min);
 
     button[place] {
-      height: 16px;
       padding: 0;
-      border-radius: 2px;
 
       &:hover {
         background-color: var(--color-4);

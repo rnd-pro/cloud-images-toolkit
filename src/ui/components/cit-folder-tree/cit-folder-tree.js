@@ -94,7 +94,7 @@ cit-folder-tree {
     display: flex;
     align-items: center;
     gap: 4px;
-    height: var(--row-size);
+    height: var(--ui-size);
     padding-right: var(--gap-mid);
     white-space: nowrap;
     cursor: pointer;
@@ -117,6 +117,13 @@ cit-folder-tree {
       &[hidden] {
         display: none;
       }
+    }
+
+    [toggle] {
+      width: var(--ui-size);
+      margin: 0 -8px;
+      line-height: var(--ui-size);
+      text-align: center;
     }
 
     [name] {

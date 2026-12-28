@@ -71,8 +71,8 @@ cit-tile {
     bottom: 5px;
     display: grid;
     place-items: center;
-    width: var(--ui-size-min);
-    height: var(--ui-size-min);
+    width: 26px;
+    height: 26px;
     background-color: rgba(0, 0, 0, .75);
     border-radius: 50%;
     font-size: var(--icon-size-min);

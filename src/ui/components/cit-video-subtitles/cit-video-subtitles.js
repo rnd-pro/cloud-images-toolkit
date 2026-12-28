@@ -131,8 +131,6 @@ cit-video-subtitles {
     }
 
     button {
-      width: var(--row-size);
-      height: var(--row-size);
       background: none;
 
       span {

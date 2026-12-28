@@ -207,10 +207,13 @@ cit-ui {
     display: block;
 
     > summary {
+      position: relative;
       display: flex;
       align-items: center;
       gap: 6px;
-      height: 14px;
+      height: var(--ui-size);
+      /* The header takes 14px of the layout */
+      margin: -9px 0;
       font-size: var(--text-min);
       color: var(--color-quiet);
       list-style: none;

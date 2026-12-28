@@ -205,6 +205,8 @@ cit-ui {
     display: flex;
     align-items: center;
     gap: var(--gap-max);
+    height: var(--ui-size);
+    margin: -7px 0;
     padding: 0 var(--gap-min);
     font-size: var(--text-min);
     color: var(--color-text);
@@ -213,15 +215,12 @@ cit-ui {
     [selected-size] {
       display: flex;
       align-items: center;
-      gap: 4px;
 
       &[hidden] {
         display: none;
       }
 
       button {
-        width: 16px;
-        height: 16px;
         background: none;
 
         &[hidden] {
@@ -250,7 +249,6 @@ cit-ui {
     button[line] {
       gap: var(--gap-mid);
       max-width: 100%;
-      height: 100%;
       padding: 0;
       background: none;
       color: inherit;
@@ -302,7 +300,6 @@ cit-ui {
       }
 
       button {
-        height: var(--ui-size-min);
         background-color: var(--bg-panel);
       }
     }

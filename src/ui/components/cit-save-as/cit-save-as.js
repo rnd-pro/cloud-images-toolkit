@@ -257,7 +257,6 @@ cit-save-as {
 
   [targets] {
     display: grid;
-    gap: var(--gap-mid);
     padding-bottom: var(--gap-min);
 
     &[hidden] {
@@ -268,7 +267,7 @@ cit-save-as {
       display: flex;
       align-items: center;
       gap: var(--gap-mid);
-      min-height: 20px;
+      min-height: var(--ui-size);
       cursor: pointer;
     }
   }

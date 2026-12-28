@@ -43,8 +43,6 @@ export const TOKENS_CSS = css`
   --text-mid: 13px;
 
   --ui-size: 32px;
-  --ui-size-min: 26px;
-  --row-size: 24px;
   --icon-size: 24px;
   --icon-size-min: 18px;
 

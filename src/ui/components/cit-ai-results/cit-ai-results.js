@@ -90,20 +90,14 @@ cit-ai-results {
       }
 
       button {
-        height: var(--ui-size-min);
         background-color: var(--bg-panel);
 
         &:not([round]):hover {
           background-color: var(--color-2);
         }
 
-        &[round] {
-          width: var(--ui-size-min);
-          height: var(--ui-size-min);
-
-          span {
-            font-size: var(--icon-size-min);
-          }
+        &[round] span {
+          font-size: var(--icon-size-min);
         }
 
         &[hidden] {

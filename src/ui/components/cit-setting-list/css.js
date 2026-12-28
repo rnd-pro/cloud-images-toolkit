@@ -11,7 +11,7 @@ cit-setting-list {
 
   > div {
     display: grid;
-    gap: var(--gap-mid);
+    gap: 4px;
   }
 
   label {
@@ -19,7 +19,7 @@ cit-setting-list {
     grid-template-columns: minmax(0, 1fr) minmax(0, 130px) 44px;
     align-items: center;
     gap: var(--gap-mid);
-    min-height: var(--icon-size-min);
+    min-height: var(--ui-size);
     line-height: 16px;
 
     &[control='switch'],
@@ -34,10 +34,12 @@ cit-setting-list {
     &[wide] {
       grid-template-columns: minmax(0, 1fr);
       gap: 4px;
+      padding: 3px 0;
     }
 
     &[control='range'][wide] {
       grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0;
 
       cit-setting-control {
         grid-area: 2 / 1 / auto / -1;
@@ -61,21 +63,7 @@ cit-setting-list {
     color: var(--color-value);
   }
 
-  input:not([type='range'], [switch]),
-  textarea,
-  select {
-    height: var(--ui-size-min);
-    min-height: var(--ui-size-min);
-    padding: 0 8px;
-  }
-
-  select {
-    padding-right: 26px;
-  }
-
   textarea {
-    height: auto;
-    padding: 5px 8px;
     white-space: pre;
     overflow-x: auto;
   }
@@ -84,14 +72,16 @@ cit-setting-list {
     width: 130px;
   }
 
+  select {
+    min-width: 130px;
+  }
+
   input[type='color'] {
     padding: 2px;
     cursor: pointer;
   }
 
   button[round] {
-    width: 16px;
-    height: 16px;
     background: none;
 
     &[hidden] {
