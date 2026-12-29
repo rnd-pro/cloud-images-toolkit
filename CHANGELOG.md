@@ -5,8 +5,8 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
-- Videos work with any service or storage: write [your own module](./docs/videos.md#your-own-video-service) and set its path in `video.service`
-- AI tools work with any AI service: a custom API with the address, key and models of your choice, such as OpenRouter or a program on your computer. For an API that does not work like the one of OpenAI, write [your own module](./docs/ai-tools.md#your-own-module)
+- Videos work with any service or storage: write [your own module](./docs/own-services.md#videos) and set its path in `video.service`
+- AI tools work with any AI service: a custom API with the address, key and models of your choice, such as OpenRouter or a program on your computer. For an API that does not work like the one of OpenAI, write [your own module](./docs/own-services.md#ai-tools)
 - Settings: the path of your own module for images and for videos has its own field. Before, it could be set only in JSON
 
 ### Changed

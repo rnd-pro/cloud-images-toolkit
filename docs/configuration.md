@@ -24,7 +24,7 @@ To create it, run `cit init`, or add a `cit-config.json` file to your project ro
 ```
 
 - `name` - shown in the dashboard and to AI agents
-- `cdn` - the service that stores the images, or the path of your own module, see [CDN connectors](./connectors.md)
+- `cdn` - the service that stores the images, see [CDN connectors](./connectors.md), or the path of [your own module](./own-services.md)
 - `projectId` - ID of your account, depends on the CDN
 - `apiKeyPath`, `apiKeyEnv` - where the [API key](#api-key) is
 - `imgSrcFolder` - image folder, CIT uploads new files from here

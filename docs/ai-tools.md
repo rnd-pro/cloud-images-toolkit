@@ -60,76 +60,7 @@ Many services and local programs have taken over the API of OpenAI. For them wri
 
 Models take different sizes, formats and qualities. "Auto" sends nothing, and the model chooses. If a model does not take a value, the request fails with the explanation of the service. The dashboard does not know the prices.
 
-### Your own module
-
-For an API that works in another way, set the path of a JavaScript module, relative to the project folder:
-
-```json
-{
-  "ai": {
-    "service": "custom",
-    "custom": {
-      "module": "./my-ai.js"
-    }
-  }
-}
-```
-
-```js
-const API_URL = 'https://api.example.com';
-
-export default {
-  name: 'My AI',
-
-  // Optional: what the user can choose, the first size is the default
-  sizes: ['1024', '2048'],
-  aspectRatios: ['1:1', '16:9'],
-  qualities: {
-    draft: 'Draft',
-    best: 'Best',
-  },
-  maxReferences: 1,
-
-  async createImage({ prompt, references, aspectRatio, size, quality, isTransparent }, { apiKey }, { request, signal }) {
-    let response = await request(`${API_URL}/images`, {
-      method: 'POST',
-      signal,
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        prompt,
-        size,
-      }),
-    });
-    return new Uint8Array(await response.arrayBuffer());
-  },
-
-  // Optional: for descriptions and tags
-  async readPicture({ prompt, picture, schema }, { apiKey }, { request }) {
-    let response = await request(`${API_URL}/describe`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${apiKey}`,
-      },
-      body: picture.bytes,
-    });
-    let { text, tags } = await response.json();
-    return {
-      description: text,
-      tags,
-    };
-  },
-};
-```
-
-- `createImage` returns the bytes of one JPEG, PNG or WEBP file. For several images CIT calls it several times. `references` and `picture` have `bytes` and `mimeType`.
-- `readPicture` returns an object that fits `schema`, a JSON schema with `description` and `tags`.
-- The second argument has all values of `ai.custom` and the text of the key. The key can be missing if the API needs none.
-- `request` works like `fetch`, but throws an error when the service refuses the request, and waits when it limits the number of requests. `signal` stops the request when the user clicks "Stop".
-- The module runs with your rights, like any other code of your project. Use only modules that you trust.
-- Restart CIT after a change in the module.
+For an API that works in another way, set the path of a JavaScript module in `module`, see [Your own services](./own-services.md#ai-tools).
 
 ## Set up
 

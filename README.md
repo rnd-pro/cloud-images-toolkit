@@ -14,7 +14,8 @@ Put a file into a folder: CIT uploads it to your CDN, keeps its description and 
 ## What you can do
 
 - [Keep a folder and a CDN in sync](./docs/synchronization.md): new, changed and moved files, with old versions. The team shares the collection in Git without storing the images there.
-- [Use your CDN](./docs/connectors.md): Cloudflare Images, Cloudinary, ImageKit, Bunny.net, or a connector of your own.
+- [Use your CDN](./docs/connectors.md): Cloudflare Images, Cloudinary, ImageKit or Bunny.net.
+- [Connect your own services](./docs/own-services.md): any storage for images and videos, and any AI API.
 - [Edit images](./docs/image-editing.md): crop, light, color and watermarks, for one image or many. The original stays.
 - [Make widgets and stories](./docs/widgets-and-stories.md): galleries, 360 degree views, panoramas and more, linked by hotspots.
 - [Publish videos](./docs/videos.md) on YouTube, Bunny Stream or Cloudflare Stream, with covers and subtitles.
@@ -47,6 +48,7 @@ To use the short command `cit`, install it: `npm install -g cloud-images-toolkit
 - [Command line](./docs/command-line.md): installation, all commands, Git hook and CI
 - [Configuration](./docs/configuration.md): config fields, several collections, API keys, URL templates, image sizes
 - [CDN connectors](./docs/connectors.md)
+- [Your own services](./docs/own-services.md): modules for images, videos and AI, with examples
 - [Synchronization](./docs/synchronization.md): what is uploaded and when, the data file
 - [Image editing](./docs/image-editing.md)
 - [Widgets and stories](./docs/widgets-and-stories.md)

@@ -22,7 +22,7 @@ import { template } from './tpl.js';
 
 const MAX_THUMBS = 10;
 
-const DOCS_URL = 'https://github.com/rnd-pro/cloud-images-toolkit/blob/main/docs/videos.md#';
+const DOCS_URL = 'https://github.com/rnd-pro/cloud-images-toolkit/blob/main/docs/';
 
 /** @type {Record<VideoVisibility, string>} */
 const VISIBILITY_NOTES = {
@@ -176,7 +176,7 @@ export class VideoPanel extends Symbiote {
     this.$.accountText = isConnected ? connectedText : error || 'Connect your channel to upload videos';
     this.$.canChangeAccount = isConnected && hasSignIn;
     this.$.needsHelp = !isConnected && !canSignIn;
-    this.$.helpUrl = `${DOCS_URL}${this.#cfg.customVideoService ? 'your-own-video-service' : `videos-on-${name.toLowerCase().replaceAll(' ', '-')}`}`;
+    this.$.helpUrl = `${DOCS_URL}${this.#cfg.customVideoService ? 'own-services.md#videos' : `videos.md#videos-on-${name.toLowerCase().replaceAll(' ', '-')}`}`;
   };
 
   #update = () => {
