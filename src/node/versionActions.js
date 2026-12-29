@@ -179,7 +179,7 @@ export async function deleteVersions({ cfg, connector }, { imgPath, cdnIds }) {
 
   await runLimited(versions, CDN_REQUESTS_LIMIT, async (version) => {
     try {
-      if (!usedIds.has(version.cdnId) && !isOnOtherService(cfg, version.cdnId)) {
+      if (!usedIds.has(version.cdnId) && !isOnOtherService(cfg, version)) {
         await connector.remove(version, cfg, Activity.get(cfg).request);
       }
       syncData.update((data) => {

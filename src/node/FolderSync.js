@@ -324,7 +324,7 @@ export class FolderSync {
 
     return processImages(cfg, [...versions.keys()], 'delete', async (imgPath, request) => {
       for (let version of versions.get(imgPath)) {
-        if (!usedIds.has(version.cdnId) && !isOnOtherService(cfg, version.cdnId)) {
+        if (!usedIds.has(version.cdnId) && !isOnOtherService(cfg, version)) {
           await connector.remove(version, cfg, request);
         }
       }

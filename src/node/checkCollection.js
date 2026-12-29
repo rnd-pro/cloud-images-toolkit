@@ -83,7 +83,7 @@ async function findMissingImages({ cfg }, images, { addNotChecked, onProgress })
  * @returns {Promise<string[]>} videos that the service does not have
  */
 async function findMissingVideos({ cfg, videoConnector }, videos, { addNotChecked }) {
-  let imgPaths = Object.keys(videos).filter((imgPath) => !isOnOtherService(cfg, videos[imgPath].cdnId));
+  let imgPaths = Object.keys(videos).filter((imgPath) => !isOnOtherService(cfg, videos[imgPath]));
   if (!imgPaths.length) {
     return [];
   }
@@ -148,7 +148,7 @@ export async function checkCollection(collection, { isOffline = false, onlyPaths
   report.withoutLocalFile = imgPaths.filter((imgPath) => !hashes.has(imgPath)).length;
   report.notUploaded = videoConnector ? added : [...added, ...changed];
   report.changed = videoConnector ? changed : [];
-  report.notMoved = imgPaths.filter((imgPath) => isOnOtherService(cfg, images[imgPath].cdnId));
+  report.notMoved = imgPaths.filter((imgPath) => isOnOtherService(cfg, images[imgPath]));
   report.outdated = outdated;
 
   if (!isOffline) {

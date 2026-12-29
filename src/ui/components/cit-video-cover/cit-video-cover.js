@@ -31,13 +31,13 @@ export class CitVideoCover extends Symbiote {
     if (!isVideoId(this.$['^libraryId']) || selection.length !== 1 || !video?.cdnId) {
       return;
     }
-    let { cover, state, cdnId } = video;
+    let { cover, state } = video;
     let libraryId = this.$['^libraryId'];
-    let isWaitingForMove = isOnOtherService(getLibraryConfig(libraryId), cdnId);
+    let isWaitingForMove = isOnOtherService(getLibraryConfig(libraryId), video);
     let service = this.$['^serviceName'];
     let isBusy = this.$['^isCoverBusy'];
     let hasFrame = Boolean(this.$['^openedId'] && this.$['^videoFile']?.url);
-    this.$.title = !cover ? `Chosen by ${getServiceOf(libraryId, cdnId).name}` : cover.time === undefined ? 'Image' : `Frame at ${formatMoment(cover.time)}`;
+    this.$.title = !cover ? `Chosen by ${getServiceOf(libraryId, video).name}` : cover.time === undefined ? 'Image' : `Frame at ${formatMoment(cover.time)}`;
     this.$.name = cover?.imgPath.split('/').pop() || '';
     this.$.content = selection;
     this.$.error = !isBusy && cover?.error || '';

@@ -4,7 +4,7 @@ import { getPlayerUrl, isClosed } from '../../../iso/serviceConfig.js';
 import { getLocalUrl } from '../../getLocalUrl.js';
 import { icon } from '../../icon.js';
 import { getZoomText } from '../../imageView.js';
-import { getLibraryConfig, getServiceOf } from '../../library.js';
+import { getLibraryConfig, getServiceOf, getShownVersion } from '../../library.js';
 import { StageView } from '../../StageView.js';
 import { VideoPlayer } from '../../VideoPlayer.js';
 import { styles } from './css.js';
@@ -71,7 +71,7 @@ export class VideoViewer extends Symbiote {
     let { cdnId, srcFormat, localFile, state, error, visibility, fileUrl } = this.#video;
     let libraryId = this.$['^libraryId'];
     let versionId = this.$['^versionId'];
-    let { name: service } = getServiceOf(libraryId, versionId || cdnId);
+    let { name: service } = getServiceOf(libraryId, getShownVersion(this.#video, versionId));
     let localUrl = getLocalUrl(libraryId, this.#videoId, {
       // A new file has the same path
       file: localFile || cdnId,
@@ -89,7 +89,7 @@ export class VideoViewer extends Symbiote {
       };
     }
     // An old version can be on another service
-    if (visibility === 'private' && service === getServiceOf(libraryId, cdnId).name) {
+    if (visibility === 'private' && service === getServiceOf(libraryId, this.#video).name) {
       let rule = isClosed(getLibraryConfig(libraryId), this.#video) ? 'nobody can watch private videos' : 'private videos can be watched only';
       return {
         text: `${problem}, and ${rule} on ${service}`,
@@ -102,7 +102,7 @@ export class VideoViewer extends Symbiote {
         note,
       };
     }
-    let playerUrl = getPlayerUrl(getLibraryConfig(libraryId), versionId || cdnId);
+    let playerUrl = getPlayerUrl(getLibraryConfig(libraryId), getShownVersion(this.#video, versionId));
     return playerUrl ? {
       playerUrl,
       note,

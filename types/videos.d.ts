@@ -112,7 +112,8 @@ declare type VideoUploadSource = {
 declare type VideoServiceType = 'youtube' | 'bunny' | 'cloudflare';
 
 declare type VideoConfig = {
-  service: VideoServiceType,
+  /** A built-in service, or the path to an own module, such as `./my-video.js`. The module gets all values from here, also its own ones */
+  service: VideoServiceType | (string & {}),
   srcFolder?: string,
   syncDataPath?: string,
   /** For YouTube it is the file of an OAuth client from Google Cloud, CIT adds the sign-in to it. For Bunny Stream it is the key of the library, for Cloudflare Stream an API token */
@@ -154,4 +155,18 @@ declare type VideoConnector = {
   removeSubtitles: (trackId: string, cfg: CITConfig, request: CdnRequest) => Promise<void>,
   /** A video that is already deleted is not an error */
   remove: CdnConnector['remove'],
+};
+
+/**
+ * The default export of the module in `video.service`. The methods get the config of the videos with the `apiKey` value.
+ * The name is saved with the videos, so it has to stay the same
+ */
+declare type VideoModule = Pick<VideoConnector, 'name' | 'upload' | 'remove'> & Partial<Pick<VideoConnector, 'applyDefaults' | 'setVisibility' | 'setCover' | 'removeSubtitles'>> & {
+  /** Without a state the video is ready. Videos that the service does not have are not in the result */
+  getInfo: (cdnIds: string[], cfg: CITConfig, request: CdnRequest, isFull: boolean) => Promise<Record<string, Partial<VideoInfo>>>,
+  /** Without an ID of the subtitles the ID of the video and the language are used */
+  setSubtitles?: (...parameters: Parameters<VideoConnector['setSubtitles']>) => Promise<string | void>,
+  getAccount?: (cfg: CITConfig, request: CdnRequest) => Promise<Partial<VideoAccount>>,
+  /** What the user can choose, only with `setVisibility` */
+  visibilities?: VideoVisibility[],
 };

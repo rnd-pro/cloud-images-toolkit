@@ -5,7 +5,7 @@ import { isOnOtherService } from '../iso/serviceConfig.js';
 import { Activity } from './Activity.js';
 import { compareImages, getLocalHashes } from './compareImages.js';
 import { IMAGE_FILES } from './imageFiles.js';
-import { findVersion, getCurrentVersion, getUsedIds, setVersion, withoutVersions } from './imageVersions.js';
+import { findVersion, getCurrentVersion, getUsedIds, getVersions, setVersion, withoutVersions } from './imageVersions.js';
 import { getErrorMessage, waitFor } from './request.js';
 import { SyncData } from './SyncData.js';
 import { VIDEO_FILES } from './videoFiles.js';
@@ -337,10 +337,10 @@ export class CollectionSync {
   }
 
   /**
-   * @param {string} cdnId
+   * @param {CdnImageVersion} version
    * @returns {boolean}
    */
-  #isOnOtherService = (cdnId) => isOnOtherService(this.#collection.cfg, cdnId);
+  #isOnOtherService = (version) => isOnOtherService(this.#collection.cfg, version);
 
   /**
    * @param {string[]} outdated - an old file does not replace the new video
@@ -349,7 +349,7 @@ export class CollectionSync {
   #findMoving(outdated) {
     let images = this.#syncData.read();
     this.#movedPaths.forEach((imgPath) => {
-      if (!this.#hashes.has(imgPath) || outdated.includes(imgPath) || !this.#isOnOtherService(images[imgPath]?.cdnId)) {
+      if (!this.#hashes.has(imgPath) || outdated.includes(imgPath) || !images[imgPath] || !this.#isOnOtherService(images[imgPath])) {
         this.#movedPaths.delete(imgPath);
       }
     });
@@ -403,7 +403,7 @@ export class CollectionSync {
     let movedFrom = isNew ? this.#findMoved(imgPath, copies) : undefined;
     let version = movedFrom ? getCurrentVersion(images[movedFrom]) : findVersion(Object.values(images), sha256, [
       ...this.#missingIds.values(),
-      ...[...getUsedIds(Object.values(images))].filter(this.#isOnOtherService),
+      ...Object.values(images).flatMap(getVersions).filter(this.#isOnOtherService).map(({ cdnId }) => cdnId),
     ]);
     if (movedFrom) {
       this.#log(`Image moved: ${movedFrom} to ${imgPath}`);

@@ -6,7 +6,7 @@ import { getPageUrl, isOnOtherService } from '../../../iso/serviceConfig.js';
 import { getSpotAxis } from '../../../iso/spotAxis.js';
 import { getStories } from '../../getStories.js';
 import { getWidgets } from '../../getWidgets.js';
-import { getLibraryConfig, getServiceOf, getVideoService } from '../../library.js';
+import { getLibraryConfig, getServiceOf, getShownVersion, getVideoService } from '../../library.js';
 import { getMovePlan, getMoveQuestion, getMoveText, getOtherServiceNames, getWidgetsQuestion, isActive } from '../../videoMove.js';
 import { getWidgetName } from '../../widgetItems.js';
 import { WsClient } from '../../WsClient.js';
@@ -93,12 +93,10 @@ export function followMove(ui) {
 
   let updateService = () => {
     let { libraryId, images, selection, versionId } = ui.$;
-    let video = versionId ? {
-      cdnId: versionId,
-    } : images[selection[0]];
+    let video = images[selection[0]] && getShownVersion(images[selection[0]], versionId);
     let isKnown = isVideoId(libraryId) && Boolean(video?.cdnId);
     ui.set$({
-      videoServiceName: isKnown ? getServiceOf(libraryId, video.cdnId).name : ui.$.serviceName,
+      videoServiceName: isKnown ? getServiceOf(libraryId, video).name : ui.$.serviceName,
       videoPageUrl: isKnown ? getPageUrl(getLibraryConfig(libraryId), video) : '',
     });
   };
@@ -107,7 +105,7 @@ export function followMove(ui) {
   let updateWidgets = async () => {
     let { libraryId, images, tasks } = ui.$;
     let videoCfg = getLibraryConfig(libraryId);
-    let isOther = (/** @type {{ cdnId: string }} */ { cdnId }) => isOnOtherService(videoCfg, cdnId);
+    let isOther = (/** @type {CdnImageVersion} */ version) => isOnOtherService(videoCfg, version);
     let isMoving = () => Object.keys(images).some((path) => {
       return (isActive(tasks.get(path)) || images[path].state === 'processing') && [images[path], ...images[path].oldVersions || []].some(isOther);
     });
@@ -123,8 +121,9 @@ export function followMove(ui) {
       return;
     }
     let count = Object.keys(movedWidgets).length;
+    let oldVersions = Object.values(images).flatMap((/** @type {CloudImageDescriptor} */ video) => video.oldVersions || []);
     ui.$.movedWidgets = movedWidgets;
-    ui.$.movedWidgetsText = count ? `${getCountText(count, 'widget')} still ${count === 1 ? 'plays' : 'play'} the old videos on ${getOtherServiceNames(videoCfg, movedIds)}.` : '';
+    ui.$.movedWidgetsText = count ? `${getCountText(count, 'widget')} still ${count === 1 ? 'plays' : 'play'} the old videos on ${getOtherServiceNames(videoCfg, oldVersions.filter(({ cdnId }) => movedIds.includes(cdnId)))}.` : '';
   };
 
   let updateLine = () => {

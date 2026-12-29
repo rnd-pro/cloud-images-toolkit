@@ -180,7 +180,7 @@ export class VideoSubtitles {
       errors: [],
       pause: 0,
     };
-    let isReady = (/** @type {CloudImageDescriptor} */ { cdnId, state }) => cdnId && !state && !isOnOtherService(this.#collection.cfg, cdnId);
+    let isReady = (/** @type {CloudImageDescriptor} */ video) => video.cdnId && !video.state && !isOnOtherService(this.#collection.cfg, video);
     for (let imgPath of Object.keys(videos).filter((path) => isReady(videos[path]))) {
       for (let [language, { state, path, error: oldError }] of Object.entries(this.get(imgPath))) {
         let isRefused = !state && Boolean(oldError);
@@ -306,9 +306,13 @@ export class VideoSubtitles {
   remove(imgPath, language) {
     let result = this.#queue.catch(() => {}).then(async () => {
       let { cfg, videoConnector } = this.#collection;
-      let { cdnId, subtitles } = this.#syncData.read()[imgPath] || {};
+      let { cdnId, service, subtitles } = this.#syncData.read()[imgPath] || {};
       let { trackId, videoId } = subtitles?.[language] || {};
-      if (trackId && videoId === cdnId && !isOnOtherService(cfg, cdnId)) {
+      let isOther = isOnOtherService(cfg, {
+        cdnId,
+        service,
+      });
+      if (trackId && videoId === cdnId && !isOther) {
         await videoConnector.removeSubtitles(trackId, cfg, Activity.get(cfg).request);
       }
       SUBTITLE_TYPES.map((type) => getSubtitlePath(imgPath, language, type)).concat(this.get(imgPath)[language]?.path || []).forEach((path) => {

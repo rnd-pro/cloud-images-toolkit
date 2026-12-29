@@ -19,18 +19,19 @@ function getCoverUrl(cfg, cdnId) {
 }
 
 /**
- * @param {Pick<VideoDescriptor, 'cdnId' | 'cover' | 'posterUrl'>} video
+ * @param {Pick<VideoDescriptor, 'cdnId' | 'service' | 'cover' | 'posterUrl'>} video
  * @param {Partial<CITConfig>} videoCfg - config of the videos
  * @param {ImageConfig} cfg - config of the collection, the cover is one of its images
  * @returns {string} URL of the picture that a page shows before the playing
  */
-export function getVideoPoster({ cdnId, cover, posterUrl }, videoCfg, cfg) {
+export function getVideoPoster({ cdnId, service, cover, posterUrl }, videoCfg, cfg) {
   if (cover) {
     return getCoverUrl(cfg, cover.cdnId);
   }
   // After a new upload the picture can still be the one of the old video
-  return posterUrl?.includes(cdnId) ? posterUrl : getItemPreviewUrl(videoCfg, /** @type {CdnImageVersion} */ ({
+  return posterUrl && (service || posterUrl.includes(cdnId)) ? posterUrl : getItemPreviewUrl(videoCfg, /** @type {CdnImageVersion} */ ({
     cdnId,
+    service,
   }));
 }
 

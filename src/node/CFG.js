@@ -28,7 +28,7 @@ for (let [i, profile] of profiles.entries()) {
     connectors.push(connector);
     checkVideoPaths(profiles, i);
     checkAiFolder(profiles, i);
-    let videos = createVideoCollection(cfg, cfg.name);
+    let videos = await createVideoCollection(cfg, cfg.name);
     if (videos) {
       videoCollections.set(getVideoId(i), {
         ...videos,

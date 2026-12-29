@@ -2,8 +2,7 @@ import fs from 'fs';
 import { isCoverType } from '../../iso/coverTypes.js';
 import { getPlayerCode, getPlayerNote } from '../../iso/getPlayerCode.js';
 import { isCoverWaiting } from '../../iso/isCoverWaiting.js';
-import { getPageUrl } from '../../iso/serviceConfig.js';
-import { findVideoService, VIDEO_SERVICES } from '../../iso/videoServices.js';
+import { getPageUrl, getServiceInfo } from '../../iso/serviceConfig.js';
 import { getCollection } from '../CFG.js';
 import { compareImages } from '../compareImages.js';
 import { getFileHash } from '../files.js';
@@ -31,10 +30,14 @@ async function readVideos(id) {
 /**
  * @param {string} path
  * @param {VideoDescriptor} video
+ * @param {CITConfig} cfg - config of the videos
  */
-let getVideoInfo = (path, { cdnId, alt = '', tags = [], duration, visibility, state, subtitles }) => ({
+let getVideoInfo = (path, { cdnId, service, alt = '', tags = [], duration, visibility, state, subtitles }, cfg) => ({
   path,
-  service: VIDEO_SERVICES[findVideoService(cdnId)]?.name,
+  service: getServiceInfo(cfg, {
+    cdnId,
+    service,
+  })?.name,
   alt,
   tags,
   duration,
@@ -73,7 +76,7 @@ function getCoverInfo(video) {
  * @param {VideoDescriptor} video
  * @param {number} [collection]
  */
-async function getCoverPreview({ cdnId, cover, posterUrl, state }, collection) {
+async function getCoverPreview({ cdnId, service, cover, posterUrl, state }, collection) {
   if (cover) {
     return getPreview(getCollection(collection).cfg, /** @type {any} */ (cover), PREVIEW_WIDTH);
   }
@@ -82,6 +85,7 @@ async function getCoverPreview({ cdnId, cover, posterUrl, state }, collection) {
   }
   return getPreview(getCollection(getVideosId(collection)).cfg, /** @type {any} */ ({
     cdnId,
+    service,
     posterUrl,
   }), PREVIEW_WIDTH);
 }
@@ -104,7 +108,7 @@ export const VIDEO_TOOLS = {
       let videos = await readVideos(id);
       return {
         ...page,
-        videos: paths.map((path) => getVideoInfo(path, videos[path])),
+        videos: paths.map((path) => getVideoInfo(path, videos[path], getCollection(id).cfg)),
       };
     },
   },
@@ -137,7 +141,7 @@ export const VIDEO_TOOLS = {
           /** @type {McpContent} */ ({
             type: 'text',
             text: JSON.stringify({
-              ...getVideoInfo(path, video),
+              ...getVideoInfo(path, video, getCollection(id).cfg),
               error: video.error,
               width: video.width,
               height: video.height,

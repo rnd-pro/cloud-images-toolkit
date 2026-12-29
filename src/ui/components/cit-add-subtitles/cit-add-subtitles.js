@@ -44,8 +44,7 @@ export class AddSubtitles extends Symbiote {
   #update() {
     let old = this.#subtitles[this.#language];
     let serviceName = this.$['^serviceName'];
-    let { cdnId } = this.$['^images'][this.$['^selection'][0]];
-    let isWaitingForMove = isOnOtherService(getLibraryConfig(this.$['^libraryId']), cdnId);
+    let isWaitingForMove = isOnOtherService(getLibraryConfig(this.$['^libraryId']), this.$['^images'][this.$['^selection'][0]]);
     this.$.settings = [
       {
         id: 'language',

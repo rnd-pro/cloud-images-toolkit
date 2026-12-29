@@ -1,7 +1,6 @@
 import { getVideoPoster } from './getVideoPoster.js';
 import { getVideoTracks, hasStreamSubtitles } from './getVideoTracks.js';
-import { getPlayerUrl, getServiceConfig } from './serviceConfig.js';
-import { VIDEO_SERVICES } from './videoServices.js';
+import { getPlayerUrl, getServiceInfo } from './serviceConfig.js';
 
 /** @param {string} text */
 let escape = (text) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
@@ -43,15 +42,15 @@ function getVideoTag(video, videoCfg, cfg) {
  * Empty if the config has no settings of the old service of the video
  */
 export function getPlayerCode(imgPath, video, videoCfg, cfg) {
-  let { cdnId, alt, aspectRatio = '16/9', fileUrl, cover } = video;
+  let { alt, aspectRatio = '16/9', fileUrl, cover } = video;
   if (fileUrl && !hasStreamSubtitles(video, videoCfg)) {
     return getVideoTag(video, videoCfg, cfg);
   }
-  let url = getPlayerUrl(videoCfg, cdnId);
+  let url = getPlayerUrl(videoCfg, video);
   if (!url) {
     return '';
   }
-  if (cover && !VIDEO_SERVICES[getServiceConfig(videoCfg, cdnId).videoService].hasCoverUpload) {
+  if (cover && getServiceInfo(videoCfg, video).hasPosterParameter) {
     url += `?poster=${encodeURIComponent(getVideoPoster(video, videoCfg, cfg))}`;
   }
   let name = imgPath.split('/').pop();
@@ -73,8 +72,8 @@ export function getPlayerCode(imgPath, video, videoCfg, cfg) {
  * @returns {string} why the code has the player of the service instead of the usual tag
  */
 export function getPlayerNote(video, videoCfg) {
-  let { cdnId, fileUrl, state } = video;
-  let { name, hasFiles, noFileText } = VIDEO_SERVICES[getServiceConfig(videoCfg, cdnId).videoService];
+  let { fileUrl, state } = video;
+  let { name, hasFiles, noFileText } = getServiceInfo(videoCfg, video);
   if (fileUrl && hasStreamSubtitles(video, videoCfg)) {
     return `This is the player of ${name}, because the video has subtitles`;
   }

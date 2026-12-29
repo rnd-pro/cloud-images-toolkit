@@ -73,12 +73,12 @@ export function getVersionState(ui) {
       let [imgPath] = selection;
       let versions = getImage().oldVersions.filter(({ cdnId }) => !versionId || cdnId === versionId);
       let videoCfg = getLibraryConfig(libraryId);
-      let ownVersions = versions.filter(({ cdnId }) => !isOnOtherService(videoCfg, cdnId));
+      let ownVersions = versions.filter((version) => !isOnOtherService(videoCfg, version));
       let { widgetNames, videoNames } = await ui.$.findImageUses(new Map(ownVersions.map(({ cdnId }) => [cdnId, imgPath])));
       let options = {
         subject: versions.length === 1 ? `the version of ${formatDate(versions[0].uploadDate)}` : getCountText(versions.length, 'old version'),
         pictures: versions.map(({ cdnId }) => ui.$.getVersionPreview(cdnId, PREVIEW_SIZE)),
-        otherServices: getOtherServiceNames(videoCfg, versions.map(({ cdnId }) => cdnId)),
+        otherServices: getOtherServiceNames(videoCfg, versions),
       };
       let isAgreed = await ui.$.ask(ownVersions.length ? getVersionsQuestion({
         ...options,

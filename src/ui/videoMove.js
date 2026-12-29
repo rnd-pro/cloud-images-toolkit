@@ -1,6 +1,7 @@
 import { getCountText } from '../iso/getCountText.js';
-import { isOnOtherService } from '../iso/serviceConfig.js';
-import { findVideoService, VIDEO_SERVICES } from '../iso/videoServices.js';
+import { getServiceInfo, isOnOtherService } from '../iso/serviceConfig.js';
+
+/** @typedef {import('../iso/serviceConfig.js').VideoRef} VideoRef */
 
 /**
  * Videos that are still on another service
@@ -15,18 +16,18 @@ import { findVideoService, VIDEO_SERVICES } from '../iso/videoServices.js';
 
 /**
  * @param {Partial<CITConfig>} videoCfg
- * @param {string} cdnId
+ * @param {VideoRef} video
  * @returns {string} name of the service if it is not the current one
  */
-export let getOtherServiceName = (videoCfg, cdnId) => isOnOtherService(videoCfg, cdnId) ? VIDEO_SERVICES[findVideoService(cdnId)].name : '';
+export let getOtherServiceName = (videoCfg, video) => isOnOtherService(videoCfg, video) ? getServiceInfo(videoCfg, video).name : '';
 
 /**
  * @param {Partial<CITConfig>} videoCfg
- * @param {string[]} cdnIds
+ * @param {VideoRef[]} videos
  * @returns {string} for example `YouTube and Bunny Stream`, empty if all videos are on the current service
  */
-export let getOtherServiceNames = (videoCfg, cdnIds) => {
-  return [...new Set(cdnIds.map((cdnId) => getOtherServiceName(videoCfg, cdnId)))].filter(Boolean).join(' and ');
+export let getOtherServiceNames = (videoCfg, videos) => {
+  return [...new Set(videos.map((video) => getOtherServiceName(videoCfg, video)))].filter(Boolean).join(' and ');
 };
 
 /**
@@ -43,7 +44,7 @@ export let isActive = (task) => ['waiting', 'running'].includes(task?.state);
  * @returns {MovePlan}
  */
 export function getMovePlan(videos, paths, videoCfg, tasks) {
-  let otherPaths = paths.filter((path) => videos[path] && isOnOtherService(videoCfg, videos[path].cdnId));
+  let otherPaths = paths.filter((path) => videos[path] && isOnOtherService(videoCfg, videos[path]));
   let isMoving = (/** @type {string} */ path) => isActive(tasks.get(path));
   let hasFile = (/** @type {string} */ path) => !['none', 'old'].includes(videos[path].localFile);
   return {
@@ -52,7 +53,7 @@ export function getMovePlan(videos, paths, videoCfg, tasks) {
     moving: otherPaths.filter(isMoving),
     withoutFile: otherPaths.filter((path) => videos[path].localFile === 'none').length,
     withOldFile: otherPaths.filter((path) => videos[path].localFile === 'old').length,
-    from: getOtherServiceNames(videoCfg, otherPaths.map((path) => videos[path].cdnId)),
+    from: getOtherServiceNames(videoCfg, otherPaths.map((path) => videos[path])),
   };
 }
 

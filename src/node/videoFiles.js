@@ -1,7 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { isOnOtherService } from '../iso/serviceConfig.js';
-import { VIDEO_SERVICES } from '../iso/videoServices.js';
+import { getServiceInfo, isOnOtherService } from '../iso/serviceConfig.js';
 import { Activity } from './Activity.js';
 import { getFileHash } from './files.js';
 import { waitFor } from './request.js';
@@ -30,6 +29,7 @@ async function waitForCompleteFile(filePath) {
  * @type {Partial<CloudImageDescriptor>}
  */
 const COPY_INFO = {
+  service: undefined,
   visibility: undefined,
   state: undefined,
   error: undefined,
@@ -67,7 +67,7 @@ export const VIDEO_FILES = {
       },
       async upload({ image }) {
         /** @type {VideoVisibility} */
-        let visibility = VIDEO_SERVICES[cfg.videoService].visibilities.includes(image?.visibility) ? image.visibility : 'unlisted';
+        let visibility = getServiceInfo(cfg).visibilities.includes(image?.visibility) ? image.visibility : 'unlisted';
         let { cover } = image || {};
         let { cdnId, uploadDate } = await videoConnector.upload({
           filePath: imgPath,
@@ -77,12 +77,15 @@ export const VIDEO_FILES = {
           alt: image?.alt || '',
           tags: image?.tags || [],
           visibility,
-          oldId: image && !isOnOtherService(cfg, image.cdnId) ? image.cdnId : undefined,
+          oldId: image && !isOnOtherService(cfg, image) ? image.cdnId : undefined,
           onProgress: (progress) => activity.setProgress(imgPath, progress),
         }, cfg, activity.request);
         return {
           ...COPY_INFO,
           cdnId,
+          ...(cfg.customVideoService && {
+            service: cfg.videoService,
+          }),
           uploadDate: uploadDate || new Date().toISOString(),
           sha256,
           visibility,

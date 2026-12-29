@@ -1,5 +1,5 @@
 import { AI_SETTING_GROUPS } from './aiSettings.js';
-import { VIDEO_SERVICES } from '../iso/videoServices.js';
+import { CUSTOM_VIDEO_KEY_PATH, VIDEO_SERVICES } from '../iso/videoServices.js';
 
 /**
  * @typedef {Object} SettingField
@@ -11,7 +11,7 @@ import { VIDEO_SERVICES } from '../iso/videoServices.js';
  * @property {string} [placeholder]
  * @property {Record<string, string>} [options] - names by values
  * @property {Record<string, Partial<SettingField>>} [byCdn] - what is different for a CDN
- * @property {Partial<Record<VideoServiceType, Partial<SettingField>>>} [byVideoService]
+ * @property {Partial<Record<VideoServiceType | 'custom', Partial<SettingField>>>} [byVideoService] - `custom` is for an own module
  * @property {VideoServiceType} [videoService] - the field is only for this service
  */
 
@@ -246,6 +246,11 @@ export const SETTING_GROUPS = [
             note: 'An API token with the permission "Stream: Edit". Keep this file out of Git',
             placeholder: VIDEO_SERVICES.cloudflare.apiKeyPath,
           },
+          custom: {
+            name: 'API key file',
+            note: 'Your module gets its text. Keep this file out of Git',
+            placeholder: CUSTOM_VIDEO_KEY_PATH,
+          },
         },
       },
       {
@@ -261,6 +266,10 @@ export const SETTING_GROUPS = [
           cloudflare: {
             name: 'API token variable',
             note: 'Name of the environment variable with the token, for CI. It is used before the file',
+          },
+          custom: {
+            name: 'API key variable',
+            note: 'Name of the environment variable with the key, for CI. It is used before the file',
           },
         },
       },
@@ -347,16 +356,18 @@ export function getSetting(id, profile) {
   let { byCdn, byVideoService, videoService, defaultValue, ...field } = FIELDS.get(id);
   let cdn = profile.cdn || '';
   let service = profile.video?.service;
-  let isOwnModule = id === 'cdn' && !Object.hasOwn(CDN_NAMES, cdn);
+  let isOwnVideoModule = Boolean(service) && !Object.hasOwn(VIDEO_SERVICES, service);
+  let isOwnModule = id === 'cdn' && !Object.hasOwn(CDN_NAMES, cdn) || id === 'video.service' && isOwnVideoModule;
+  let modulePath = getConfigValue(profile, id);
   return {
     ...field,
     ...byCdn?.[cdn],
-    ...byVideoService?.[service],
+    ...byVideoService?.[isOwnVideoModule ? 'custom' : /** @type {VideoServiceType} */ (service)],
     isHidden: Boolean(videoService) && videoService !== service,
     ...isOwnModule && {
       options: {
-        ...CDN_NAMES,
-        [cdn]: cdn,
+        ...field.options,
+        [modulePath]: modulePath,
       },
     },
     value: getConfigValue(profile, id) ?? defaultValue,

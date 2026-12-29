@@ -1,8 +1,10 @@
 import path from 'path';
-import { VIDEO_SERVICES } from '../iso/videoServices.js';
+import { CUSTOM_VIDEO_KEY_PATH, VIDEO_SERVICES } from '../iso/videoServices.js';
 import { ConfigError } from './ConfigError.js';
 import { bunnyStream } from './connectors/bunnyStream.js';
 import { cloudflareStream } from './connectors/cloudflareStream.js';
+import { loadVideoModule } from './connectors/customVideo.js';
+import { isModulePath } from './connectors/loadModule.js';
 import { youtube } from './connectors/youtube.js';
 import { VIDEO_TYPES } from './sendVideoFile.js';
 
@@ -24,7 +26,7 @@ const VIDEO_DEFAULTS = {
  */
 export let withVideoDefaults = (video) => ({
   ...VIDEO_DEFAULTS,
-  apiKeyPath: VIDEO_SERVICES[video.service]?.apiKeyPath,
+  apiKeyPath: isModulePath(video.service || '') ? CUSTOM_VIDEO_KEY_PATH : VIDEO_SERVICES[/** @type {VideoServiceType} */ (video.service)]?.apiKeyPath,
   ...video,
 });
 
@@ -56,22 +58,35 @@ function getOtherServices(cfg) {
 }
 
 /**
- * The videos of a collection work like one more collection with its own folder and data file
- * @param {CITConfig} profile - config of the collection
- * @param {string} name
- * @returns {Collection | null} null if the collection has no videos
+ * @param {VideoConfig} video
+ * @returns {Promise<{ connector: VideoConnector, service?: import('../iso/videoServices.js').VideoService }>}
  */
-export function createVideoCollection({ video }, name) {
-  if (!video) {
-    return null;
+async function resolveVideoConnector({ service = '' }) {
+  if (isModulePath(service)) {
+    return ConfigError.check('video.service', () => loadVideoModule(service));
   }
-  if (!Object.hasOwn(VIDEO_CONNECTORS, video.service || '')) {
-    throw new ConfigError(`Unknown video service: "${video.service || ''}". Supported: ${Object.keys(VIDEO_CONNECTORS).join(', ')}`, {
+  if (!Object.hasOwn(VIDEO_CONNECTORS, service)) {
+    throw new ConfigError(`Unknown video service: "${service}". Supported: ${Object.keys(VIDEO_CONNECTORS).join(', ')}, or a path to a module, such as ./my-video.js`, {
       'video.service': 'Choose a service',
     });
   }
+  return {
+    connector: VIDEO_CONNECTORS[/** @type {VideoServiceType} */ (service)],
+  };
+}
+
+/**
+ * The videos of a collection work like one more collection with its own folder and data file
+ * @param {CITConfig} profile - config of the collection
+ * @param {string} name
+ * @returns {Promise<Collection | null>} null if the collection has no videos
+ */
+export async function createVideoCollection({ video }, name) {
+  if (!video) {
+    return null;
+  }
+  let { connector: videoConnector, service } = await resolveVideoConnector(video);
   let { srcFolder, syncDataPath, apiKeyPath, apiKeyEnv } = withVideoDefaults(video);
-  let videoConnector = VIDEO_CONNECTORS[video.service];
   /** @type {CITConfig} */
   let cfg = {
     name: `${name}, videos`,
@@ -86,10 +101,11 @@ export function createVideoCollection({ video }, name) {
       'cover',
     ],
     video,
-    videoService: video.service,
+    videoService: service?.name || video.service,
+    customVideoService: service,
   };
   cfg.otherServices = getOtherServices(cfg);
-  videoConnector.applyDefaults(cfg);
+  await ConfigError.check('video.service', () => videoConnector.applyDefaults(cfg));
   return {
     cfg,
     connector: /** @type {any} */ (videoConnector),

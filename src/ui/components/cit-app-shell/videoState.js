@@ -83,7 +83,7 @@ export function getVideoState(ui) {
     /** Changed files are uploaded as new videos, the old ones stay */
     onChangedUpload: () => {
       let { selection, images, libraryId } = ui.$;
-      let isChanged = (/** @type {CloudImageDescriptor} */ { localFile, cdnId }) => localFile === 'changed' && !isOnOtherService(getLibraryConfig(libraryId), cdnId);
+      let isChanged = (/** @type {CloudImageDescriptor} */ video) => video.localFile === 'changed' && !isOnOtherService(getLibraryConfig(libraryId), video);
       send('UPLOAD_CHANGED', {
         selection: selection.filter((/** @type {string} */ imgPath) => isChanged(images[imgPath])),
       });
@@ -94,12 +94,14 @@ export function getVideoState(ui) {
       let areLost = selection.every((imgPath) => report?.missingOnCdn.includes(imgPath));
       let versions = getVersionPaths(images, selection);
       let videoCfg = getLibraryConfig(libraryId);
-      let ownIds = versions.map(([cdnId]) => cdnId).filter((cdnId) => !isOnOtherService(videoCfg, cdnId));
+      /** @type {CdnImageVersion[]} */
+      let videos = selection.flatMap((imgPath) => [images[imgPath], ...images[imgPath].oldVersions || []]);
+      let ownIds = videos.filter((video) => !isOnOtherService(videoCfg, video)).map(({ cdnId }) => cdnId);
       let currentIds = selection.map((imgPath) => images[imgPath].cdnId);
       let options = {
         imgPaths: selection,
         oldVersionCount: ownIds.filter((cdnId) => !currentIds.includes(cdnId)).length,
-        otherServices: getOtherServiceNames(videoCfg, versions.map(([cdnId]) => cdnId)),
+        otherServices: getOtherServiceNames(videoCfg, videos),
         service: getVideoService(libraryId),
       };
       let isAgreed = await ui.$.ask(areLost ? getLostVideosQuestion({

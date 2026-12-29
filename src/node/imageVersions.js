@@ -2,11 +2,14 @@
  * @param {CdnImageVersion} image
  * @returns {CdnImageVersion}
  */
-export function getCurrentVersion({ cdnId, remoteId, uploadDate, sha256, width, height, edits, posterUrl }) {
+export function getCurrentVersion({ cdnId, remoteId, service, uploadDate, sha256, width, height, edits, posterUrl }) {
   return {
     cdnId,
     ...(remoteId && {
       remoteId,
+    }),
+    ...(service && {
+      service,
     }),
     uploadDate,
     ...(sha256 && {

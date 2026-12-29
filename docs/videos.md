@@ -1,6 +1,6 @@
 # Videos
 
-A collection can have videos too, on [YouTube](#videos-on-youtube), [Bunny Stream](#videos-on-bunny-stream) or [Cloudflare Stream](#videos-on-cloudflare-stream). They have their own folder and their own data file, images do not change. Choose the service in "Settings", "Video", or add the `video` part to the config of the collection.
+A collection can have videos too, on [YouTube](#videos-on-youtube), [Bunny Stream](#videos-on-bunny-stream), [Cloudflare Stream](#videos-on-cloudflare-stream) or [any other service](#your-own-video-service). They have their own folder and their own data file, images do not change. Choose the service in "Settings", "Video", or add the `video` part to the config of the collection.
 
 - YouTube is free. Pages show its player, and you choose who can see a video: only you, people with the link, or everybody.
 - Bunny Stream is paid by storage and traffic. Pages play the videos without a player of another site, so hotspots can be in front of them. Everybody with the address of a video can watch it.
@@ -87,6 +87,87 @@ Everybody who has the token can change and delete the videos of the account, so 
 - A frame becomes the cover of the player too. Cloudflare takes no images, so another image is the cover only in widgets and in the code for your pages.
 - CIT does not change the list of allowed sites of a video. If you set one in the Cloudflare dashboard, add the address of the CIT dashboard to watch videos without a local file.
 
+## Your own video service
+
+For any other service or storage, set `service` to the path of a JavaScript module, relative to the project folder:
+
+```json
+{
+  "video": {
+    "service": "./my-video.js",
+    "zone": "files.example.com"
+  }
+}
+```
+
+The module needs a name and three methods. This one keeps the files in a storage, and pages play them with the usual `<video>` tag:
+
+```js
+import crypto from 'crypto';
+import fs from 'fs';
+
+const API_URL = 'https://storage.example.com';
+
+let getHeaders = ({ apiKey }) => ({
+  'Authorization': `Bearer ${apiKey}`,
+});
+
+export default {
+  name: 'My storage',
+
+  async upload({ filePath }, cfg, request) {
+    let cdnId = crypto.randomUUID();
+    await request(`${API_URL}/${cdnId}.mp4`, {
+      method: 'PUT',
+      headers: getHeaders(cfg),
+      body: await fs.openAsBlob(filePath),
+    });
+    return {
+      cdnId,
+    };
+  },
+
+  async getInfo(cdnIds, cfg, request) {
+    let infos = {};
+    for (let cdnId of cdnIds) {
+      let fileUrl = `https://${cfg.video.zone}/${cdnId}.mp4`;
+      let { ok } = await request(fileUrl, {
+        method: 'HEAD',
+      }, [404]);
+      if (ok) {
+        infos[cdnId] = {
+          fileUrl,
+        };
+      }
+    }
+    return infos;
+  },
+
+  async remove({ cdnId }, cfg, request) {
+    await request(`${API_URL}/${cdnId}.mp4`, {
+      method: 'DELETE',
+      headers: getHeaders(cfg),
+    }, [404]);
+  },
+};
+```
+
+- `name` is saved with each video. Do not change it later, otherwise CIT takes the videos for the ones of another service.
+- `cfg.video` has all values of the `video` part, also your own ones, such as `zone`. `cfg.apiKey` is the text of the key file, default: `./CIT_VIDEO_KEY`, or of the variable in `apiKeyEnv`. It is empty without a key.
+- `request` works like `fetch`, but throws an error when the service refuses the request, and waits when it limits the number of requests. The last argument is a list of statuses that are not errors.
+- `upload` also gets `fileSize`, `sha256`, `title`, `alt`, `tags`, `visibility`, `oldId` and `onProgress(share)` with a share from 0 to 1. After an error CIT tries again. Set `isFinal` of the error to `true` if that is useless.
+- `getInfo` returns data by the IDs, without the videos that the service does not have. All fields are optional: `state` (`processing`, `ready` or `failed`, default: `ready`), `progress`, `error`, `duration` in seconds, `width`, `height`, `posterUrl` for the picture and `fileUrl` for an MP4 file. CIT asks again until no video is `processing`.
+
+Everything else is optional:
+
+- `applyDefaults(cfg)` sets the addresses of a service with its own player. `{UID}` is the ID of the video: `cfg.playerUrlTemplate` for the player in the embed code, `cfg.pageUrlTemplate` for the link, `cfg.previewUrlTemplate` for the picture, `cfg.subtitlesUrlTemplate` with `{UID}` and `{LANGUAGE}`, and `cfg.widgetFields` for IMS widgets, such as `{ hlsSrc: 'https://example.com/{UID}/playlist.m3u8' }`. Without `widgetFields` the widgets play the MP4 file.
+- `setVisibility(cdnId, visibility, cfg, request)` lets you choose who can see a video. `visibilities` is the list of the choices, default: `['private', 'unlisted']`. `getInfo` then returns `visibility` too. Nobody can watch a private video on your pages. Without this method all videos are unlisted.
+- `setCover(cdnId, { readImage, time, duration }, cfg, request)` sends a cover, `await readImage()` gives its bytes. Without it the cover is shown only in widgets and in the usual `<video>` tag.
+- `setSubtitles(cdnId, { language, label, content, trackId }, cfg, request)` sends subtitles and can return their ID. `removeSubtitles(trackId, cfg, request)` is needed with it. Without them the service gets no subtitles.
+- `getAccount(cfg, request)` returns `{ name }` for the right panel, or `{ isConnected: false, error }` with the reason why the service can not be used.
+
+The module runs with your rights, like any other code of your project. Use only modules that you trust. Restart CIT after a change in the module.
+
 ## How videos are uploaded
 
 - A new file in the video folder is uploaded at once. Its title is the name of the file. On YouTube and Cloudflare Stream it is an unlisted video: only people with the link and visitors of your pages can see it. "Who can see it" in the right panel makes it private, on YouTube also public.
@@ -130,6 +211,7 @@ Choose the other service in the settings and connect it. The Video tab then tell
 - After the move the dashboard names the widgets that still play the old videos and can update their files, also in stories. On YouTube, hotspots with times go to the cover.
 - Your pages show the old videos until you replace the code with the new one.
 - Private videos of YouTube can be watched by everybody with the address on Bunny Stream. The dashboard warns you before the move. On Cloudflare Stream they stay private, and public videos become unlisted.
+- If you replace your own module with another service, CIT does not know the addresses of the old videos any more. A saved MP4 file still works, a player does not.
 - For another channel, library or account of the same service, choose another data file.
 
 ## Subtitles

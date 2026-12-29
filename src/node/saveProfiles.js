@@ -40,7 +40,7 @@ async function checkProfile(profile, index) {
     throw new Error('Invalid collection profile');
   }
   await createCollection(profile, index);
-  createVideoCollection(profile, '');
+  await createVideoCollection(profile, '');
   let { imgUrlTemplate, httpPort = 0 } = profile;
   let wrongList = LISTS.find((field) => {
     return !Array.isArray(profile[field]) || !profile[field].length || !profile[field].every((item) => item && typeof item === 'string');

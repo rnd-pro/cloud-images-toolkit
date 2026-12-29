@@ -85,7 +85,7 @@ export function getSubtitleState(ui) {
         // Without a state the service has got the file, but it can refuse it
         state: error && !state ? 'waiting' : state,
         serviceName: ui.$.serviceName,
-        otherService: getOtherServiceName(getLibraryConfig(ui.$.libraryId), images[imgPath].cdnId),
+        otherService: getOtherServiceName(getLibraryConfig(ui.$.libraryId), images[imgPath]),
       }));
       if (isAgreed) {
         send('REMOVE_SUBTITLES', {

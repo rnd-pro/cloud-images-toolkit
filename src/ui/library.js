@@ -1,6 +1,5 @@
 import { isVideoId } from '../iso/collectionId.js';
-import { getServiceConfig } from '../iso/serviceConfig.js';
-import { VIDEO_SERVICES } from '../iso/videoServices.js';
+import { getServiceInfo } from '../iso/serviceConfig.js';
 import { CFG, configs, videoConfigs } from '../node/CFG.js';
 
 /**
@@ -13,14 +12,21 @@ export let getLibraryConfig = (libraryId) => videoConfigs[libraryId] || configs[
  * @param {CollectionId} libraryId - videos of a collection
  * @returns {import('../iso/videoServices.js').VideoService}
  */
-export let getVideoService = (libraryId) => VIDEO_SERVICES[getLibraryConfig(libraryId).videoService];
+export let getVideoService = (libraryId) => getServiceInfo(getLibraryConfig(libraryId));
 
 /**
  * @param {CollectionId} libraryId - videos of a collection
- * @param {string} cdnId
+ * @param {import('../iso/serviceConfig.js').VideoRef} video
  * @returns {import('../iso/videoServices.js').VideoService} the service that has this video, it is another one before the move
  */
-export let getServiceOf = (libraryId, cdnId) => VIDEO_SERVICES[getServiceConfig(getLibraryConfig(libraryId), cdnId).videoService];
+export let getServiceOf = (libraryId, video) => getServiceInfo(getLibraryConfig(libraryId), video);
+
+/**
+ * @param {CloudImageDescriptor} image
+ * @param {string} versionId - empty for the current version
+ * @returns {CdnImageVersion}
+ */
+export let getShownVersion = (image, versionId) => image.oldVersions?.find(({ cdnId }) => cdnId === versionId) || image;
 
 /** @param {CollectionId} libraryId */
 export let getItemName = (libraryId) => isVideoId(libraryId) ? 'video' : 'image';

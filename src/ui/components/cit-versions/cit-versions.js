@@ -40,13 +40,16 @@ export class CitVersions extends Symbiote {
     let videoCfg = getLibraryConfig(this.$['^libraryId']);
     let chosen = image.oldVersions.filter(({ cdnId }) => !versionId || cdnId === versionId);
     // CIT does not delete videos of the previous service
-    let isForgetting = chosen.every(({ cdnId }) => isOnOtherService(videoCfg, cdnId));
+    let isForgetting = chosen.every((/** @type {CdnImageVersion} */ version) => isOnOtherService(videoCfg, version));
     this.$.canOpen = Boolean(versionId) && isVideoId(this.$['^libraryId']);
     this.$.deleteText = isForgetting ? `Remove ${versionId ? '' : 'old versions '}from the list` : versionId ? 'Delete' : 'Delete old versions';
-    this.$.rows = getVersionList(image).map(({ cdnId, date, size, isCurrent }) => ({
+    this.$.rows = getVersionList(image).map(({ cdnId, service, date, size, isCurrent }) => ({
       id: cdnId,
       date,
-      note: isCurrent ? 'Current' : [size, getOtherServiceName(videoCfg, cdnId)].filter(Boolean).join(', '),
+      note: isCurrent ? 'Current' : [size, getOtherServiceName(videoCfg, {
+        cdnId,
+        service,
+      })].filter(Boolean).join(', '),
       isCurrent,
       isChosen: cdnId === versionId,
       content: [

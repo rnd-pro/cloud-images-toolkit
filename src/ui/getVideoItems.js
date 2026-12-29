@@ -11,7 +11,7 @@ export function getVideoItems(videos, options, videoCfg) {
   return getGridItems(videos, options).map((item) => item.isFolder ? item : {
     ...item,
     video: videos[item.id],
-    otherService: getOtherServiceName(videoCfg, videos[item.id].cdnId),
+    otherService: getOtherServiceName(videoCfg, videos[item.id]),
   });
 }
 

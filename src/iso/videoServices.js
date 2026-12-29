@@ -2,11 +2,12 @@
  * @typedef {Object} VideoService
  * @property {string} name
  * @property {string} apiKeyPath
- * @property {RegExp} idPattern - of its videos
+ * @property {RegExp} [idPattern] - of its videos. Videos of an own module have the name of their service in the data
  * @property {boolean} hasSignIn - the user connects a channel, otherwise the key is enough
  * @property {VideoVisibility[]} visibilities - what the user can choose, without them everybody with the address can watch a video
  * @property {boolean} isPrivateClosed - nobody can watch a private video, there is no page and no picture of it
- * @property {boolean} hasCoverUpload - otherwise its player takes the address of the image from the page
+ * @property {boolean} hasCoverUpload
+ * @property {boolean} [hasPosterParameter] - its player takes the address of the cover from the page
  * @property {boolean} hasFiles - pages can play the videos without the player of the service
  * @property {string} [noFileText] - why there is no file, or what the user can do
  */
@@ -49,6 +50,7 @@ export const VIDEO_SERVICES = {
     ],
     isPrivateClosed: true,
     hasCoverUpload: false,
+    hasPosterParameter: true,
     hasFiles: true,
     noFileText: 'Cloudflare has not made an MP4 file for the usual video tag',
   },
@@ -62,5 +64,8 @@ export function findVideoService(cdnId) {
   let types = /** @type {VideoServiceType[]} */ (Object.keys(VIDEO_SERVICES));
   return types.find((type) => VIDEO_SERVICES[type].idPattern.test(cdnId));
 }
+
+/** Key file of an own module */
+export const CUSTOM_VIDEO_KEY_PATH = './CIT_VIDEO_KEY';
 
 export default VIDEO_SERVICES;

@@ -39,7 +39,7 @@ export function getVideos(collectionIndex) {
 export async function setVisibility(selection, visibility, collectionIndex) {
   let { cfg, videoConnector } = getCollection(collectionIndex);
   let videos = FolderSync.getImages(collectionIndex);
-  let canChange = (/** @type {CloudImageDescriptor} */ video) => video.visibility !== visibility && !isOnOtherService(cfg, video.cdnId);
+  let canChange = (/** @type {CloudImageDescriptor} */ video) => video.visibility !== visibility && !isOnOtherService(cfg, video);
   let paths = selection.filter((imgPath) => Object.hasOwn(videos, imgPath) && canChange(videos[imgPath]));
   /** @type {string[]} */
   let errors = [];

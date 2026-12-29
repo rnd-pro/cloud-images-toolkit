@@ -50,6 +50,7 @@ describe('videos for agents', {
         videos: [
           {
             path: VIDEO,
+            service: 'YouTube',
             alt: 'How the pump works',
             tags: ['pumps'],
             duration: 65,

@@ -61,7 +61,7 @@ export class VideoCovers {
   async #sendAll() {
     let videos = this.#syncData.read();
     let areDone = true;
-    for (let path of Object.keys(videos).filter((key) => isCoverWaiting(videos[key]) && !isOnOtherService(this.#collection.cfg, videos[key].cdnId))) {
+    for (let path of Object.keys(videos).filter((key) => isCoverWaiting(videos[key]) && !isOnOtherService(this.#collection.cfg, videos[key]))) {
       areDone = await this.#sendOne(path) && areDone;
     }
     return areDone;

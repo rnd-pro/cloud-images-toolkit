@@ -25,7 +25,7 @@ let isUnknown = ({ state, visibility }) => state === 'processing' || !visibility
  */
 function withInfo({ state: oldState, error: oldError, posterUrl: oldPosterUrl, fileUrl: oldFileUrl, ...video }, info) {
   let { state, error, duration, width, height, visibility, posterUrl, fileUrl } = info;
-  if (fileUrl === undefined && oldFileUrl?.includes(video.cdnId)) {
+  if (fileUrl === undefined && (video.service || oldFileUrl?.includes(video.cdnId))) {
     fileUrl = oldFileUrl;
   }
   return {
@@ -99,7 +99,7 @@ export class VideoStates {
    * @param {(video: CloudImageDescriptor) => boolean} filter
    */
   #findOwnPaths(filter) {
-    return this.#findPaths((video) => filter(video) && !isOnOtherService(this.#collection.cfg, video.cdnId));
+    return this.#findPaths((video) => filter(video) && !isOnOtherService(this.#collection.cfg, video));
   }
 
   /**

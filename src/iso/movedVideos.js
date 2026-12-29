@@ -14,10 +14,10 @@ let hasWaitingSubtitles = ({ subtitles = {} }) => Object.values(subtitles).some(
  */
 export function getMovedVideos(videos, videoCfg) {
   let isReady = (/** @type {VideoDescriptor} */ video) => {
-    return !isOnOtherService(videoCfg, video.cdnId) && !video.state && Boolean(video.visibility) && !hasWaitingSubtitles(video);
+    return !isOnOtherService(videoCfg, video) && !video.state && Boolean(video.visibility) && !hasWaitingSubtitles(video);
   };
   return new Map(Object.keys(videos).filter((path) => videos[path].oldVersions && isReady(videos[path])).flatMap((path) => {
-    return videos[path].oldVersions.filter(({ cdnId }) => isOnOtherService(videoCfg, cdnId)).map(({ cdnId }) => [cdnId, path]);
+    return videos[path].oldVersions.filter((version) => isOnOtherService(videoCfg, version)).map(({ cdnId }) => [cdnId, path]);
   }));
 }
 
@@ -32,7 +32,9 @@ export function findWidgetVideo(data, pathsById) {
   }
   let { youtubeId, hlsSrc, sources = [] } = data;
   let urls = [hlsSrc, ...sources.map((/** @type {{ src?: string }} */ { src }) => src)].filter(Boolean);
-  return [youtubeId, ...urls.flatMap((url) => url.split('/'))].find((id) => pathsById.has(id));
+  // The ID is a part of the address, or the name of the file
+  let parts = urls.flatMap((url) => url.split(/[?#]/)[0].split('/')).flatMap((part) => [part, part.replace(/\.[^.]+$/, '')]);
+  return [youtubeId, ...parts].find((id) => pathsById.has(id));
 }
 
 /**

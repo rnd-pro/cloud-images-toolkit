@@ -12,6 +12,8 @@ declare type CloudImageDescriptor = {
   oldVersions?: CdnImageVersion[],
   /** The current version is made from another one in the dashboard */
   edits?: ImageEdits,
+  /** Only for videos, see `CdnImageVersion` */
+  service?: string,
   imageName: string,
   alt: string,
   tags?: string[],
@@ -31,6 +33,8 @@ declare type CdnUploadResult = {
 
 declare type CdnImageVersion = CdnUploadResult & {
   uploadDate: string,
+  /** Only for videos of an own module: its name. The built-in services are found by the ID */
+  service?: string,
   sha256?: string,
   width?: string,
   height?: string,
@@ -246,11 +250,13 @@ declare type CITConfig = {
   /** Address of the subtitles, only in the config of the videos if pages can use them */
   subtitlesUrlTemplate?: string,
   /** Only in the config of the videos */
-  videoService?: VideoServiceType,
+  videoService?: VideoServiceType | (string & {}),
+  /** What an own module can do, only in the config of the videos */
+  customVideoService?: import('../src/iso/videoServices.js').VideoService,
   /** Set by CIT from `ai`, for the dashboard */
   aiService?: AiServiceType,
   /** Addresses of the videos that are not moved to the current service, only in the config of the videos */
-  otherServices?: Partial<Record<VideoServiceType, Partial<CITConfig>>>,
+  otherServices?: Record<string, Partial<CITConfig>>,
 };
 
 /** Number of a collection in the config. Its videos are a collection too, with an ID such as `0-video` */

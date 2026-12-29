@@ -40,12 +40,12 @@ export function getPreviewUrl({ previewUrlTemplate, originalUrlTemplate, variant
  * @param {number} [minSize]
  * @returns {string} for services where the ID is not enough the address is in the data. Empty for a picture that nobody can see
  */
-export function getItemPreviewUrl(cfg, { cdnId, posterUrl, visibility }, minSize) {
-  if (isClosed(cfg, { cdnId, visibility })) {
+export function getItemPreviewUrl(cfg, item, minSize) {
+  if (isClosed(cfg, item)) {
     return '';
   }
-  let serviceCfg = getServiceConfig(cfg, cdnId);
-  return serviceCfg.previewUrlTemplate ? getPreviewUrl(serviceCfg, cdnId, minSize) : posterUrl || '';
+  let serviceCfg = getServiceConfig(cfg, item);
+  return serviceCfg.previewUrlTemplate ? getPreviewUrl(serviceCfg, item.cdnId, minSize) : item.posterUrl || '';
 }
 
 export default getImgUrl;

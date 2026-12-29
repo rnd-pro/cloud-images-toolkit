@@ -70,7 +70,7 @@ export class CitVideoSubtitles extends Symbiote {
       return;
     }
     let subtitles = Object.entries(video.subtitles);
-    let oldServiceName = getOtherServiceName(getLibraryConfig(this.$['^libraryId']), video.cdnId);
+    let oldServiceName = getOtherServiceName(getLibraryConfig(this.$['^libraryId']), video);
     this.$.rows = subtitles.map(([language, subtitle]) => ({
       id: language,
       name: getLanguageName(language),

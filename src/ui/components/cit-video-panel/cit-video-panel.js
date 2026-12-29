@@ -22,7 +22,7 @@ import { template } from './tpl.js';
 
 const MAX_THUMBS = 10;
 
-const DOCS_URL = 'https://github.com/rnd-pro/cloud-images-toolkit/blob/main/docs/videos.md#videos-on-';
+const DOCS_URL = 'https://github.com/rnd-pro/cloud-images-toolkit/blob/main/docs/videos.md#';
 
 /** @type {Record<VideoVisibility, string>} */
 const VISIBILITY_NOTES = {
@@ -125,7 +125,7 @@ export class VideoPanel extends Symbiote {
     this.$.facts = getVideoFacts(imgPath, video, getSrcFolder(this.#cfg));
     this.$.playerCode = getPlayerCode(imgPath, video, this.#cfg, getLibraryConfig(getCollectionIndex(this.$['^libraryId'])));
     this.$.pageUrl = getPageUrl(this.#cfg, video);
-    this.$.pageName = getServiceOf(this.$['^libraryId'], video.cdnId).name;
+    this.$.pageName = getServiceOf(this.$['^libraryId'], video).name;
     this.$.playerNote = this.$.playerCode ? getPlayerNote(video, this.#cfg) : `The config has no settings of ${this.$.pageName} any more, so there are no links`;
   }
 
@@ -135,7 +135,7 @@ export class VideoPanel extends Symbiote {
     let { visibilities, isPrivateClosed } = getVideoService(this.$['^libraryId']);
     this.$.hasVisibility = videos.length > 0
       && visibilities.length > 0
-      && !videos.some(({ cdnId }) => isOnOtherService(this.#cfg, cdnId));
+      && !videos.some((video) => isOnOtherService(this.#cfg, video));
     this.$.visibilityNote = visibility === 'private' && isPrivateClosed ? 'Nobody. Pages show an error instead of it' : VISIBILITY_NOTES[visibility] || '';
     this.ref.visibility.querySelectorAll('button').forEach((/** @type {HTMLButtonElement} */ button) => {
       let value = /** @type {VideoVisibility} */ (button.getAttribute('visibility'));
@@ -148,7 +148,7 @@ export class VideoPanel extends Symbiote {
   /** @param {CloudImageDescriptor[]} videos */
   #showChanged(videos) {
     // The move uploads the changed file too
-    let { length } = videos.filter(({ localFile, cdnId }) => localFile === 'changed' && !isOnOtherService(this.#cfg, cdnId));
+    let { length } = videos.filter((video) => video.localFile === 'changed' && !isOnOtherService(this.#cfg, video));
     let isUploading = this.#selection.some((imgPath) => ['waiting', 'running'].includes(this.$['^tasks'].get(imgPath)?.state));
     this.$.changedAction = getUploadChangedText(length);
     this.$.changedText = !length || isUploading ? '' : `${this.$['^serviceName']} can not replace a video. The new one gets another link, the old one stays until you delete it.`;
@@ -176,7 +176,7 @@ export class VideoPanel extends Symbiote {
     this.$.accountText = isConnected ? connectedText : error || 'Connect your channel to upload videos';
     this.$.canChangeAccount = isConnected && hasSignIn;
     this.$.needsHelp = !isConnected && !canSignIn;
-    this.$.helpUrl = `${DOCS_URL}${name.toLowerCase().replaceAll(' ', '-')}`;
+    this.$.helpUrl = `${DOCS_URL}${this.#cfg.customVideoService ? 'your-own-video-service' : `videos-on-${name.toLowerCase().replaceAll(' ', '-')}`}`;
   };
 
   #update = () => {
