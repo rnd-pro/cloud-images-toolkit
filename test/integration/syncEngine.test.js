@@ -206,7 +206,9 @@ describe('sync engine', {
     await waitUntil(() => fs.existsSync(project.syncDataPath));
     fs.rmSync(project.syncDataPath);
     project.writeImage('b.png', 'b');
-    await waitUntil(() => project.output.includes('sync data file is missing'));
+    await waitUntil(() => project.output.includes('sync data file is missing'), () => {
+      return `Uploads: ${project.uploadsCount}, output of CIT: ${project.output}`;
+    });
     assert.equal(project.uploadsCount, 1);
   });
 });

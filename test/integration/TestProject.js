@@ -297,11 +297,14 @@ export function sendCommand(port, cmd, data) {
   });
 }
 
-/** @param {() => boolean | Promise<boolean>} condition */
-export async function waitUntil(condition) {
+/**
+ * @param {() => boolean | Promise<boolean>} condition
+ * @param {() => string} [getDetails] - for the message of a timeout
+ */
+export async function waitUntil(condition, getDetails = () => '') {
   let deadline = Date.now() + 10000;
   while (!await condition()) {
-    assert.ok(Date.now() < deadline, 'Timeout');
+    assert.ok(Date.now() < deadline, `Timeout. ${getDetails()}`);
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
 }
