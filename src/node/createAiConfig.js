@@ -1,5 +1,6 @@
 import path from 'path';
 import { AGENT_IMAGES_PER_DAY, AI_SERVICES } from '../iso/aiServices.js';
+import { loadAiModule } from './ai/connectors.js';
 import { ConfigError } from './ConfigError.js';
 import { isInsideFolder } from './files.js';
 
@@ -19,12 +20,29 @@ export let withAiDefaults = (ai) => ({
   }])),
 });
 
+/** @param {AiConfig} ai */
+async function checkCustomApi({ service, custom: { apiUrl, module } = {} }) {
+  if (module) {
+    await ConfigError.check('ai.custom.module', () => loadAiModule(module));
+  }
+  if (apiUrl && !/^https?:$/.test(URL.canParse(apiUrl) ? new URL(apiUrl).protocol : '')) {
+    throw new ConfigError(`Wrong address of the custom AI API: ${apiUrl}`, {
+      'ai.custom.apiUrl': 'Write a full address, such as https://openrouter.ai/api/v1',
+    });
+  }
+  if (service === 'custom' && !apiUrl && !module) {
+    throw new ConfigError('The custom AI API needs "apiUrl" or "module"', {
+      'ai.custom.apiUrl': 'Write the address, or the path of your module',
+    });
+  }
+}
+
 /**
  * The key is read later, because CIT works without it
  * @param {AiConfig} [ai]
- * @returns {AiConfig | undefined}
+ * @returns {Promise<AiConfig | undefined>}
  */
-export function createAiConfig(ai) {
+export async function createAiConfig(ai) {
   if (!ai) {
     return undefined;
   }
@@ -33,6 +51,7 @@ export function createAiConfig(ai) {
       'ai.service': 'Choose a service',
     });
   }
+  await checkCustomApi(ai);
   let { agentImagesPerDay } = ai;
   if (agentImagesPerDay !== undefined && !(Number.isInteger(agentImagesPerDay) && agentImagesPerDay >= 0)) {
     throw new ConfigError('"agentImagesPerDay" has to be a whole number', {

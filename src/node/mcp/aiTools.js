@@ -1,8 +1,9 @@
 import path from 'path';
 import { getAiPictureId, parseAiPictureId } from '../../iso/aiPictureId.js';
-import { AI_SERVICES, MAX_AI_PICTURES } from '../../iso/aiServices.js';
+import { MAX_AI_PICTURES } from '../../iso/aiServices.js';
 import { checkAgentsAllowed, getImagesLeft } from '../ai/agentLimit.js';
 import { AiImages } from '../ai/AiImages.js';
+import { getAiService } from '../ai/connectors.js';
 import { configs, getCollection } from '../CFG.js';
 import { getErrorMessage } from '../request.js';
 import { runChange } from './changes.js';
@@ -16,7 +17,7 @@ const MAX_REQUESTS = 20;
 /** The user has allowed it at least for one collection */
 export const HAS_AI = configs.some(({ ai }) => ai?.allowAgents);
 
-const SERVICES = configs.filter(({ ai }) => ai?.allowAgents).map(({ ai }) => AI_SERVICES[ai.service]);
+const SERVICES = configs.filter(({ ai }) => ai?.allowAgents).map(({ ai }) => getAiService(ai, ai.service));
 
 /** @param {'aspectRatios' | 'sizes'} name */
 let getValues = (name) => [...new Set(SERVICES.flatMap((service) => service[name]))];
@@ -141,7 +142,7 @@ The pictures stay on the computer of the user, nothing is uploaded: look at them
       size: {
         type: 'string',
         enum: getValues('sizes'),
-        description: 'Larger pictures cost more. The smallest one is the default.',
+        description: 'Larger pictures cost more. Default: the first one that the service of the collection has.',
       },
       count: {
         type: 'integer',
@@ -164,7 +165,7 @@ The pictures stay on the computer of the user, nothing is uploaded: look at them
           prompt,
           references,
           aspectRatio,
-          size: size || AI_SERVICES[ai.service].defaultSize,
+          size: size || getAiService(ai, ai.service).defaultSize,
           count,
           isTransparent,
         },

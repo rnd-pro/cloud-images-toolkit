@@ -1,5 +1,5 @@
 import Symbiote from '@symbiotejs/symbiote';
-import { AI_SERVICES, MAX_AI_PICTURES } from '../../../iso/aiServices.js';
+import { MAX_AI_PICTURES } from '../../../iso/aiServices.js';
 import { getCountText } from '../../../iso/getCountText.js';
 import { formatTime, getPriceText, getReadyServices, getUsedSettings, isReady } from '../../aiItems.js';
 import { formatSize } from '../../getFacts.js';
@@ -83,7 +83,7 @@ export class AiPanel extends Symbiote {
     }
     let settings = getUsedSettings(data, this.$['^aiSettings']);
     let { service, aspectRatio, size, quality, count, isTransparent } = settings;
-    let { aspectRatios, sizes, qualities } = AI_SERVICES[service];
+    let { aspectRatios, sizes, qualities } = data.services.find((item) => item.service === service);
     let ready = getReadyServices(data);
     this.$.settings = [
       ...ready.length > 1 ? [
@@ -91,7 +91,7 @@ export class AiPanel extends Symbiote {
           id: 'service',
           name: 'Service',
           control: 'select',
-          options: Object.fromEntries(ready.map((item) => [item.service, AI_SERVICES[item.service].name])),
+          options: Object.fromEntries(ready.map((item) => [item.service, item.name])),
           value: service,
         },
       ] : [],

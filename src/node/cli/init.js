@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { parseArgs } from 'util';
+import { AI_SERVICE_TYPES } from '../../iso/aiServices.js';
 import { CONFIG_FILE, readProfiles } from '../config.js';
 import { BUILT_IN_CDNS, resolveConnector } from '../connectors/index.js';
 import { withAiDefaults } from '../createAiConfig.js';
@@ -111,12 +112,9 @@ export async function init(args) {
       apiKeyPath,
     })),
     ...videos,
-    ...aiConfigs.flatMap(({ folder, gemini, openai }) => [
-      gemini,
-      openai,
-    ].map(({ apiKeyPath }) => ({
-      srcFolder: folder,
-      apiKeyPath,
+    ...aiConfigs.flatMap((ai) => AI_SERVICE_TYPES.map((service) => ({
+      srcFolder: ai.folder,
+      apiKeyPath: ai[service].apiKeyPath,
     }))),
   ].flatMap(({ srcFolder, apiKeyPath }) => [
     srcFolder && `${srcFolder.replace(/\/+$/, '')}/`,

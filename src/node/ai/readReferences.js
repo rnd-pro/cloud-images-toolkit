@@ -8,7 +8,7 @@ const REFERENCE_WIDTH = 1536;
 /**
  * @param {{ bytes: Uint8Array, type: string }} file
  * @param {string} id - for the error text
- * @returns {{ bytes: Uint8Array, mimeType: string }}
+ * @returns {AiFile}
  */
 export function getAiFile({ bytes, type }, id) {
   if (!Object.hasOwn(MIME_TYPES, type)) {
@@ -25,10 +25,10 @@ export function getAiFile({ bytes, type }, id) {
  * @param {string[]} ids
  * @param {Collection} collection
  * @param {import('./AiImages.js').AiImages} aiImages
- * @param {number} maxSize - bytes of all files together
- * @returns {Promise<{ bytes: Uint8Array, mimeType: string }[]>}
+ * @param {number} [maxSize] - bytes of all files together
+ * @returns {Promise<AiFile[]>}
  */
-export async function readReferences(ids, { cfg }, aiImages, maxSize) {
+export async function readReferences(ids, { cfg }, aiImages, maxSize = Infinity) {
   let images = SyncData.get(cfg).read();
   let files = await Promise.all(ids.map(async (id) => {
     let file = parseAiPictureId(id) ? aiImages.readPicture(id)

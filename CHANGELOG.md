@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- AI tools work with any AI service: a custom API with the address, key and models of your choice, such as OpenRouter or a program on your computer. For an API that does not work like the one of OpenAI, write [your own module](./docs/ai-tools.md#your-own-module)
+
 ## [2.0.3] - 2026-12-29
 
 ### Changed

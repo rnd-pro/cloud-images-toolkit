@@ -89,7 +89,7 @@ export const LIST_VIEWS = {
     emptyText: storyQuery ? '' : 'Press New story, or select widgets and press Create story',
   }),
   ai: ({ aiData, aiQuery, isInCollection }) => {
-    let aiGroups = getAiGroups(aiData?.requests || [], aiQuery, isInCollection);
+    let aiGroups = aiData ? getAiGroups(aiData, aiQuery, isInCollection) : [];
     return {
       gridItems: aiGroups.flatMap(({ gridItems }) => gridItems),
       aiGroups,

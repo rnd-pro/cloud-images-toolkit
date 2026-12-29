@@ -1,4 +1,4 @@
-declare type AiServiceType = 'gemini' | 'openai';
+declare type AiServiceType = 'gemini' | 'openai' | 'custom';
 
 declare type AiServiceConfig = {
   model?: string,
@@ -6,8 +6,10 @@ declare type AiServiceConfig = {
   textModel?: string,
   apiKeyPath?: string,
   apiKeyEnv?: string,
-  /** Another address of the API, for example of a proxy */
+  /** Of a custom API with its version, such as `https://openrouter.ai/api/v1`. For the other services only another address, for example of a proxy */
   apiUrl?: string,
+  /** Only for a custom API: path to a module for an API that does not work like the one of OpenAI, such as `./my-ai.js` */
+  module?: string,
 };
 
 /** The services are used if they have a key */
@@ -61,19 +63,23 @@ declare type AiRequest = AiRequestSettings & {
   pictures: AiPicture[],
 };
 
+/** What a service can do, see `iso/aiServices.js` */
+declare type AiServiceData = Pick<import('../src/iso/aiServices.js').AiService, 'name' | 'aspectRatios' | 'sizes' | 'defaultSize' | 'qualities' | 'defaultQuality' | 'maxReferences' | 'prices'> & {
+  service: AiServiceType,
+  model: string,
+  /** Why it can not make pictures */
+  error: string,
+};
+
 /** Everything that the dashboard needs for the AI tools of a collection */
 declare type AiData = {
   /** The main one is the first. Empty if the collection does not use AI */
-  services: {
-    service: AiServiceType,
-    model: string,
-    /** Why it can not make pictures */
-    error: string,
-  }[],
+  services: AiServiceData[],
   requests: AiRequest[],
 };
 
 declare type AiAccount = AiServiceConfig & {
+  /** Empty for an API that needs no key */
   apiKey: string,
 };
 
@@ -84,18 +90,28 @@ declare type AiDescription = {
   tags: string[],
 };
 
+/** The settings of the service come with its key */
 declare type AiConnector = {
   /** Bytes of all references together */
-  maxReferencesSize: number,
+  maxReferencesSize?: number,
   /** One picture for one request. The signal stops the waiting */
   createImage: (
-    request: Omit<AiRequestSettings, 'references'> & { references: { bytes: Uint8Array, mimeType: string }[] },
+    input: Omit<AiRequestSettings, 'references'> & { references: AiFile[] },
     account: AiAccount,
-    signal: AbortSignal,
+    tools: { request: CdnRequest, signal: AbortSignal },
   ) => Promise<Uint8Array>,
   /** The answer has the shape of the JSON schema, but its values are not checked */
-  readPicture: (
-    request: { prompt: string, picture: { bytes: Uint8Array, mimeType: string }, schema: object },
+  readPicture?: (
+    input: { prompt: string, picture: AiFile, schema: object },
     account: AiAccount,
+    tools: { request: CdnRequest },
   ) => Promise<any>,
 };
+
+declare type AiFile = {
+  bytes: Uint8Array,
+  mimeType: string,
+};
+
+/** The default export of `ai.custom.module`. The missing values are the same as for a custom API without a module */
+declare type AiModule = AiConnector & Partial<Pick<AiServiceData, 'name' | 'aspectRatios' | 'sizes' | 'qualities' | 'maxReferences'>>;

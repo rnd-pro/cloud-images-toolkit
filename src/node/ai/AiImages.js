@@ -3,12 +3,12 @@ import fs from 'fs';
 import path from 'path';
 import { imageSize } from 'image-size';
 import { getAiPictureId, parseAiPictureId } from '../../iso/aiPictureId.js';
-import { AI_SERVICES, MAX_AI_PICTURES } from '../../iso/aiServices.js';
+import { AI_SERVICE_TYPES, AI_SERVICES, MAX_AI_PICTURES } from '../../iso/aiServices.js';
 import { runLimited } from '../../iso/runLimited.js';
 import { writeFileSafely } from '../files.js';
-import { getErrorMessage, waitFor } from '../request.js';
+import { getErrorMessage, request as sendRequest, waitFor } from '../request.js';
 import { checkAgentsAllowed, countAgentImages } from './agentLimit.js';
-import { AI_CONNECTORS } from './connectors.js';
+import { getAiConnector, getAiService } from './connectors.js';
 import { getAccount, getKeyProblem } from './getKeyProblem.js';
 import { readReferences } from './readReferences.js';
 
@@ -30,12 +30,15 @@ function createRequestId() {
 
 /** @typedef {AiRequestSettings & { count: number, service: AiServiceType }} AiInput */
 
-/** @param {AiInput} input */
-function checkInput({ prompt, references, aspectRatio, size, quality, count, service }) {
+/**
+ * @param {AiInput} input
+ * @param {AiConfig} ai
+ */
+function checkInput({ prompt, references, aspectRatio, size, quality, count, service }, ai) {
   if (!Object.hasOwn(AI_SERVICES, service)) {
     throw new Error(`Unknown AI service: "${service}"`);
   }
-  let { name, aspectRatios, sizes, qualities, maxReferences } = AI_SERVICES[service];
+  let { name, aspectRatios, sizes, qualities, maxReferences } = getAiService(ai, service);
   let isRight = typeof prompt === 'string' && prompt.trim()
     && Array.isArray(references) && references.every((id) => typeof id === 'string')
     && (!aspectRatio || aspectRatios.includes(aspectRatio))
@@ -208,7 +211,7 @@ export class AiImages {
       ...input,
       service,
       count,
-    });
+    }, ai);
     let account = getAccount(ai, service);
     if (isAgent) {
       checkAgentsAllowed(collection.cfg);
@@ -220,12 +223,12 @@ export class AiImages {
       id: createRequestId(),
       date: new Date().toISOString(),
       service,
-      model: account.model,
+      model: account.model || getAiService(ai, service).name,
       prompt: prompt.trim(),
       references,
       aspectRatio: aspectRatio || undefined,
       size,
-      quality: quality || AI_SERVICES[service].defaultQuality,
+      quality: quality || getAiService(ai, service).defaultQuality || undefined,
       isTransparent: isTransparent === true || undefined,
       isAgent: isAgent || undefined,
       pictures: Array.from({
@@ -254,7 +257,7 @@ export class AiImages {
    * @param {AiAccount} account
    */
   async #createPictures(ids, { service, prompt, references, aspectRatio, size, quality, isTransparent }, collection, account) {
-    let connector = AI_CONNECTORS[service];
+    let connector = getAiConnector(collection.cfg.ai, service);
     let files = readReferences(references, collection, this, connector.maxReferencesSize);
     await runLimited(ids, PICTURES_AT_ONCE, async (id) => {
       try {
@@ -270,7 +273,10 @@ export class AiImages {
           size,
           quality,
           isTransparent,
-        }, account, signal);
+        }, account, {
+          request: sendRequest,
+          signal,
+        });
         this.#save(id, bytes);
       } catch (error) {
         this.#fail(id, getErrorMessage(error));
@@ -381,14 +387,25 @@ export function getAiData({ ai }) {
   }
   let names = new Set([
     ai.service,
-    .../** @type {AiServiceType[]} */ (Object.keys(AI_SERVICES)),
+    ...AI_SERVICE_TYPES,
   ]);
   return {
-    services: [...names].map((service) => ({
-      service,
-      model: ai[service].model,
-      error: getKeyProblem(ai, service),
-    })),
+    services: [...names].map((service) => {
+      let { name, aspectRatios, sizes, defaultSize, qualities, defaultQuality, maxReferences, prices } = getAiService(ai, service);
+      return {
+        service,
+        name,
+        model: ai[service].model,
+        error: getKeyProblem(ai, service),
+        aspectRatios,
+        sizes,
+        defaultSize,
+        qualities,
+        defaultQuality,
+        maxReferences,
+        prices,
+      };
+    }),
     requests: AiImages.get(ai).list(),
   };
 }

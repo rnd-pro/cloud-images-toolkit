@@ -38,8 +38,8 @@ export function getPixelSize(size, aspectRatio, [reference]) {
   return width < height ? `${short}x${long}` : `${long}x${short}`;
 }
 
-/** @param {{ bytes: Uint8Array, mimeType: string }} picture */
-let getDataUrl = ({ bytes, mimeType }) => `data:${mimeType};base64,${Buffer.from(bytes).toString('base64')}`;
+/** @param {AiFile} picture */
+export let getDataUrl = ({ bytes, mimeType }) => `data:${mimeType};base64,${Buffer.from(bytes).toString('base64')}`;
 
 /**
  * @param {string} path
@@ -63,7 +63,7 @@ let send = (path, body, { apiUrl = API_URL, apiKey }, signal) => postToAi(`${api
 export const openai = {
   maxReferencesSize: MAX_REFERENCES_SIZE,
 
-  async createImage({ prompt, references, aspectRatio, size, quality, isTransparent }, account, signal) {
+  async createImage({ prompt, references, aspectRatio, size, quality, isTransparent }, account, { signal }) {
     let input = {
       model: account.model,
       prompt,

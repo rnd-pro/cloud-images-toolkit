@@ -77,7 +77,7 @@ export async function createCollection(profile, index = 0) {
       PROJECT: cfg.projectId || '',
     });
   });
-  cfg.ai = createAiConfig(cfg.ai);
+  cfg.ai = await createAiConfig(cfg.ai);
   cfg.aiService = cfg.ai?.service;
   cfg.name ||= cfg.imgSrcFolder.replace(/\/+$/, '').split('/').pop() || `Collection ${index}`;
 

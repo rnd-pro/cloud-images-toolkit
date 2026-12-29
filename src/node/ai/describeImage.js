@@ -1,7 +1,8 @@
 import { countTags } from '../../iso/countTags.js';
 import { fetchPreview } from '../fetchPreview.js';
+import { request } from '../request.js';
 import { SyncData } from '../SyncData.js';
-import { AI_CONNECTORS } from './connectors.js';
+import { getAiConnector, getAiService } from './connectors.js';
 import { getAccount } from './getKeyProblem.js';
 import { getAiFile } from './readReferences.js';
 
@@ -81,17 +82,23 @@ export async function describeImage(imgPath, { cfg }) {
   if (!ai) {
     throw new Error('No AI service is chosen in the settings');
   }
-  let account = getAccount(ai, ai.service);
+  let account = getAccount(ai, ai.service, 'textModel');
+  let connector = getAiConnector(ai, ai.service);
+  if (!connector.readPicture) {
+    throw new Error(`${getAiService(ai, ai.service).name} makes only images, it gives no descriptions`);
+  }
   let images = SyncData.get(cfg).read();
   if (!Object.hasOwn(images, imgPath)) {
     throw new Error(`The image is not in the collection any more: ${imgPath}`);
   }
   let knownTags = [...countTags(Object.values(images))].sort(([, a], [, b]) => b - a).slice(0, MAX_KNOWN_TAGS).map(([tag]) => tag);
-  let answer = await AI_CONNECTORS[ai.service].readPicture({
+  let answer = await connector.readPicture({
     prompt: getPrompt(ai.language || 'English', knownTags),
     picture: getAiFile(await fetchPreview(cfg, images[imgPath], PICTURE_WIDTH), imgPath),
     schema: SCHEMA,
-  }, account);
+  }, account, {
+    request,
+  });
   return getDescription(answer, knownTags, images[imgPath].tags || []);
 }
 

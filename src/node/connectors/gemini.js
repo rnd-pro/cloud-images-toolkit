@@ -65,7 +65,7 @@ async function send({ prompt, pictures, responseFormat, model }, { apiUrl = API_
 export const gemini = {
   maxReferencesSize: MAX_REFERENCES_SIZE,
 
-  async createImage({ prompt, references, aspectRatio, size, isTransparent }, account, signal) {
+  async createImage({ prompt, references, aspectRatio, size, isTransparent }, account, { signal }) {
     let { answer, content } = await send({
       prompt,
       pictures: references,

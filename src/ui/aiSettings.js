@@ -1,16 +1,37 @@
-import { AGENT_IMAGES_PER_DAY, AI_SERVICES } from '../iso/aiServices.js';
+import { AGENT_IMAGES_PER_DAY, AI_SERVICE_TYPES, AI_SERVICES } from '../iso/aiServices.js';
 
-/** @typedef {{ name: string, fields: import('./settingFields.js').SettingField[] }} SettingGroup */
+/** @typedef {import('./settingFields.js').SettingField} SettingField */
+/** @typedef {{ name: string, fields: SettingField[] }} SettingGroup */
+
+/** @type {SettingField[]} */
+const CUSTOM_API_FIELDS = [
+  {
+    id: 'ai.custom.apiUrl',
+    name: 'Address',
+    control: 'text',
+    note: 'OpenRouter, or any service or program with the API of OpenAI',
+    placeholder: 'https://openrouter.ai/api/v1',
+  },
+  {
+    id: 'ai.custom.module',
+    name: 'Own module',
+    control: 'text',
+    note: 'For any other API: a JavaScript file that sends the requests. It runs with your rights',
+    placeholder: './my-ai.js',
+  },
+];
 
 /**
- * @param {string} id
+ * @param {AiServiceType} id
  * @returns {SettingGroup}
  */
 function createServiceGroup(id) {
-  let { name, keyNote, apiKeyPath, model, textModel } = AI_SERVICES[/** @type {AiServiceType} */ (id)];
+  let { name, keyNote, apiKeyPath, model, textModel } = AI_SERVICES[id];
+  let isCustom = id === 'custom';
   return {
     name,
     fields: [
+      ...isCustom ? CUSTOM_API_FIELDS : [],
       {
         id: `ai.${id}.apiKeyPath`,
         name: 'API key file',
@@ -28,12 +49,14 @@ function createServiceGroup(id) {
         id: `ai.${id}.model`,
         name: 'Model for images',
         control: 'text',
+        note: isCustom ? 'The exact name from the service' : '',
         placeholder: model,
       },
       {
         id: `ai.${id}.textModel`,
         name: 'Model for descriptions',
         control: 'text',
+        note: isCustom ? 'It has to understand images' : '',
         placeholder: textModel,
       },
     ],
@@ -85,7 +108,7 @@ export const AI_SETTING_GROUPS = [
       },
     ],
   },
-  ...Object.keys(AI_SERVICES).map(createServiceGroup),
+  ...AI_SERVICE_TYPES.map(createServiceGroup),
 ];
 
 export default AI_SETTING_GROUPS;

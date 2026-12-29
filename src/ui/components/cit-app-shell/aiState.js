@@ -45,8 +45,8 @@ export function getAiState(ui) {
   /** @param {string[]} ids */
   let setReferences = (ids) => {
     let { aiData, aiSettings } = ui.$;
-    let service = aiData ? getUsedSettings(aiData, aiSettings).service : getLibraryConfig(ui.$['APP/collectionIndex']).aiService;
-    let { name, maxReferences } = AI_SERVICES[service];
+    let { name, maxReferences } = aiData ? aiData.services.find(({ service }) => service === getUsedSettings(aiData, aiSettings).service)
+      : AI_SERVICES[getLibraryConfig(ui.$['APP/collectionIndex']).aiService];
     let references = [...new Set(ids)];
     if (references.length > maxReferences) {
       ui.$.message = `🔴 ${name} takes no more than ${maxReferences} references.`;

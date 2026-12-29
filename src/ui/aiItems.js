@@ -1,5 +1,5 @@
 import { getAiPictureId } from '../iso/aiPictureId.js';
-import { AI_SERVICES } from '../iso/aiServices.js';
+import { AUTO_SIZE } from '../iso/aiServices.js';
 import { getCountText } from '../iso/getCountText.js';
 import { formatSize } from './getFacts.js';
 
@@ -59,15 +59,16 @@ let isRunning = ({ pictures }) => pictures.some(({ state }) => state === 'runnin
 
 /**
  * @param {AiRequest} request
+ * @param {AiServiceData | undefined} service
  * @param {boolean} hasServiceName
  */
-function getRequestInfo({ date, service, aspectRatio, size, quality, isTransparent, references, isAgent }, hasServiceName) {
-  let { name, qualities } = AI_SERVICES[service] || {};
+function getRequestInfo({ date, aspectRatio, size, quality, isTransparent, references, isAgent }, service, hasServiceName) {
+  let { name, qualities } = service || {};
   return [
     formatTime(date),
     hasServiceName && name,
     aspectRatio,
-    size,
+    size !== AUTO_SIZE && size,
     quality && `${qualities?.[quality] || quality} quality`.toLowerCase(),
     isTransparent && 'transparent',
     references.length && getCountText(references.length, 'reference'),
@@ -103,18 +104,18 @@ function getTile(picture, isInCollection) {
 }
 
 /**
- * @param {AiRequest[]} requests
+ * @param {AiData} data
  * @param {string} query - words from the prompt
  * @param {(imgPath: string) => boolean} isInCollection
  * @returns {AiGroup[]}
  */
-export function getAiGroups(requests, query, isInCollection) {
+export function getAiGroups({ requests, services }, query, isInCollection) {
   let words = query.toLowerCase().split(/\s+/).filter(Boolean);
   let hasServiceNames = new Set(requests.map(({ service }) => service)).size > 1;
   return requests.filter(({ prompt }) => words.every((word) => prompt.toLowerCase().includes(word))).map((request) => ({
     id: request.id,
     prompt: request.prompt,
-    info: getRequestInfo(request, hasServiceNames),
+    info: getRequestInfo(request, services.find(({ service }) => service === request.service), hasServiceNames),
     error: [...new Set(request.pictures.filter(({ state }) => state === 'failed').map(getErrorText))].join('. '),
     isRunning: isRunning(request),
     gridItems: request.pictures.map((picture) => {
@@ -156,7 +157,7 @@ export let getReadyServices = ({ services }) => services.filter(({ error }) => !
 export function getUsedSettings(data, { service, aspectRatio, size, quality, count, isTransparent }) {
   let ready = getReadyServices(data);
   let used = ready.find((item) => item.service === service) || ready[0] || data.services[0];
-  let { aspectRatios, sizes, defaultSize, qualities, defaultQuality } = AI_SERVICES[used.service];
+  let { aspectRatios, sizes, defaultSize, qualities, defaultQuality } = used;
   return {
     service: used.service,
     aspectRatio: aspectRatios.includes(aspectRatio) ? aspectRatio : '',
@@ -173,8 +174,8 @@ export function getUsedSettings(data, { service, aspectRatio, size, quality, cou
  * @returns {string}
  */
 export function getPriceText({ services }, { service, size, quality, count }) {
-  let { model } = services.find((item) => item.service === service);
-  let bySize = AI_SERVICES[service].prices[model]?.[size];
+  let { model, prices } = services.find((item) => item.service === service);
+  let bySize = prices[model]?.[size];
   let price = typeof bySize === 'object' ? bySize[quality] : bySize;
   return price ? `about $${(price * count).toFixed(2)}` : 'The price is not known';
 }

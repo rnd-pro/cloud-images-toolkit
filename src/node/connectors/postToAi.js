@@ -2,23 +2,18 @@ import { request } from '../request.js';
 import { ANSWERED_STATUSES } from './videoRequests.js';
 
 /**
- * @param {Response} response
+ * @param {number} status
+ * @param {string} text - of the answer
+ * @param {any} answer - null if the text is not from the API itself
  * @param {string} owner
  * @param {number[]} keyStatuses
- * @returns {Promise<Error & { code?: string }>}
+ * @returns {Error & { code?: string }}
  */
-async function getError(response, owner, keyStatuses) {
-  let text = await response.text();
-  let message = '';
-  let code;
-  try {
-    ({ message, code } = JSON.parse(text).error);
-  } catch {
-    // Not from the API itself
-  }
-  let reason = message || `HTTP ${response.status} ${text.slice(0, 300)}`.trim();
-  let explanation = keyStatuses.includes(response.status) ? `${owner} does not take this API key. `
-    : response.status === 429 ? `The limit of your ${owner} account is reached. `
+function getError(status, text, answer, owner, keyStatuses) {
+  let { message, code } = answer?.error || {};
+  let reason = message || `HTTP ${status} ${text.slice(0, 300)}`.trim();
+  let explanation = keyStatuses.includes(status) ? `${owner} does not take this API key. `
+    : status === 429 ? `The limit of your ${owner} account is reached. `
     : '';
   return Object.assign(new Error(`${explanation}${reason}`), {
     code,
@@ -31,7 +26,7 @@ async function getError(response, owner, keyStatuses) {
  * @param {string} options.owner - name of the company for the error texts
  * @param {number[]} options.keyStatuses - answers to a wrong key
  * @param {Record<string, string>} options.headers
- * @param {object} options.body
+ * @param {object | FormData} options.body
  * @param {AbortSignal} [options.signal]
  * @returns {Promise<any>} the answer of the AI service
  */
@@ -39,20 +34,33 @@ export async function postToAi(url, { owner, keyStatuses, headers, body, signal 
   let response = await request(url, {
     method: 'POST',
     signal,
-    headers: {
-      ...headers,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(body),
+    ...(body instanceof FormData ? {
+      headers,
+      body,
+    } : {
+      headers: {
+        ...headers,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    }),
   }, [
     ...ANSWERED_STATUSES,
     402,
     429,
   ]);
-  if (!response.ok) {
-    throw await getError(response, owner, keyStatuses);
+  let text = await response.text();
+  let answer = null;
+  try {
+    answer = JSON.parse(text);
+  } catch {
+    // A page of a proxy, or a wrong address
   }
-  return response.json();
+  // Some services answer with an error and the status 200
+  if (!response.ok || !answer || answer.error) {
+    throw getError(response.status, text, answer, owner, keyStatuses);
+  }
+  return answer;
 }
 
 export default postToAi;

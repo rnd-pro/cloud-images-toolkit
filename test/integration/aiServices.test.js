@@ -101,9 +101,10 @@ describe('AI services', {
     project.writeImage('a.png', 'chair');
     await project.withDashboard(async (port) => {
       await waitUntil(() => Object.keys(project.readSyncData()).length === 1);
-      assert.deepEqual((await getData(port)).services.map(({ service, error }) => [service, error]), [
-        ['gemini', ''],
-        ['openai', ''],
+      assert.deepEqual((await getData(port)).services.map(({ service, error }) => [service, Boolean(error)]), [
+        ['gemini', false],
+        ['openai', false],
+        ['custom', true],
       ]);
       assert.equal((await make(port, {})).service, 'gemini');
       assert.equal(gemini.prompts.length, 1);
@@ -163,6 +164,7 @@ describe('AI services', {
       assert.deepEqual((await getData(port)).services.map(({ service, error }) => [service, Boolean(error)]), [
         ['openai', true],
         ['gemini', false],
+        ['custom', true],
       ]);
     });
   });
