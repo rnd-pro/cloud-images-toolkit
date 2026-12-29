@@ -31,15 +31,17 @@ test.describe('Without third-party servers', () => {
     });
     await page.goto('/');
     await expect(page.locator('cit-left-panel [title="connected"]')).toBeAttached();
-    for (let imsType of ['gallery', 'diff', 'spinner', 'pano', 'video', 'audio', 'model']) {
+    for (let imsType of ['gallery', 'diff', 'spinner', 'pano', 'video', 'audio', 'model', 'map']) {
       await openWidget(page, {
         imsType,
         version,
         srcList: [IMAGE, IMAGE],
+        tileUrl: IMAGE,
       });
       await expect(page.locator(`ims-viewer ims-${imsType}`)).toBeAttached();
       expect(await page.evaluate((tag) => !!customElements.get(tag), `ims-${imsType}`)).toBe(true);
     }
+    await expect(page.locator('ims-map .leaflet-tile-loaded').first()).toBeAttached();
     expect(externalRequests).toEqual([]);
     let isIconFontLoaded = await page.evaluate(() => document.fonts.check('300 24px "Material Symbols Outlined"', 'close'));
     expect(isIconFontLoaded).toBe(true);

@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- IMS 1.7.2: a map loads only its tiles from other servers, its styles are now part of the widget
+
+### Security
+- IMS 1.7.2: data of a widget or story can no longer run code through links of hotspots and markers, or through the `api` of markers
+
 ## [2.1.0] - 2026-12-29
 
 ### Added

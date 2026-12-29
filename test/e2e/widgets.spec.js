@@ -125,13 +125,7 @@ test.describe('Widgets', () => {
   });
 
   test('a map is saved with the place and zoom that it shows', async ({ page }) => {
-    await page.route((url) => url.hostname !== 'localhost', (route) => route.fulfill({
-      headers: {
-        'access-control-allow-origin': '*',
-      },
-      contentType: 'text/css',
-      body: '.leaflet-pane { position: absolute; }',
-    }));
+    await page.route((url) => url.hostname !== 'localhost', (route) => route.abort());
     await page.locator('cit-tabs').getByText('IMS Widgets').click();
     await createWidget(page, 'Map');
     let map = page.locator('cit-widget-editor ims-map');
