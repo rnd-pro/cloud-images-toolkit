@@ -19,7 +19,7 @@ Put a file into a folder: CIT uploads it to your CDN, keeps its description and 
 - [Make widgets and stories](./docs/widgets-and-stories.md): galleries, 360 degree views, panoramas and more, linked by hotspots.
 - [Publish videos](./docs/videos.md) on YouTube, Bunny Stream or Cloudflare Stream, with covers and subtitles.
 - [Make images with AI](./docs/ai-tools.md), and get suggested descriptions and tags.
-- [Let AI agents work with the collection](./docs/ai-agents.md): they find and describe images, insert them into pages and create widgets.
+- [Let AI agents work with the collection](./docs/mcp.md): they find and describe images, insert them into pages and create widgets.
 
 ## Quick start
 
@@ -52,7 +52,7 @@ To use the short command `cit`, install it: `npm install -g cloud-images-toolkit
 - [Widgets and stories](./docs/widgets-and-stories.md)
 - [Videos](./docs/videos.md)
 - [AI tools](./docs/ai-tools.md)
-- [AI agents](./docs/ai-agents.md): MCP server and skill
+- [MCP server for AI agents](./docs/mcp.md): setup, permissions and tools
 - [Troubleshooting](./docs/troubleshooting.md)
 - [Update from CIT 1.x](./docs/migration.md)
 - [Changelog](./CHANGELOG.md)

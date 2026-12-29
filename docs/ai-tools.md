@@ -15,7 +15,7 @@ The AI Tools tab makes new images from a text and from images of your collection
 - `service` - the main one. It suggests descriptions and works for AI agents. In the AI Tools tab you can choose another one for each request, if both have a key
 - `folder` - where the new images and their prompts are kept, default: `./cit-ai/`. It can not be inside an image folder, because CIT uploads everything from there
 - `language` - of the suggested descriptions and tags, such as `German`. Default: English
-- `allowAgents` - AI agents can make images too, see [What an agent can do](./ai-agents.md#what-an-agent-can-do). Default: `false`
+- `allowAgents` - AI agents can make images too, see [AI pictures](./mcp.md#ai-pictures). Default: `false`
 - `agentImagesPerDay` - limit for AI agents, default: 20. Your own requests in the dashboard are not counted
 - `gemini`, `openai` - settings of the services. All of them have defaults:
 

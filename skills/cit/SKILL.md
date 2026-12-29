@@ -131,4 +131,4 @@ If deletion is off, do not turn it on in the config and do not delete images in 
 
 ## Setup
 
-The server is a part of CIT: `npx --no cit mcp` in the project folder, or `cit mcp <project folder>` with a global installation. The [documentation](https://github.com/rnd-pro/cloud-images-toolkit/blob/main/docs/ai-agents.md) shows how to add it to an agent. If there is no `cit-config.json`, the user can create it with `npx cloud-images-toolkit init`.
+The server is a part of CIT: `npx --no cit mcp` in the project folder, or `cit mcp <project folder>` with a global installation. The [documentation](https://github.com/rnd-pro/cloud-images-toolkit/blob/main/docs/mcp.md) shows how to add it to an agent. If there is no `cit-config.json`, the user can create it with `npx cloud-images-toolkit init`.

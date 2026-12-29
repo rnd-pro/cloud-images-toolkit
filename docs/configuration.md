@@ -39,7 +39,7 @@ To create it, run `cit init`, or add a `cit-config.json` file to your project ro
 - `imsDataMinify` - `false` makes these files easier to read and to compare in Git
 - `httpPort` - port of the dashboard, any free port if it is empty
 - `host` - network address of the dashboard, see [Network access](./troubleshooting.md#network-access)
-- `allowAgentDelete` - [AI agents](./ai-agents.md#what-an-agent-can-do) can delete images, widgets and stories, default: `false`
+- `allowAgentDelete` - [AI agents](./mcp.md#deletion) can delete images, widgets and stories, default: `false`
 - `video` - settings of [Videos](./videos.md)
 - `ai` - settings of the [AI tools](./ai-tools.md)
 
