@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.3] - 2026-12-29
+
+### Changed
+- Logo: the back of the folder has a solid color, so it looks the same on light and dark backgrounds
+
 ## [2.0.2] - 2026-12-29
 
 ### Changed
