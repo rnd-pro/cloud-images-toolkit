@@ -62,4 +62,47 @@ test.describe('Without third-party servers', () => {
     });
     await expect.poll(() => widgetRequests).toEqual(['https://cdn.jsdelivr.net/npm/immersive-media-spots@1.3.4/gallery/+esm']);
   });
+
+  test('a widget in a new tab runs only the code of IMS', async ({ page, context }) => {
+    /** @type {string[]} */
+    let codeRequests = [];
+    await context.route('https://cdn.jsdelivr.net/**', (route) => {
+      codeRequests.push(route.request().url());
+      return route.abort();
+    });
+    await page.goto('/');
+    let openTab = page.locator('[title="Open in a New Tab"]:visible');
+    let message = page.locator('cit-messages');
+    for (let wrong of [
+      {
+        version: '1/../evil/x.js?',
+      },
+      {
+        imsType: '../../evil/x.js?',
+      },
+    ]) {
+      await openWidget(page, {
+        imsType: 'gallery',
+        version: '1.3.4',
+        srcList: [IMAGE],
+        ...wrong,
+      });
+      await openTab.click();
+      let [[key, value]] = Object.entries(wrong);
+      await expect(message).toContainText(`Wrong "${key}" in the widget: ${value}`);
+    }
+    expect(context.pages()).toHaveLength(1);
+    expect(codeRequests.filter((url) => url.includes('evil'))).toEqual([]);
+
+    await openWidget(page, {
+      imsType: 'gallery',
+      version: '1.3.4',
+      srcList: [IMAGE],
+    });
+    codeRequests.length = 0;
+    let opened = context.waitForEvent('page');
+    await openTab.click();
+    await opened;
+    await expect.poll(() => codeRequests).toContain('https://cdn.jsdelivr.net/npm/immersive-media-spots@1.3.4/gallery/+esm');
+  });
 });

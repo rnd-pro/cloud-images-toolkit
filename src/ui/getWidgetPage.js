@@ -4,6 +4,9 @@ import { getDataUrl } from '../iso/getWidgetCode.js';
 
 const PUBLIC_URL = new ImsViewer().init$.urlTpl;
 
+/** `ImsViewer` has the same rule: other characters could lead to the code of another package */
+const MODULE_URL_VALUE = /^[\w.^~-]+$/;
+
 /**
  * @param {string} [version]
  * @returns {string} other versions come from the CDN, so the widget looks the same as on the published page
@@ -35,14 +38,28 @@ function createPage(name, scriptUrl, createContent) {
 
 /**
  * @param {WidgetData} data
+ * @returns {string}
+ */
+function getScriptUrl(data) {
+  let values = {
+    version: data.version || 'latest',
+    imsType: data.imsType,
+  };
+  return Object.entries(values).reduce((url, [key, value]) => {
+    if (!MODULE_URL_VALUE.test(value)) {
+      throw new Error(`Wrong "${key}" in the widget: ${value}`);
+    }
+    return url.replace(`{{${key}}}`, value);
+  }, getWidgetUrlTemplate(data.version));
+}
+
+/**
+ * @param {WidgetData} data
  * @param {string} name
- * @returns {string} URL of a page that has only this widget
+ * @returns {string} URL of a page that has only this widget, a widget with a wrong type or version throws an error
  */
 export function getWidgetPage(data, name) {
-  let scriptUrl = getWidgetUrlTemplate(data.version)
-    .replace('{{version}}', data.version || 'latest')
-    .replace('{{imsType}}', data.imsType);
-  return createPage(name, scriptUrl, (page) => {
+  return createPage(name, getScriptUrl(data), (page) => {
     let widget = page.createElement(`ims-${data.imsType}`);
     widget.setAttribute('src-data', getDataUrl(data));
     return widget;

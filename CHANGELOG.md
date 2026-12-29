@@ -9,6 +9,7 @@ All notable changes to this project will be documented in this file.
 
 ### Security
 - IMS 1.7.2: data of a widget or story can no longer run code through links of hotspots and markers, or through the `api` of markers
+- "Open in a New Tab" can no longer run code of another package through the type or version of a widget, it shows an error instead
 
 ## [2.1.0] - 2026-12-29
 

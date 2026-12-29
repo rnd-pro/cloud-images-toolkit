@@ -291,7 +291,11 @@ export function getWidgetState(ui) {
     },
 
     onWidgetTabOpen: () => {
-      window.open(getWidgetPage(ui.$.widget, ui.$.widgetName), '_blank');
+      try {
+        window.open(getWidgetPage(ui.$.widget, ui.$.widgetName), '_blank');
+      } catch (error) {
+        ui.$.message = `🔴 ${error.message}`;
+      }
     },
 
     onWidgetPickerOpen: () => {
