@@ -89,7 +89,7 @@ Everybody who has the token can change and delete the videos of the account, so 
 
 ## Your own video service
 
-For any other service or storage, set `service` to the path of a JavaScript module, relative to the project folder:
+For any other service or storage, choose "Own module" in "Settings", "Video", or set `service` to the path of a JavaScript module, relative to the project folder:
 
 ```json
 {

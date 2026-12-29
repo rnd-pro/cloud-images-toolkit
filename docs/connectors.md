@@ -1,6 +1,6 @@
 # CDN Connectors
 
-CIT includes built-in connectors for popular image CDN providers. Set the `cdn` field in your config to activate a connector. For any other storage, use [URL templates](#custom--no-connector) or [your own connector](#your-own-connector).
+CIT includes built-in connectors for popular image CDN providers. Choose the service in "Settings", "CDN", or set the `cdn` field in your config. For any other service or storage, write [your own connector](#your-own-connector). A service with the same API as Cloudflare Images needs only its [URLs](#custom-urls).
 
 ## Cloudflare Images
 
@@ -61,9 +61,11 @@ Example: `your-password:my-zone:https://my-zone.b-cdn.net`
 
 Variants map to Bunny Optimizer query parameters (e.g. variant `320` becomes `?width=320`). Make sure [Bunny Optimizer](https://docs.bunny.net/docs/stream-image-processing) is enabled on your pull zone.
 
-## Custom / No Connector
+## Custom URLs
 
-Omit the `cdn` field and provide all URL templates manually. CIT will use `Bearer` auth with the raw API key:
+This is only for a service that has the same API as Cloudflare Images, such as a proxy or your own server. For any other API, write [your own connector](#your-own-connector).
+
+Omit the `cdn` field and set all URLs:
 
 ```json
 {
@@ -75,9 +77,15 @@ Omit the `cdn` field and provide all URL templates manually. CIT will use `Beare
 }
 ```
 
+CIT sends these requests, each with the header `Authorization: Bearer <API key>`:
+
+- Upload: `POST` to `uploadUrlTemplate` with a form. The field `file` is the image, and `metadata` is a JSON text with its `localPath`. The answer is JSON with the ID of the image: `{ "result": { "id": "..." } }`. It can have the date in `result.uploaded`.
+- Download: `GET` to `fetchUrlTemplate`. The answer is the file.
+- Deletion: `DELETE` to `removeUrlTemplate`. The status 404 is not an error, the image is already deleted.
+
 ## Your own connector
 
-Set `cdn` to the path of a JavaScript module, relative to the project folder:
+Choose "Own module" in "Settings", "CDN", or set `cdn` to the path of a JavaScript module, relative to the project folder:
 
 ```json
 { "cdn": "./my-cdn.js" }

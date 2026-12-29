@@ -171,7 +171,7 @@ export class VideoPanel extends Symbiote {
     let { isConnected, canSignIn, error } = account;
     let connectedText = hasSignIn
       ? 'New videos are uploaded to this channel, unlisted'
-      : 'New videos are uploaded here, everybody with the address can watch them';
+      : `New videos are uploaded here${this.#cfg.customVideoService ? '' : ', everybody with the address can watch them'}`;
     this.$.accountName = account.name || '';
     this.$.accountText = isConnected ? connectedText : error || 'Connect your channel to upload videos';
     this.$.canChangeAccount = isConnected && hasSignIn;

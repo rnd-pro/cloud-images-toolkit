@@ -13,6 +13,7 @@ import { CUSTOM_VIDEO_KEY_PATH, VIDEO_SERVICES } from '../iso/videoServices.js';
  * @property {Record<string, Partial<SettingField>>} [byCdn] - what is different for a CDN
  * @property {Partial<Record<VideoServiceType | 'custom', Partial<SettingField>>>} [byVideoService] - `custom` is for an own module
  * @property {VideoServiceType} [videoService] - the field is only for this service
+ * @property {string} [moduleOf] - the field has the path of an own module, which is the value of this other field
  */
 
 /** @type {Record<string, string>} */
@@ -21,8 +22,32 @@ const CDN_NAMES = {
   cloudinary: 'Cloudinary',
   imagekit: 'ImageKit',
   bunny: 'Bunny.net',
-  '': 'Own URLs',
+  '': 'Custom URLs',
 };
+
+/** The choice of an own module in the lists of services, and the start of its path */
+const OWN_MODULE = './';
+
+/**
+ * Any other value of these fields is the path of an own module
+ * @type {Record<string, Record<string, any>>}
+ */
+const BUILT_IN_SERVICES = {
+  'cdn': CDN_NAMES,
+  'video.service': VIDEO_SERVICES,
+};
+
+/** @type {(id: string, value: any) => boolean} */
+let isOwnModule = (id, value) => Boolean(value) && id in BUILT_IN_SERVICES && !Object.hasOwn(BUILT_IN_SERVICES[id], value);
+
+/** @type {(id: string) => SettingField} */
+let createModuleField = (id) => ({
+  id: `${id}.module`,
+  name: 'Module file',
+  control: 'text',
+  note: 'A JavaScript file that sends the requests. It runs with your rights',
+  moduleOf: id,
+});
 
 /** @type {(id: string, name: string) => SettingField} */
 let createRequest = (id, name) => ({
@@ -53,13 +78,17 @@ export const SETTING_GROUPS = [
         name: 'CDN',
         control: 'select',
         note: 'The service that stores the images',
-        options: CDN_NAMES,
+        options: {
+          ...CDN_NAMES,
+          [OWN_MODULE]: 'Own module',
+        },
         byCdn: {
           '': {
-            note: 'A service with the API of Cloudflare Images at your own URLs',
+            note: 'Only for a service with the API of Cloudflare Images. For any other one choose "Own module"',
           },
         },
       },
+      createModuleField('cdn'),
       {
         id: 'projectId',
         name: 'Project ID',
@@ -178,6 +207,7 @@ export const SETTING_GROUPS = [
         options: {
           '': 'No videos',
           ...Object.fromEntries(Object.entries(VIDEO_SERVICES).map(([type, { name }]) => [type, name])),
+          [OWN_MODULE]: 'Own module',
         },
         byVideoService: {
           bunny: {
@@ -185,6 +215,7 @@ export const SETTING_GROUPS = [
           },
         },
       },
+      createModuleField('video.service'),
       {
         id: 'video.libraryId',
         name: 'Library ID',
@@ -353,24 +384,20 @@ export let getConfigValue = (profile, id) => id.split('.').reduce((value, name) 
  * @param {CITConfig} profile
  */
 export function getSetting(id, profile) {
-  let { byCdn, byVideoService, videoService, defaultValue, ...field } = FIELDS.get(id);
-  let cdn = profile.cdn || '';
+  let { byCdn, byVideoService, videoService, moduleOf, defaultValue, ...field } = FIELDS.get(id);
   let service = profile.video?.service;
-  let isOwnVideoModule = Boolean(service) && !Object.hasOwn(VIDEO_SERVICES, service);
-  let isOwnModule = id === 'cdn' && !Object.hasOwn(CDN_NAMES, cdn) || id === 'video.service' && isOwnVideoModule;
-  let modulePath = getConfigValue(profile, id);
+  let configId = moduleOf || id;
+  let value = getConfigValue(profile, configId);
+  let isOwn = isOwnModule(configId, value);
   return {
     ...field,
-    ...byCdn?.[cdn],
-    ...byVideoService?.[isOwnVideoModule ? 'custom' : /** @type {VideoServiceType} */ (service)],
-    isHidden: Boolean(videoService) && videoService !== service,
-    ...isOwnModule && {
-      options: {
-        ...field.options,
-        [modulePath]: modulePath,
-      },
-    },
-    value: getConfigValue(profile, id) ?? defaultValue,
+    ...byCdn?.[profile.cdn || ''],
+    ...byVideoService?.[isOwnModule('video.service', service) ? 'custom' : /** @type {VideoServiceType} */ (service)],
+    configId,
+    // The reason of a wrong path is at the path
+    hasOwnErrors: Boolean(moduleOf) || !isOwn,
+    isHidden: Boolean(videoService) && videoService !== service || Boolean(moduleOf) && !isOwn,
+    value: isOwn && !moduleOf ? OWN_MODULE : value ?? defaultValue,
   };
 }
 
@@ -423,6 +450,12 @@ function withPartValue(part, savedPart, [name, ...names], value) {
 }
 
 /**
+ * A path without a folder could be the name of a built-in service
+ * @param {string} value
+ */
+let toModulePath = (value) => /^(\.|[\\/]|[a-z]:[\\/])/i.test(value) ? value : `${OWN_MODULE}${value}`;
+
+/**
  * An empty value and a default value do not need a line in the config
  * @param {CITConfig} profile
  * @param {CITConfig} saved - the profile before all changes
@@ -431,18 +464,26 @@ function withPartValue(part, savedPart, [name, ...names], value) {
  * @returns {CITConfig}
  */
 export function withConfigValue(profile, saved, id, value) {
+  let { moduleOf, defaultValue } = FIELDS.get(id);
+  let configId = moduleOf || id;
+  let savedValue = getConfigValue(saved, configId);
+  if (moduleOf) {
+    value = toModulePath(value);
+  } else if (value === OWN_MODULE && isOwnModule(id, savedValue)) {
+    value = savedValue;
+  }
   let isEmpty = value === '' || Number.isNaN(value) || Array.isArray(value) && !value.length;
-  let isDefault = value === FIELDS.get(id).defaultValue && getConfigValue(saved, id) === undefined;
+  let isDefault = value === defaultValue && savedValue === undefined;
   let newValue = isEmpty || isDefault ? undefined : value;
-  let [partName, ...names] = id.split('.');
+  let [partName, ...names] = configId.split('.');
   if (!names.length) {
     return /** @type {CITConfig} */ (withSavedOrder({
       ...profile,
-      [id]: newValue,
+      [configId]: newValue,
     }, saved));
   }
   let savedPart = saved[partName];
-  let isService = names[0] === 'service';
+  let isService = id === `${partName}.service`;
   let part = withPartValue(isService ? {
     // The key of another service does not fit
     ...(newValue === savedPart?.service && savedPart),

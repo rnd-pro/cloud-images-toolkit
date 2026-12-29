@@ -24,7 +24,7 @@ To create it, run `cit init`, or add a `cit-config.json` file to your project ro
 ```
 
 - `name` - shown in the dashboard and to AI agents
-- `cdn` - the service that stores the images, see [CDN connectors](./connectors.md)
+- `cdn` - the service that stores the images, or the path of your own module, see [CDN connectors](./connectors.md)
 - `projectId` - ID of your account, depends on the CDN
 - `apiKeyPath`, `apiKeyEnv` - where the [API key](#api-key) is
 - `imgSrcFolder` - image folder, CIT uploads new files from here
@@ -49,7 +49,7 @@ CIT supports managing multiple collections simultaneously. Instead of a single o
 
 When the `cdn` field is set, CIT uses a built-in connector that auto-fills upload, fetch, and remove URL templates with provider-specific defaults. You can still override any template manually.
 
-To use custom URLs for your images, you need to enable this feature and configure it in your service provider dashboard.
+For image URLs on your own domain, set up the domain in the dashboard of your CDN first.
 
 ## API key
 

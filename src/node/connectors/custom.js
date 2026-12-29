@@ -55,8 +55,8 @@ export const custom = {
       body: formData,
     })).json();
     return {
-      cdnId: result.id,
-      uploadDate: result.uploaded,
+      cdnId: result?.id,
+      uploadDate: result?.uploaded,
     };
   },
 

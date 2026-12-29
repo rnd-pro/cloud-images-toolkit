@@ -13,7 +13,9 @@ export let isModulePath = (value) => /^\.{1,2}[\\/]/.test(value) || path.isAbsol
  */
 export async function loadModule(modulePath, name, requiredMethods) {
   let fullPath = path.resolve(modulePath);
-  if (!fs.existsSync(fullPath)) {
+  if (!fs.statSync(fullPath, {
+    throwIfNoEntry: false,
+  })?.isFile()) {
     throw new Error(`${name[0].toUpperCase()}${name.slice(1)} file not found: ${fullPath}`);
   }
   let { default: connector } = await import(pathToFileURL(fullPath).href);

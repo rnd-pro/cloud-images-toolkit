@@ -17,14 +17,14 @@ export class ConfigSetting extends Symbiote {
   #update = () => {
     let id = this.getAttribute('field');
     let { profile, savedProfile, fieldErrors } = this.$['^shown'];
-    let { name, note = '', isHidden, ...setting } = getSetting(id, profile);
-    let error = fieldErrors[id];
+    let { name, note = '', isHidden, configId, hasOwnErrors, ...setting } = getSetting(id, profile);
+    let error = hasOwnErrors ? fieldErrors[configId] : '';
     this.hidden = isHidden;
     this.$.setting = setting;
     this.$.name = name;
     this.$.note = error || note;
     this.$.isWrong = Boolean(error);
-    this.$.isChanged = JSON.stringify(getConfigValue(profile, id)) !== JSON.stringify(getConfigValue(savedProfile, id));
+    this.$.isChanged = JSON.stringify(getConfigValue(profile, configId)) !== JSON.stringify(getConfigValue(savedProfile, configId));
   };
 
   renderCallback() {
