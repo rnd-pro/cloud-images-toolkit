@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [2.1.0] - 2026-12-29
 
 ### Added
 - Videos work with any service or storage: write [your own module](./docs/own-services.md#videos) and set its path in `video.service`
@@ -11,6 +11,9 @@ All notable changes to this project will be documented in this file.
 
 ### Changed
 - Settings: "Own URLs" is now "Custom URLs", as in the [documentation](./docs/connectors.md#custom-urls), which explains the requests that such a service has to support
+
+### Fixed
+- Custom URLs: an upload answer without the image ID shows a clear error
 
 ## [2.0.3] - 2026-12-29
 
