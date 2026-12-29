@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [2.1.1] - 2026-12-29
 
 ### Changed
 - IMS 1.7.2: a map loads only its tiles from other servers, its styles are now part of the widget
