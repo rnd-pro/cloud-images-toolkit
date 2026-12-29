@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [2.0.0] - in progress
+## [2.0.1] - 2026-12-29
 
 ### Changed
 - The dashboard needs only one port. `wsPort` is not used any more and can be removed from the config
@@ -21,6 +21,10 @@ All notable changes to this project will be documented in this file.
 - The dashboard returns the data of a collection only at its own address, such as `/sync-data/0.json`. Before, any address with `.json` returned the images of the first collection
 - New logo: an opened folder in the yellow of the dashboard
 - JSDA-Kit is not installed any more, which makes the installation about a third smaller
+- The dashboard is available only on your own computer (`127.0.0.1`). Set the new `host` option to run it in a container
+- Bunny.net: new images are stored with their subfolders. Images uploaded before keep their URLs
+- An image that is already in the collection is not replaced by a file with the same name. Before, only the local copy changed
+- Dependencies: Symbiote.js 3.13.2, IMS 1.7.1, image-size 2.4.0, TypeScript 7
 
 ### Added
 - Changes are shown at once in all opened dashboards, and the selection is kept
@@ -70,6 +74,9 @@ All notable changes to this project will be documented in this file.
 ### Security
 - Requests to a foreign domain name with a local address are refused
 - The browser gets only the config values that the dashboard needs
+- Other websites opened in the browser can no longer connect to CIT and change your files, images or config
+- Files from the dashboard are saved only to the image folder, and IMS descriptors only to the IMS folder
+- `image-size` 2.4.0 has no known infinite loops in image parsers
 
 ### Fixed
 - Windows: `cit sync` and `cit mcp` find the open dashboard and do not upload the same images a second time
@@ -85,21 +92,6 @@ All notable changes to this project will be documented in this file.
 - Saving a widget without `imsDataFolder` in the config shows an error. Before, the dashboard reported success and saved nothing
 - Deleting an image no longer breaks other images that use the same CDN copy
 - A stopped process does not leave half-written data, config or image files
-
-## [Unreleased]
-
-### Changed
-- The dashboard is available only on your own computer (`127.0.0.1`). Set the new `host` option to run it in a container
-- Bunny.net: new images are stored with their subfolders. Images uploaded before keep their URLs
-- An image that is already in the collection is not replaced by a file with the same name. Before, only the local copy changed
-- Dependencies: Symbiote.js 3.13.2, IMS 1.7.0, JSDA-Kit 1.11.1, image-size 2.4.0, TypeScript 7
-
-### Security
-- Other websites opened in the browser can no longer connect to CIT and change your files, images or config
-- Files from the dashboard are saved only to the image folder, and IMS descriptors only to the IMS folder
-- `image-size` 2.4.0 has no known infinite loops in image parsers
-
-### Fixed
 - CIT starts from any folder with `npx` or a global install, and creates the image folder if there is none
 - The dashboard connects to the server when the ports are not set in the config, and stays on the same address after a config change
 - CDN errors are no longer taken for success: a refused upload is not saved as uploaded, an error response is not saved as an image, and an image stays in the collection if the CDN did not delete it

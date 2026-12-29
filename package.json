@@ -1,6 +1,6 @@
 {
   "name": "cloud-images-toolkit",
-  "version": "2.0.0-beta.1",
+  "version": "2.0.1",
   "description": "CIT - Cloud Images Toolkit for web developers. Manage image collections with CDN sync, adaptive embed code, and interactive widget generation.",
   "type": "module",
   "scripts": {
