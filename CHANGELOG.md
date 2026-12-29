@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.2] - 2026-12-29
+
+### Changed
+- Documentation: setup, permissions and tools for AI agents are on one page, [MCP server](./docs/mcp.md). It replaces `docs/ai-agents.md`, and the README and the agent skill link to it
+
 ## [2.0.1] - 2026-12-29
 
 ### Changed
